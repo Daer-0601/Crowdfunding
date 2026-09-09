@@ -6,10 +6,18 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+bun-debug.log*
 
+# Dependencies & Build
 node_modules
 dist
 dist-ssr
+*.tsbuildinfo
+
+# Environment variables (NEVER COMMIT)
+.env
+.env.*
+!.env.example
 *.local
 
 # Editor directories and files
@@ -17,6 +25,7 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
