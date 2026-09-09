@@ -1,0 +1,34 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  FUNDED
+  EXPIRED
+  CANCELLED
+}
+
+model Campaign {
+  id            String         @id @default(uuid())
+  title         String
+  description   String
+  category      String
+  targetAmount  Float
+  currentAmount Float          @default(0)
+  creatorId     String
+  status        CampaignStatus @default(DRAFT)
+  deadline      DateTime
+  coverImage    String?
+  location      String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@map("campaigns")
+}
