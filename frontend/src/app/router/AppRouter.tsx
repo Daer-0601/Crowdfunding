@@ -12,9 +12,12 @@ import {
   RecoverPasswordPage,
   CampaignsPage,
   CreatorDashboardPage,
+  CampaignCreationWizardPage,
   SponsorDashboardPage,
   AdminDashboardPage,
 } from '../../features/index.ts';
+
+const CREATOR_LAYOUT_ROUTES = new Set(['creator', 'creator-campaign-create']);
 
 export const AppRouter: FC = () => {
   const [currentRoute, setCurrentRoute] = useState<string>('home');
@@ -24,6 +27,14 @@ export const AppRouter: FC = () => {
     setSelectedProjectId(projectId);
     setCurrentRoute('project-detail');
   };
+
+  const handleCreatorNavigate = (itemId: string) => {
+    if (itemId === 'panel') {
+      setCurrentRoute('creator');
+    }
+  };
+
+  const usesCreatorLayout = CREATOR_LAYOUT_ROUTES.has(currentRoute);
 
   const renderCurrentView = () => {
     switch (currentRoute) {
@@ -62,7 +73,19 @@ export const AppRouter: FC = () => {
       case 'campaigns':
         return <CampaignsPage />;
       case 'creator':
-        return <CreatorDashboardPage />;
+        return (
+          <CreatorDashboardPage
+            onCreateProject={() => setCurrentRoute('creator-campaign-create')}
+            onNavigate={handleCreatorNavigate}
+          />
+        );
+      case 'creator-campaign-create':
+        return (
+          <CampaignCreationWizardPage
+            onExit={() => setCurrentRoute('creator')}
+            onNavigate={handleCreatorNavigate}
+          />
+        );
       case 'sponsor':
         return <SponsorDashboardPage />;
       case 'administration':
@@ -74,7 +97,6 @@ export const AppRouter: FC = () => {
 
   return (
     <div className="brotar-app-layout">
-      {/* Quick switcher bar for easy preview of all feature modules */}
       <div className="feature-quick-switcher">
         <span className="switcher-label">🌿 Navegación de Features:</span>
         <div className="switcher-buttons">
@@ -127,6 +149,12 @@ export const AppRouter: FC = () => {
             Dash: Creador
           </button>
           <button
+            className={`switch-tag ${currentRoute === 'creator-campaign-create' ? 'active' : ''}`}
+            onClick={() => setCurrentRoute('creator-campaign-create')}
+          >
+            Crear campaña
+          </button>
+          <button
             className={`switch-tag ${currentRoute === 'sponsor' ? 'active' : ''}`}
             onClick={() => setCurrentRoute('sponsor')}
           >
@@ -141,9 +169,15 @@ export const AppRouter: FC = () => {
         </div>
       </div>
 
-      <Navbar currentRoute={currentRoute} onRouteChange={setCurrentRoute} />
-      <main className="brotar-main-content">{renderCurrentView()}</main>
-      <Footer />
+      {usesCreatorLayout ? (
+        renderCurrentView()
+      ) : (
+        <>
+          <Navbar currentRoute={currentRoute} onRouteChange={setCurrentRoute} />
+          <main className="brotar-main-content">{renderCurrentView()}</main>
+          <Footer />
+        </>
+      )}
     </div>
   );
 };
