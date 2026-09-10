@@ -50,7 +50,7 @@ export class Campaign {
       targetAmount: command.targetAmount,
       currentAmount: 0,
       creatorId: command.creatorId,
-      status: CampaignStatus.ACTIVE,
+      status: CampaignStatus.PENDING_REVIEW,
       deadline: command.deadline,
       coverImage: command.coverImage || null,
       location: command.location || null,
@@ -119,7 +119,7 @@ export class Campaign {
     if (amount <= 0) {
       throw new Error('El monto a aportar debe ser mayor a 0.');
     }
-    if (!this.props.status.isActive()) {
+    if (!this.props.status.isPublished()) {
       throw new Error(`No se pueden recibir fondos en una campaña en estado "${this.props.status.getValue()}".`);
     }
     if (this.hasExpired()) {
@@ -130,15 +130,15 @@ export class Campaign {
     this.props.updatedAt = new Date();
 
     if (this.props.currentAmount >= this.props.targetAmount) {
-      this.props.status = CampaignStatus.FUNDED;
+      this.props.status = CampaignStatus.COMPLETED;
     }
   }
 
-  public activate(): void {
+  public publish(): void {
     if (this.hasExpired()) {
-      throw new Error('No se puede activar una campaña vencida.');
+      throw new Error('No se puede publicar una campaña vencida.');
     }
-    this.props.status = CampaignStatus.ACTIVE;
+    this.props.status = CampaignStatus.PUBLISHED;
     this.props.updatedAt = new Date();
   }
 

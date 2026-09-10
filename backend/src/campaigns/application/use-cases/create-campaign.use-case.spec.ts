@@ -27,14 +27,14 @@ describe('CreateCampaignUseCase', () => {
       description: 'Protección de la biodiversidad marina en el Mediterráneo.',
       category: 'conservacion',
       targetAmount: 15000,
-      creatorId: 'creator-abc',
+      creatorId: 'c0000000-0000-0000-0000-000000000001',
       deadline: futureDate,
       location: 'Cabo de Gata',
     });
 
     expect(result.id).toBeDefined();
     expect(result.title).toBe('Conservación Marinas y Arrecifes');
-    expect(result.status).toBe('ACTIVE');
+    expect(result.status).toBe('pending_review');
     expect(result.targetAmount).toBe(15000);
     expect(result.currentAmount).toBe(0);
     expect(mockRepository.save).toHaveBeenCalledTimes(1);
