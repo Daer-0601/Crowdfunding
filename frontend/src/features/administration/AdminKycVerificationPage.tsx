@@ -4,6 +4,8 @@ import './AdminKycVerificationPage.css';
 import { useKycVerification } from './hooks/useKycVerification.ts';
 import { KycStatusBadge } from './components/KycStatusBadge.tsx';
 import { KycDetailModal } from './components/KycDetailModal.tsx';
+import { AdminUsersView } from './components/AdminUsersView.tsx';
+import { AdminDashboardView } from './components/AdminDashboardView.tsx';
 import type { KycRowItem } from './types/admin.types.ts';
 
 export const AdminKycVerificationPage: FC = () => {
@@ -25,7 +27,7 @@ export const AdminKycVerificationPage: FC = () => {
     handleUpdateStatus,
   } = useKycVerification();
 
-  const [activeMenu, setActiveMenu] = useState<string>('verificacion');
+  const [activeMenu, setActiveMenu] = useState<string>('usuarios');
   const [showFilterDropdown, setShowFilterDropdown] = useState<boolean>(false);
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
 
@@ -66,14 +68,16 @@ export const AdminKycVerificationPage: FC = () => {
 
           <button
             type="button"
-            className={`nav-item ${activeMenu === 'revision' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('revision')}
+            className={`nav-item ${activeMenu === 'usuarios' ? 'active' : ''}`}
+            onClick={() => setActiveMenu('usuarios')}
           >
             <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="9 11 12 14 22 4" />
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
-            <span>Panel de Revisión</span>
+            <span>Usuarios</span>
           </button>
 
           <button
@@ -86,6 +90,18 @@ export const AdminKycVerificationPage: FC = () => {
               <polyline points="9 12 11 14 15 10" />
             </svg>
             <span>Verificación</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-item ${activeMenu === 'revision' ? 'active' : ''}`}
+            onClick={() => setActiveMenu('revision')}
+          >
+            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="9 11 12 14 22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+            <span>Panel de Revisión</span>
           </button>
 
           <button
@@ -181,210 +197,228 @@ export const AdminKycVerificationPage: FC = () => {
           </div>
         </header>
 
-        {/* Content Body */}
+        {/* Content Body based on activeMenu */}
         <main className="admin-content-body">
-          {/* Section Header Card */}
-          <div className="verification-card">
-            <div className="card-header-intro">
-              <h1 className="card-title">Verificación de Identidad</h1>
-              <p className="card-subtitle">
-                Revisa documentos y confirma la identidad antes de habilitar campañas
+          {activeMenu === 'panel' && <AdminDashboardView onNavigateToTab={setActiveMenu} />}
+
+          {activeMenu === 'usuarios' && (
+            <AdminUsersView onNavigateToKyc={() => setActiveMenu('verificacion')} />
+          )}
+
+          {activeMenu === 'verificacion' && (
+            <>
+              {/* Section Header Card */}
+              <div className="verification-card">
+                <div className="card-header-intro">
+                  <h1 className="card-title">Verificación de Identidad</h1>
+                  <p className="card-subtitle">
+                    Revisa documentos y confirma la identidad antes de habilitar campañas
+                  </p>
+                </div>
+
+                {/* Queue Pills */}
+                <div className="queue-pill-group">
+                  <button
+                    type="button"
+                    className={`queue-pill ${activeQueue === 'sponsor' ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveQueue('sponsor');
+                      setCurrentPage(1);
+                    }}
+                  >
+                    Cola KYC (Personas naturales) ({counts.kycCount})
+                  </button>
+                  <button
+                    type="button"
+                    className={`queue-pill ${activeQueue === 'creator' ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveQueue('creator');
+                      setCurrentPage(1);
+                    }}
+                  >
+                    Cola KYB (Organizaciones/ONGs)({counts.kybCount})
+                  </button>
+                </div>
+
+                {/* Verification Table */}
+                <div className="verification-table-container">
+                  <table className="verification-table">
+                    <thead>
+                      <tr>
+                        <th className="th-name">Nombre / Organizacion</th>
+                        <th className="th-ci">Nro de CI</th>
+                        <th className="th-date">Fecha de envio</th>
+                        <th className="th-status">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {isLoading ? (
+                        <tr>
+                          <td colSpan={4} className="empty-state">
+                            <div className="loading-spinner-row">
+                              <span className="spinner-dot"></span> Cargando solicitudes de verificación...
+                            </div>
+                          </td>
+                        </tr>
+                      ) : filteredItems.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="empty-state">
+                            No se encontraron registros en esta cola.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredItems.map((item: KycRowItem) => (
+                          <tr
+                            key={item.id}
+                            className="verification-row"
+                            onClick={() => handleOpenDetail(item)}
+                            title="Haz clic para auditar la documentación y cambiar estado"
+                          >
+                            <td className="td-name">
+                              <strong>{item.name}</strong>
+                            </td>
+                            <td className="td-ci">{item.ciDocument}</td>
+                            <td className="td-date">{item.submissionDate}</td>
+                            <td className="td-status">
+                              <KycStatusBadge status={item.status} />
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+
+                  <div className="table-card-accent-footer"></div>
+                </div>
+              </div>
+
+              {/* Search, Filter & Pagination Panel */}
+              <div className="table-controls-container">
+                <div className="search-filter-row">
+                  <div className="search-input-wrapper">
+                    <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      placeholder="Buscar..."
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCurrentPage(1);
+                      }}
+                      className="admin-search-input"
+                    />
+                  </div>
+
+                  <div className="filter-dropdown-wrapper">
+                    <button
+                      type="button"
+                      className={`filter-btn ${showFilterDropdown ? 'active' : ''}`}
+                      onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                      title="Filtrar por estado"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                      </svg>
+                    </button>
+
+                    {showFilterDropdown && (
+                      <div className="filter-menu">
+                        <button
+                          type="button"
+                          className={`filter-option ${selectedStatusFilter === 'all' ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedStatusFilter('all');
+                            setShowFilterDropdown(false);
+                          }}
+                        >
+                          Todos los estados
+                        </button>
+                        <button
+                          type="button"
+                          className={`filter-option ${selectedStatusFilter === 'pending' ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedStatusFilter('pending');
+                            setShowFilterDropdown(false);
+                          }}
+                        >
+                          Pendientes
+                        </button>
+                        <button
+                          type="button"
+                          className={`filter-option ${selectedStatusFilter === 'requires_documentation' ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedStatusFilter('requires_documentation');
+                            setShowFilterDropdown(false);
+                          }}
+                        >
+                          Requiere Documentación
+                        </button>
+                        <button
+                          type="button"
+                          className={`filter-option ${selectedStatusFilter === 'verified' ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedStatusFilter('verified');
+                            setShowFilterDropdown(false);
+                          }}
+                        >
+                          Verificados
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Pagination Controls */}
+                <div className="pagination-wrapper">
+                  <button
+                    type="button"
+                    className="page-btn nav-arrow"
+                    disabled={currentPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    &lt;
+                  </button>
+                  <button
+                    type="button"
+                    className={`page-btn ${currentPage === 1 ? 'active' : ''}`}
+                    onClick={() => setCurrentPage(1)}
+                  >
+                    1
+                  </button>
+                  {paginationMeta.totalPages > 1 && (
+                    <button
+                      type="button"
+                      className={`page-btn ${currentPage === 2 ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(2)}
+                    >
+                      2
+                    </button>
+                  )}
+                  {paginationMeta.totalPages > 2 && <span className="page-dots">...</span>}
+                  <button
+                    type="button"
+                    className="page-btn nav-arrow"
+                    disabled={currentPage >= paginationMeta.totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(paginationMeta.totalPages, p + 1))}
+                  >
+                    &gt;
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeMenu !== 'panel' && activeMenu !== 'usuarios' && activeMenu !== 'verificacion' && (
+            <div className="verification-card" style={{ padding: '48px', textAlign: 'center' }}>
+              <h2>Módulo en Preparación</h2>
+              <p style={{ color: '#64748b', marginTop: '8px' }}>
+                La sección <strong>{activeMenu}</strong> estará disponible próximamente en las siguientes fases.
               </p>
             </div>
-
-            {/* Queue Pills */}
-            <div className="queue-pill-group">
-              <button
-                type="button"
-                className={`queue-pill ${activeQueue === 'sponsor' ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveQueue('sponsor');
-                  setCurrentPage(1);
-                }}
-              >
-                Cola KYC (Personas naturales) ({counts.kycCount})
-              </button>
-              <button
-                type="button"
-                className={`queue-pill ${activeQueue === 'creator' ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveQueue('creator');
-                  setCurrentPage(1);
-                }}
-              >
-                Cola KYB (Organizaciones/ONGs)({counts.kybCount})
-              </button>
-            </div>
-
-            {/* Verification Table */}
-            <div className="verification-table-container">
-              <table className="verification-table">
-                <thead>
-                  <tr>
-                    <th className="th-name">Nombre / Organizacion</th>
-                    <th className="th-ci">Nro de CI</th>
-                    <th className="th-date">Fecha de envio</th>
-                    <th className="th-status">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={4} className="empty-state">
-                        <div className="loading-spinner-row">
-                          <span className="spinner-dot"></span> Cargando solicitudes de verificación...
-                        </div>
-                      </td>
-                    </tr>
-                  ) : filteredItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="empty-state">
-                        No se encontraron registros en esta cola.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredItems.map((item: KycRowItem) => (
-                      <tr
-                        key={item.id}
-                        className="verification-row"
-                        onClick={() => handleOpenDetail(item)}
-                        title="Haz clic para auditar la documentación y cambiar estado"
-                      >
-                        <td className="td-name">
-                          <strong>{item.name}</strong>
-                        </td>
-                        <td className="td-ci">{item.ciDocument}</td>
-                        <td className="td-date">{item.submissionDate}</td>
-                        <td className="td-status">
-                          <KycStatusBadge status={item.status} />
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-
-              {/* Card Footer accent block from mockup */}
-              <div className="table-card-accent-footer"></div>
-            </div>
-          </div>
-
-          {/* Search, Filter & Pagination Panel */}
-          <div className="table-controls-container">
-            <div className="search-filter-row">
-              <div className="search-input-wrapper">
-                <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                <input
-                  type="text"
-                  placeholder="Buscar..."
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="admin-search-input"
-                />
-              </div>
-
-              <div className="filter-dropdown-wrapper">
-                <button
-                  type="button"
-                  className={`filter-btn ${showFilterDropdown ? 'active' : ''}`}
-                  onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-                  title="Filtrar por estado"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                  </svg>
-                </button>
-
-                {showFilterDropdown && (
-                  <div className="filter-menu">
-                    <button
-                      type="button"
-                      className={`filter-option ${selectedStatusFilter === 'all' ? 'active' : ''}`}
-                      onClick={() => {
-                        setSelectedStatusFilter('all');
-                        setShowFilterDropdown(false);
-                      }}
-                    >
-                      Todos los estados
-                    </button>
-                    <button
-                      type="button"
-                      className={`filter-option ${selectedStatusFilter === 'pending' ? 'active' : ''}`}
-                      onClick={() => {
-                        setSelectedStatusFilter('pending');
-                        setShowFilterDropdown(false);
-                      }}
-                    >
-                      Pendientes
-                    </button>
-                    <button
-                      type="button"
-                      className={`filter-option ${selectedStatusFilter === 'requires_documentation' ? 'active' : ''}`}
-                      onClick={() => {
-                        setSelectedStatusFilter('requires_documentation');
-                        setShowFilterDropdown(false);
-                      }}
-                    >
-                      Requiere Documentación
-                    </button>
-                    <button
-                      type="button"
-                      className={`filter-option ${selectedStatusFilter === 'verified' ? 'active' : ''}`}
-                      onClick={() => {
-                        setSelectedStatusFilter('verified');
-                        setShowFilterDropdown(false);
-                      }}
-                    >
-                      Verificados
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Pagination Controls */}
-            <div className="pagination-wrapper">
-              <button
-                type="button"
-                className="page-btn nav-arrow"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              >
-                &lt;
-              </button>
-              <button
-                type="button"
-                className={`page-btn ${currentPage === 1 ? 'active' : ''}`}
-                onClick={() => setCurrentPage(1)}
-              >
-                1
-              </button>
-              {paginationMeta.totalPages > 1 && (
-                <button
-                  type="button"
-                  className={`page-btn ${currentPage === 2 ? 'active' : ''}`}
-                  onClick={() => setCurrentPage(2)}
-                >
-                  2
-                </button>
-              )}
-              {paginationMeta.totalPages > 2 && <span className="page-dots">...</span>}
-              <button
-                type="button"
-                className="page-btn nav-arrow"
-                disabled={currentPage >= paginationMeta.totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(paginationMeta.totalPages, p + 1))}
-              >
-                &gt;
-              </button>
-            </div>
-          </div>
+          )}
         </main>
 
         {/* 3. Footer */}
