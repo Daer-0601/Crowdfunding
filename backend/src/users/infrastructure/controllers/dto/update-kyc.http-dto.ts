@@ -7,6 +7,14 @@ export class UpdateKycHttpDto {
     message: 'Estado KYC inválido. Valores permitidos: pending, verified, rejected, requires_documentation.',
   })
   kycStatus: 'pending' | 'verified' | 'rejected' | 'requires_documentation';
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @IsOptional()
+  @IsString()
+  rejectionReason?: string;
 }
 
 export class FilterUsersHttpDto {

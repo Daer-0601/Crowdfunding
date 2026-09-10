@@ -11,6 +11,7 @@ import { TOKEN_SERVICE_PORT } from '../ports/token-service.port';
 import type { TokenServicePort } from '../ports/token-service.port';
 import type { RegisterUserDto } from '../dto/register-user.dto';
 import type { AuthResponseDto } from '../dto/auth-response.dto';
+import { UserDtoMapper } from '../mappers/user-dto.mapper';
 
 @Injectable()
 export class RegisterUserUseCase {
@@ -47,18 +48,7 @@ export class RegisterUserUseCase {
     const tokens = await this.tokenService.generateTokens(savedUser);
 
     return {
-      user: {
-        id: savedUser.getId(),
-        email: savedUser.getEmail(),
-        fullName: savedUser.getFullName(),
-        phone: savedUser.getPhone(),
-        role: savedUser.getRole().getValue(),
-        kycStatus: savedUser.getKycStatus().getValue(),
-        status: savedUser.getStatus(),
-        avatarUrl: savedUser.getAvatarUrl(),
-        createdAt: savedUser.getCreatedAt().toISOString(),
-        updatedAt: savedUser.getUpdatedAt().toISOString(),
-      },
+      user: UserDtoMapper.toResponseDto(savedUser),
       accessToken: tokens.accessToken,
     };
   }

@@ -2,6 +2,8 @@ import { UserResponseDto } from './user-response.dto';
 
 export interface UpdateKycDto {
   kycStatus: 'pending' | 'verified' | 'rejected' | 'requires_documentation';
+  notes?: string;
+  rejectionReason?: string;
 }
 
 export interface FilterUsersDto {

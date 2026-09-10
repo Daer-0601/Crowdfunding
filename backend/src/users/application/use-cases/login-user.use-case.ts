@@ -7,6 +7,7 @@ import { TOKEN_SERVICE_PORT } from '../ports/token-service.port';
 import type { TokenServicePort } from '../ports/token-service.port';
 import type { LoginUserDto } from '../dto/login-user.dto';
 import type { AuthResponseDto } from '../dto/auth-response.dto';
+import { UserDtoMapper } from '../mappers/user-dto.mapper';
 
 @Injectable()
 export class LoginUserUseCase {
@@ -33,18 +34,7 @@ export class LoginUserUseCase {
     const tokens = await this.tokenService.generateTokens(user);
 
     return {
-      user: {
-        id: user.getId(),
-        email: user.getEmail(),
-        fullName: user.getFullName(),
-        phone: user.getPhone(),
-        role: user.getRole().getValue(),
-        kycStatus: user.getKycStatus().getValue(),
-        status: user.getStatus(),
-        avatarUrl: user.getAvatarUrl(),
-        createdAt: user.getCreatedAt().toISOString(),
-        updatedAt: user.getUpdatedAt().toISOString(),
-      },
+      user: UserDtoMapper.toResponseDto(user),
       accessToken: tokens.accessToken,
     };
   }

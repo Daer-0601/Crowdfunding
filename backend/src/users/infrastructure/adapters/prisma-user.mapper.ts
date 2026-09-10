@@ -19,6 +19,15 @@ export class PrismaUserMapper {
       kycStatus: kycVo,
       status: raw.status,
       avatarUrl: raw.avatar_url,
+      documentId: raw.document_id,
+      documentType: raw.document_type,
+      organizationName: raw.organization_name,
+      kycSubmittedAt: raw.kyc_submitted_at,
+      kycReviewedAt: raw.kyc_reviewed_at,
+      kycRejectionReason: raw.kyc_rejection_reason,
+      kycNotes: raw.kyc_notes,
+      documentFrontUrl: raw.document_front_url,
+      documentBackUrl: raw.document_back_url,
       createdAt: raw.created_at,
       updatedAt: raw.updated_at,
     });
@@ -34,6 +43,15 @@ export class PrismaUserMapper {
     kyc_status: PrismaKycStatus;
     status: string;
     avatar_url: string | null;
+    document_id: string | null;
+    document_type: string | null;
+    organization_name: string | null;
+    kyc_submitted_at: Date | null;
+    kyc_reviewed_at: Date | null;
+    kyc_rejection_reason: string | null;
+    kyc_notes: string | null;
+    document_front_url: string | null;
+    document_back_url: string | null;
     created_at: Date;
     updated_at: Date;
   } {
@@ -47,6 +65,15 @@ export class PrismaUserMapper {
       kyc_status: user.getKycStatus().getValue() as PrismaKycStatus,
       status: user.getStatus(),
       avatar_url: user.getAvatarUrl(),
+      document_id: user.getDocumentId(),
+      document_type: user.getDocumentType(),
+      organization_name: user.getOrganizationName(),
+      kyc_submitted_at: user.getKycSubmittedAt(),
+      kyc_reviewed_at: user.getKycReviewedAt(),
+      kyc_rejection_reason: user.getKycRejectionReason(),
+      kyc_notes: user.getKycNotes(),
+      document_front_url: user.getDocumentFrontUrl(),
+      document_back_url: user.getDocumentBackUrl(),
       created_at: user.getCreatedAt(),
       updated_at: user.getUpdatedAt(),
     };
@@ -62,6 +89,15 @@ export class PrismaUserMapper {
       kycStatus: user.getKycStatus().getValue(),
       status: user.getStatus(),
       avatarUrl: user.getAvatarUrl(),
+      documentId: user.getDocumentId(),
+      documentType: user.getDocumentType(),
+      organizationName: user.getOrganizationName(),
+      kycSubmittedAt: user.getKycSubmittedAt()?.toISOString() ?? null,
+      kycReviewedAt: user.getKycReviewedAt()?.toISOString() ?? null,
+      kycRejectionReason: user.getKycRejectionReason(),
+      kycNotes: user.getKycNotes(),
+      documentFrontUrl: user.getDocumentFrontUrl(),
+      documentBackUrl: user.getDocumentBackUrl(),
       createdAt: user.getCreatedAt().toISOString(),
       updatedAt: user.getUpdatedAt().toISOString(),
     };

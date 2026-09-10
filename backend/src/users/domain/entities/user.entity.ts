@@ -12,6 +12,15 @@ export interface UserProps {
   kycStatus: KycStatus;
   status: string;
   avatarUrl?: string | null;
+  documentId?: string | null;
+  documentType?: string | null;
+  organizationName?: string | null;
+  kycSubmittedAt?: Date | null;
+  kycReviewedAt?: Date | null;
+  kycRejectionReason?: string | null;
+  kycNotes?: string | null;
+  documentFrontUrl?: string | null;
+  documentBackUrl?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +34,12 @@ export interface CreateUserCommand {
   role?: UserRole;
   kycStatus?: KycStatus;
   avatarUrl?: string | null;
+  documentId?: string | null;
+  documentType?: string | null;
+  organizationName?: string | null;
+  kycSubmittedAt?: Date | null;
+  documentFrontUrl?: string | null;
+  documentBackUrl?: string | null;
 }
 
 export class User {
@@ -47,6 +62,15 @@ export class User {
       kycStatus: command.kycStatus || KycStatus.PENDING,
       status: 'active',
       avatarUrl: command.avatarUrl || null,
+      documentId: command.documentId || null,
+      documentType: command.documentType || 'CI',
+      organizationName: command.organizationName || null,
+      kycSubmittedAt: command.kycSubmittedAt || now,
+      kycReviewedAt: null,
+      kycRejectionReason: null,
+      kycNotes: null,
+      documentFrontUrl: command.documentFrontUrl || null,
+      documentBackUrl: command.documentBackUrl || null,
       createdAt: now,
       updatedAt: now,
     });
@@ -92,6 +116,42 @@ export class User {
     return this.props.avatarUrl ?? null;
   }
 
+  public getDocumentId(): string | null {
+    return this.props.documentId ?? null;
+  }
+
+  public getDocumentType(): string | null {
+    return this.props.documentType ?? 'CI';
+  }
+
+  public getOrganizationName(): string | null {
+    return this.props.organizationName ?? null;
+  }
+
+  public getKycSubmittedAt(): Date | null {
+    return this.props.kycSubmittedAt ?? null;
+  }
+
+  public getKycReviewedAt(): Date | null {
+    return this.props.kycReviewedAt ?? null;
+  }
+
+  public getKycRejectionReason(): string | null {
+    return this.props.kycRejectionReason ?? null;
+  }
+
+  public getKycNotes(): string | null {
+    return this.props.kycNotes ?? null;
+  }
+
+  public getDocumentFrontUrl(): string | null {
+    return this.props.documentFrontUrl ?? null;
+  }
+
+  public getDocumentBackUrl(): string | null {
+    return this.props.documentBackUrl ?? null;
+  }
+
   public getCreatedAt(): Date {
     return this.props.createdAt;
   }
@@ -100,8 +160,11 @@ export class User {
     return this.props.updatedAt;
   }
 
-  public updateKycStatus(newStatus: KycStatus): void {
+  public updateKycStatus(newStatus: KycStatus, notes?: string, reason?: string): void {
     this.props.kycStatus = newStatus;
+    this.props.kycReviewedAt = new Date();
+    if (notes) this.props.kycNotes = notes;
+    if (reason) this.props.kycRejectionReason = reason;
     this.props.updatedAt = new Date();
   }
 

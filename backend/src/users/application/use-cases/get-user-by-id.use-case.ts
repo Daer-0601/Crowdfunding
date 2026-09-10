@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { USER_REPOSITORY_PORT } from '../ports/user.repository.port';
 import type { UserRepositoryPort } from '../ports/user.repository.port';
 import type { UserResponseDto } from '../dto/user-response.dto';
+import { UserDtoMapper } from '../mappers/user-dto.mapper';
 
 @Injectable()
 export class GetUserByIdUseCase {
@@ -16,17 +17,6 @@ export class GetUserByIdUseCase {
       throw new NotFoundException(`Usuario con ID "${id}" no encontrado.`);
     }
 
-    return {
-      id: user.getId(),
-      email: user.getEmail(),
-      fullName: user.getFullName(),
-      phone: user.getPhone(),
-      role: user.getRole().getValue(),
-      kycStatus: user.getKycStatus().getValue(),
-      status: user.getStatus(),
-      avatarUrl: user.getAvatarUrl(),
-      createdAt: user.getCreatedAt().toISOString(),
-      updatedAt: user.getUpdatedAt().toISOString(),
-    };
+    return UserDtoMapper.toResponseDto(user);
   }
 }
