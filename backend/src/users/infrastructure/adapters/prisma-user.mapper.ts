@@ -1,12 +1,33 @@
-import type { Prisma } from '@prisma/client';
 import { User } from '../../domain/entities/user.entity';
 import { UserRole } from '../../domain/value-objects/user-role.vo';
 import { KycStatus } from '../../domain/value-objects/kyc-status.vo';
 import { UserResponseDto } from '../../application/dto/user-response.dto';
 
-export type PrismaUserModel = Prisma.usersGetPayload<{}>;
-export type PrismaUserRole = Prisma.usersCreateInput['role'];
-export type PrismaKycStatus = Prisma.usersCreateInput['kyc_status'];
+export type PrismaUserRole = 'admin' | 'creator' | 'sponsor';
+export type PrismaKycStatus = 'pending' | 'verified' | 'rejected' | 'requires_documentation';
+
+export interface PrismaUserModel {
+  id: string;
+  email: string;
+  password_hash: string;
+  full_name: string;
+  phone: string | null;
+  role: string;
+  kyc_status: string;
+  status: string;
+  avatar_url: string | null;
+  document_id?: string | null;
+  document_type?: string | null;
+  organization_name?: string | null;
+  kyc_submitted_at?: Date | null;
+  kyc_reviewed_at?: Date | null;
+  kyc_rejection_reason?: string | null;
+  kyc_notes?: string | null;
+  document_front_url?: string | null;
+  document_back_url?: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
 
 export class PrismaUserMapper {
   public static toDomain(raw: PrismaUserModel): User {

@@ -56,11 +56,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
     const limit = Math.min(100, Math.max(1, criteria?.limit || 10));
     const skip = (page - 1) * limit;
 
-    const where: {
-      role?: PrismaUserRole;
-      kyc_status?: PrismaKycStatus;
-      OR?: Array<{ email?: { contains: string; mode: 'insensitive' }; full_name?: { contains: string; mode: 'insensitive' } }>;
-    } = {};
+    const where: Record<string, any> = {};
 
     if (criteria?.role) {
       where.role = criteria.role.toLowerCase().trim() as PrismaUserRole;
