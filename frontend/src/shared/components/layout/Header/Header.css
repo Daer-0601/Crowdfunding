@@ -1,0 +1,208 @@
+.brotar-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--brotar-surface);
+  border-bottom: 1px solid var(--brotar-border);
+}
+
+.brotar-header--admin {
+  background: var(--brotar-green-institutional);
+  border-bottom-color: transparent;
+}
+
+.brotar-header__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.brotar-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.brotar-header__logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brotar-green-action);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.brotar-header--admin .brotar-header__logo {
+  background: var(--brotar-green-lime);
+  color: var(--brotar-green-institutional);
+}
+
+.brotar-header__brand-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--brotar-green-institutional);
+}
+
+.brotar-header--admin .brotar-header__brand-name {
+  color: #ffffff;
+}
+
+.brotar-header__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.brotar-header__link {
+  background: none;
+  border: none;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  color: var(--brotar-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.brotar-header__link:hover,
+.brotar-header__link.is-active {
+  color: var(--brotar-green-institutional);
+  background: var(--brotar-green-tint);
+}
+
+.brotar-header--admin .brotar-header__link {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.brotar-header--admin .brotar-header__link:hover,
+.brotar-header--admin .brotar-header__link.is-active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.brotar-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.brotar-header__search {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .brotar-header__search {
+    display: block;
+  }
+}
+
+.brotar-header__search-input {
+  height: 40px;
+  min-width: 180px;
+  padding: 0 12px;
+  border: 1px solid var(--brotar-border);
+  border-radius: var(--radius-md);
+  background: var(--brotar-page-bg);
+  color: var(--brotar-text);
+  font: inherit;
+  outline: none;
+}
+
+.brotar-header__search-input:focus {
+  border-color: var(--brotar-green-institutional);
+  box-shadow: 0 0 0 3px rgba(14, 75, 52, 0.12);
+}
+
+.brotar-header__bell {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--brotar-border);
+  background: var(--brotar-surface);
+  cursor: pointer;
+}
+
+.brotar-header--admin .brotar-header__bell {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.brotar-header__user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brotar-header__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brotar-green-tint);
+  color: var(--brotar-green-institutional);
+  font-weight: 700;
+}
+
+.brotar-header--admin .brotar-header__avatar {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.brotar-header__user-meta {
+  display: none;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+@media (min-width: 720px) {
+  .brotar-header__user-meta {
+    display: flex;
+  }
+}
+
+.brotar-header__user-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--brotar-text);
+}
+
+.brotar-header__user-role {
+  font-size: 0.72rem;
+  color: var(--brotar-text-secondary);
+}
+
+.brotar-header--admin .brotar-header__user-name,
+.brotar-header--admin .brotar-header__user-role {
+  color: #ffffff;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
