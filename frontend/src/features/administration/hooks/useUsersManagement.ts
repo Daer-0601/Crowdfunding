@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usersApi, type UserDto, type PaginationMeta } from '../../../shared/api/index.ts';
 
+export type UserSortField = 'name' | 'role' | 'documentId' | 'kycStatus' | 'createdAt';
+export type SortDirection = 'asc' | 'desc';
+
 export function useUsersManagement() {
   const [selectedRole, setSelectedRole] = useState<string>('all');
   const [selectedKycStatus, setSelectedKycStatus] = useState<string>('all');
@@ -8,6 +11,8 @@ export function useUsersManagement() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize] = useState<number>(10);
   const [users, setUsers] = useState<UserDto[]>([]);
+  const [sortField, setSortField] = useState<UserSortField>('createdAt');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [paginationMeta, setPaginationMeta] = useState<PaginationMeta>({
     total: 0,
     page: 1,
@@ -44,6 +49,44 @@ export function useUsersManagement() {
     fetchUsers();
   }, [fetchUsers]);
 
+  const handleSort = (field: UserSortField) => {
+    if (sortField === field) {
+      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const sortedUsers = [...users].sort((a, b) => {
+    let comparison = 0;
+    switch (sortField) {
+      case 'name': {
+        const nameA = (a.organizationName || a.fullName).toLowerCase();
+        const nameB = (b.organizationName || b.fullName).toLowerCase();
+        comparison = nameA.localeCompare(nameB);
+        break;
+      }
+      case 'role':
+        comparison = a.role.localeCompare(b.role);
+        break;
+      case 'documentId': {
+        const docA = (a.documentId || a.phone || '').toLowerCase();
+        const docB = (b.documentId || b.phone || '').toLowerCase();
+        comparison = docA.localeCompare(docB);
+        break;
+      }
+      case 'kycStatus':
+        comparison = a.kycStatus.localeCompare(b.kycStatus);
+        break;
+      case 'createdAt':
+      default:
+        comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        break;
+    }
+    return sortDirection === 'asc' ? comparison : -comparison;
+  });
+
   const handleOpenUserDetail = (user: UserDto) => {
     setSelectedUser(user);
     setIsDetailModalOpen(true);
@@ -59,7 +102,10 @@ export function useUsersManagement() {
     currentPage,
     setCurrentPage,
     paginationMeta,
-    users,
+    users: sortedUsers,
+    sortField,
+    sortDirection,
+    handleSort,
     isLoading,
     selectedUser,
     isDetailModalOpen,

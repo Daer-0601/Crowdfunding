@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useState } from 'react';
-import { useUsersManagement } from '../hooks/useUsersManagement.ts';
+import { useUsersManagement, type UserSortField } from '../hooks/useUsersManagement.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
 import { UserDetailModal } from './UserDetailModal.tsx';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
@@ -21,6 +21,9 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
     setCurrentPage,
     paginationMeta,
     users,
+    sortField,
+    sortDirection,
+    handleSort,
     isLoading,
     selectedUser,
     isDetailModalOpen,
@@ -30,12 +33,19 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
 
   const [showKycFilterDropdown, setShowKycFilterDropdown] = useState<boolean>(false);
 
+  const renderSortIndicator = (field: UserSortField) => {
+    if (sortField !== field) {
+      return <span className="sort-icon-idle">↕</span>;
+    }
+    return <span className="sort-icon-active">{sortDirection === 'asc' ? '▲' : '▼'}</span>;
+  };
+
   return (
     <div className="admin-users-view">
-      {/* Top Title Card */}
+      {/* Top Title & Filters Card */}
       <div className="verification-card">
         <div className="card-header-intro">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="card-header-top-row">
             <div>
               <h1 className="card-title">Gestión de Usuarios</h1>
               <p className="card-subtitle">
@@ -44,9 +54,8 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
             </div>
             <button
               type="button"
-              className="queue-pill active"
+              className="queue-pill active btn-quick-kyc"
               onClick={() => onNavigateToKyc()}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
             >
               <span>Ir a Cola KYC</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -56,59 +65,180 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
           </div>
         </div>
 
-        {/* Role Filters */}
-        <div className="queue-pill-group">
-          <button
-            type="button"
-            className={`queue-pill ${selectedRole === 'all' ? 'active' : ''}`}
-            onClick={() => {
-              setSelectedRole('all');
-              setCurrentPage(1);
-            }}
-          >
-            Todos los Usuarios
-          </button>
-          <button
-            type="button"
-            className={`queue-pill ${selectedRole === 'creator' ? 'active' : ''}`}
-            onClick={() => {
-              setSelectedRole('creator');
-              setCurrentPage(1);
-            }}
-          >
-            Creadores (ONGs / Proyectos)
-          </button>
-          <button
-            type="button"
-            className={`queue-pill ${selectedRole === 'sponsor' ? 'active' : ''}`}
-            onClick={() => {
-              setSelectedRole('sponsor');
-              setCurrentPage(1);
-            }}
-          >
-            Sponsors / Donantes
-          </button>
-          <button
-            type="button"
-            className={`queue-pill ${selectedRole === 'admin' ? 'active' : ''}`}
-            onClick={() => {
-              setSelectedRole('admin');
-              setCurrentPage(1);
-            }}
-          >
-            Administradores
-          </button>
+        {/* Top Unified Controls Bar: Search + Filters + Role Pills */}
+        <div className="unified-top-toolbar">
+          {/* Search Input & KYC Filter */}
+          <div className="search-filter-row">
+            <div className="search-input-wrapper">
+              <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Buscar por nombre, correo o CI..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="admin-search-input"
+              />
+            </div>
+
+            <div className="filter-dropdown-wrapper">
+              <button
+                type="button"
+                className={`filter-btn ${showKycFilterDropdown ? 'active' : ''}`}
+                onClick={() => setShowKycFilterDropdown(!showKycFilterDropdown)}
+                title="Filtrar por estado KYC"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+              </button>
+
+              {showKycFilterDropdown && (
+                <div className="filter-menu">
+                  <button
+                    type="button"
+                    className={`filter-option ${selectedKycStatus === 'all' ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedKycStatus('all');
+                      setShowKycFilterDropdown(false);
+                    }}
+                  >
+                    Todos los estados KYC
+                  </button>
+                  <button
+                    type="button"
+                    className={`filter-option ${selectedKycStatus === 'verified' ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedKycStatus('verified');
+                      setShowKycFilterDropdown(false);
+                    }}
+                  >
+                    Verificados
+                  </button>
+                  <button
+                    type="button"
+                    className={`filter-option ${selectedKycStatus === 'pending' ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedKycStatus('pending');
+                      setShowKycFilterDropdown(false);
+                    }}
+                  >
+                    Pendientes
+                  </button>
+                  <button
+                    type="button"
+                    className={`filter-option ${selectedKycStatus === 'requires_documentation' ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedKycStatus('requires_documentation');
+                      setShowKycFilterDropdown(false);
+                    }}
+                  >
+                    Requiere Documentación
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Role Filters */}
+          <div className="queue-pill-group role-pills-row">
+            <button
+              type="button"
+              className={`queue-pill ${selectedRole === 'all' ? 'active' : ''}`}
+              onClick={() => {
+                setSelectedRole('all');
+                setCurrentPage(1);
+              }}
+            >
+              Todos los Usuarios
+            </button>
+            <button
+              type="button"
+              className={`queue-pill ${selectedRole === 'creator' ? 'active' : ''}`}
+              onClick={() => {
+                setSelectedRole('creator');
+                setCurrentPage(1);
+              }}
+            >
+              Creadores (ONGs)
+            </button>
+            <button
+              type="button"
+              className={`queue-pill ${selectedRole === 'sponsor' ? 'active' : ''}`}
+              onClick={() => {
+                setSelectedRole('sponsor');
+                setCurrentPage(1);
+              }}
+            >
+              Sponsors / Donantes
+            </button>
+            <button
+              type="button"
+              className={`queue-pill ${selectedRole === 'admin' ? 'active' : ''}`}
+              onClick={() => {
+                setSelectedRole('admin');
+                setCurrentPage(1);
+              }}
+            >
+              Administradores
+            </button>
+          </div>
         </div>
 
-        {/* Users Table */}
+        {/* Users Table with Clickable Sorting Columns */}
         <div className="verification-table-container">
           <table className="verification-table">
             <thead>
               <tr>
-                <th style={{ width: '30%' }}>Usuario / Organización</th>
-                <th style={{ width: '18%' }}>Rol</th>
-                <th style={{ width: '18%' }}>Documento / CI</th>
-                <th style={{ width: '18%' }}>Estado KYC</th>
+                <th
+                  style={{ width: '32%', cursor: 'pointer' }}
+                  onClick={() => handleSort('name')}
+                  className="th-sortable"
+                  title="Ordenar por Nombre"
+                >
+                  <div className="th-content">
+                    <span>Usuario / Organización</span>
+                    {renderSortIndicator('name')}
+                  </div>
+                </th>
+                <th
+                  style={{ width: '16%', cursor: 'pointer' }}
+                  onClick={() => handleSort('role')}
+                  className="th-sortable"
+                  title="Ordenar por Rol"
+                >
+                  <div className="th-content">
+                    <span>Rol</span>
+                    {renderSortIndicator('role')}
+                  </div>
+                </th>
+                <th
+                  style={{ width: '18%', cursor: 'pointer' }}
+                  onClick={() => handleSort('documentId')}
+                  className="th-sortable"
+                  title="Ordenar por Documento / CI"
+                >
+                  <div className="th-content">
+                    <span>Documento / CI</span>
+                    {renderSortIndicator('documentId')}
+                  </div>
+                </th>
+                <th
+                  style={{ width: '18%', cursor: 'pointer' }}
+                  onClick={() => handleSort('kycStatus')}
+                  className="th-sortable"
+                  title="Ordenar por Estado KYC"
+                >
+                  <div className="th-content">
+                    <span>Estado KYC</span>
+                    {renderSortIndicator('kycStatus')}
+                  </div>
+                </th>
                 <th style={{ width: '16%', textAlign: 'right' }}>Acciones</th>
               </tr>
             </thead>
@@ -171,86 +301,8 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
         </div>
       </div>
 
-      {/* Search, Filter & Pagination Panel */}
-      <div className="table-controls-container">
-        <div className="search-filter-row">
-          <div className="search-input-wrapper">
-            <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Buscar por nombre, correo o CI..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="admin-search-input"
-            />
-          </div>
-
-          <div className="filter-dropdown-wrapper">
-            <button
-              type="button"
-              className={`filter-btn ${showKycFilterDropdown ? 'active' : ''}`}
-              onClick={() => setShowKycFilterDropdown(!showKycFilterDropdown)}
-              title="Filtrar por estado KYC"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-              </svg>
-            </button>
-
-            {showKycFilterDropdown && (
-              <div className="filter-menu">
-                <button
-                  type="button"
-                  className={`filter-option ${selectedKycStatus === 'all' ? 'active' : ''}`}
-                  onClick={() => {
-                    setSelectedKycStatus('all');
-                    setShowKycFilterDropdown(false);
-                  }}
-                >
-                  Todos los estados KYC
-                </button>
-                <button
-                  type="button"
-                  className={`filter-option ${selectedKycStatus === 'verified' ? 'active' : ''}`}
-                  onClick={() => {
-                    setSelectedKycStatus('verified');
-                    setShowKycFilterDropdown(false);
-                  }}
-                >
-                  Verificados
-                </button>
-                <button
-                  type="button"
-                  className={`filter-option ${selectedKycStatus === 'pending' ? 'active' : ''}`}
-                  onClick={() => {
-                    setSelectedKycStatus('pending');
-                    setShowKycFilterDropdown(false);
-                  }}
-                >
-                  Pendientes
-                </button>
-                <button
-                  type="button"
-                  className={`filter-option ${selectedKycStatus === 'requires_documentation' ? 'active' : ''}`}
-                  onClick={() => {
-                    setSelectedKycStatus('requires_documentation');
-                    setShowKycFilterDropdown(false);
-                  }}
-                >
-                  Requiere Documentación
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Pagination Controls */}
+      {/* Sole Bottom Bar: Pagination */}
+      <div className="pagination-bottom-container">
         <div className="pagination-wrapper">
           <button
             type="button"

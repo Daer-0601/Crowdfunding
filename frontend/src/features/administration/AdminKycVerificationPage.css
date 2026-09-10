@@ -439,6 +439,84 @@
   color: #94a3b8;
 }
 
+.card-header-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.btn-quick-kyc {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  background-color: #18221e;
+  color: #ffffff;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-quick-kyc:hover {
+  background-color: #064e3b;
+}
+
+.unified-top-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 36px 24px 36px;
+  flex-wrap: wrap;
+}
+
+.role-pills-row {
+  padding: 0 !important;
+  margin: 0 !important;
+  flex-wrap: wrap;
+}
+
+/* Sortable Table Headers */
+.th-sortable {
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.th-sortable:hover {
+  background-color: #f1f5f9;
+}
+
+.th-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sort-icon-idle {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.sort-icon-active {
+  color: #064e3b;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+/* Sole Bottom Pagination Container */
+.pagination-bottom-container {
+  display: flex;
+  justify-content: flex-end;
+  padding: 18px 8px;
+}
+
 .filter-dropdown-wrapper {
   position: relative;
 }

@@ -30,11 +30,49 @@ export const AdminKycVerificationPage: FC = () => {
   const [activeMenu, setActiveMenu] = useState<string>('usuarios');
   const [showFilterDropdown, setShowFilterDropdown] = useState<boolean>(false);
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
+  const [verificationSortField, setVerificationSortField] = useState<'name' | 'ciDocument' | 'submissionDate' | 'status'>('submissionDate');
+  const [verificationSortDir, setVerificationSortDir] = useState<'asc' | 'desc'>('desc');
 
-  const filteredItems = items.filter((item) => {
-    if (selectedStatusFilter === 'all') return true;
-    return item.status === selectedStatusFilter;
-  });
+  const handleVerificationSort = (field: 'name' | 'ciDocument' | 'submissionDate' | 'status') => {
+    if (verificationSortField === field) {
+      setVerificationSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setVerificationSortField(field);
+      setVerificationSortDir('asc');
+    }
+  };
+
+  const filteredItems = [...items]
+    .filter((item) => {
+      if (selectedStatusFilter === 'all') return true;
+      return item.status === selectedStatusFilter;
+    })
+    .sort((a, b) => {
+      let cmp = 0;
+      switch (verificationSortField) {
+        case 'name':
+          cmp = a.name.localeCompare(b.name);
+          break;
+        case 'ciDocument':
+          cmp = a.ciDocument.localeCompare(b.ciDocument);
+          break;
+        case 'status':
+          cmp = a.status.localeCompare(b.status);
+          break;
+        case 'submissionDate':
+        default:
+          cmp = new Date(a.rawUser.createdAt).getTime() - new Date(b.rawUser.createdAt).getTime();
+          break;
+      }
+      return verificationSortDir === 'asc' ? cmp : -cmp;
+    });
+
+  const renderKycSortIndicator = (field: 'name' | 'ciDocument' | 'submissionDate' | 'status') => {
+    if (verificationSortField !== field) {
+      return <span className="sort-icon-idle">↕</span>;
+    }
+    return <span className="sort-icon-active">{verificationSortDir === 'asc' ? '▲' : '▼'}</span>;
+  };
 
   return (
     <div className="brotar-admin-workspace">
@@ -216,28 +254,109 @@ export const AdminKycVerificationPage: FC = () => {
                   </p>
                 </div>
 
-                {/* Queue Pills */}
-                <div className="queue-pill-group">
-                  <button
-                    type="button"
-                    className={`queue-pill ${activeQueue === 'sponsor' ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveQueue('sponsor');
-                      setCurrentPage(1);
-                    }}
-                  >
-                    Cola KYC (Personas naturales) ({counts.kycCount})
-                  </button>
-                  <button
-                    type="button"
-                    className={`queue-pill ${activeQueue === 'creator' ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveQueue('creator');
-                      setCurrentPage(1);
-                    }}
-                  >
-                    Cola KYB (Organizaciones/ONGs)({counts.kybCount})
-                  </button>
+                {/* Top Unified Controls Bar: Search + Filter + Queue Pills */}
+                <div className="unified-top-toolbar">
+                  {/* Search Input & Status Filter */}
+                  <div className="search-filter-row">
+                    <div className="search-input-wrapper">
+                      <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                      </svg>
+                      <input
+                        type="text"
+                        placeholder="Buscar..."
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setCurrentPage(1);
+                        }}
+                        className="admin-search-input"
+                      />
+                    </div>
+
+                    <div className="filter-dropdown-wrapper">
+                      <button
+                        type="button"
+                        className={`filter-btn ${showFilterDropdown ? 'active' : ''}`}
+                        onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                        title="Filtrar por estado"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                        </svg>
+                      </button>
+
+                      {showFilterDropdown && (
+                        <div className="filter-menu">
+                          <button
+                            type="button"
+                            className={`filter-option ${selectedStatusFilter === 'all' ? 'active' : ''}`}
+                            onClick={() => {
+                              setSelectedStatusFilter('all');
+                              setShowFilterDropdown(false);
+                            }}
+                          >
+                            Todos los estados
+                          </button>
+                          <button
+                            type="button"
+                            className={`filter-option ${selectedStatusFilter === 'pending' ? 'active' : ''}`}
+                            onClick={() => {
+                              setSelectedStatusFilter('pending');
+                              setShowFilterDropdown(false);
+                            }}
+                          >
+                            Pendientes
+                          </button>
+                          <button
+                            type="button"
+                            className={`filter-option ${selectedStatusFilter === 'requires_documentation' ? 'active' : ''}`}
+                            onClick={() => {
+                              setSelectedStatusFilter('requires_documentation');
+                              setShowFilterDropdown(false);
+                            }}
+                          >
+                            Requiere Documentación
+                          </button>
+                          <button
+                            type="button"
+                            className={`filter-option ${selectedStatusFilter === 'verified' ? 'active' : ''}`}
+                            onClick={() => {
+                              setSelectedStatusFilter('verified');
+                              setShowFilterDropdown(false);
+                            }}
+                          >
+                            Verificados
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Queue Pills */}
+                  <div className="queue-pill-group role-pills-row">
+                    <button
+                      type="button"
+                      className={`queue-pill ${activeQueue === 'sponsor' ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveQueue('sponsor');
+                        setCurrentPage(1);
+                      }}
+                    >
+                      Cola KYC (Personas naturales) ({counts.kycCount})
+                    </button>
+                    <button
+                      type="button"
+                      className={`queue-pill ${activeQueue === 'creator' ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveQueue('creator');
+                        setCurrentPage(1);
+                      }}
+                    >
+                      Cola KYB (Organizaciones/ONGs) ({counts.kybCount})
+                    </button>
+                  </div>
                 </div>
 
                 {/* Verification Table */}
@@ -245,10 +364,50 @@ export const AdminKycVerificationPage: FC = () => {
                   <table className="verification-table">
                     <thead>
                       <tr>
-                        <th className="th-name">Nombre / Organizacion</th>
-                        <th className="th-ci">Nro de CI</th>
-                        <th className="th-date">Fecha de envio</th>
-                        <th className="th-status">Estado</th>
+                        <th
+                          style={{ width: '32%', cursor: 'pointer' }}
+                          onClick={() => handleVerificationSort('name')}
+                          className="th-sortable"
+                          title="Ordenar por Nombre / Organización"
+                        >
+                          <div className="th-content">
+                            <span>Nombre / Organizacion</span>
+                            {renderKycSortIndicator('name')}
+                          </div>
+                        </th>
+                        <th
+                          style={{ width: '22%', cursor: 'pointer' }}
+                          onClick={() => handleVerificationSort('ciDocument')}
+                          className="th-sortable"
+                          title="Ordenar por CI / Documento"
+                        >
+                          <div className="th-content">
+                            <span>Nro de CI</span>
+                            {renderKycSortIndicator('ciDocument')}
+                          </div>
+                        </th>
+                        <th
+                          style={{ width: '24%', cursor: 'pointer' }}
+                          onClick={() => handleVerificationSort('submissionDate')}
+                          className="th-sortable"
+                          title="Ordenar por Fecha de envío"
+                        >
+                          <div className="th-content">
+                            <span>Fecha de envio</span>
+                            {renderKycSortIndicator('submissionDate')}
+                          </div>
+                        </th>
+                        <th
+                          style={{ width: '22%', cursor: 'pointer' }}
+                          onClick={() => handleVerificationSort('status')}
+                          className="th-sortable"
+                          title="Ordenar por Estado"
+                        >
+                          <div className="th-content">
+                            <span>Estado</span>
+                            {renderKycSortIndicator('status')}
+                          </div>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -292,86 +451,8 @@ export const AdminKycVerificationPage: FC = () => {
                 </div>
               </div>
 
-              {/* Search, Filter & Pagination Panel */}
-              <div className="table-controls-container">
-                <div className="search-filter-row">
-                  <div className="search-input-wrapper">
-                    <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="11" cy="11" r="8" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    <input
-                      type="text"
-                      placeholder="Buscar..."
-                      value={searchQuery}
-                      onChange={(e) => {
-                        setSearchQuery(e.target.value);
-                        setCurrentPage(1);
-                      }}
-                      className="admin-search-input"
-                    />
-                  </div>
-
-                  <div className="filter-dropdown-wrapper">
-                    <button
-                      type="button"
-                      className={`filter-btn ${showFilterDropdown ? 'active' : ''}`}
-                      onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-                      title="Filtrar por estado"
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                      </svg>
-                    </button>
-
-                    {showFilterDropdown && (
-                      <div className="filter-menu">
-                        <button
-                          type="button"
-                          className={`filter-option ${selectedStatusFilter === 'all' ? 'active' : ''}`}
-                          onClick={() => {
-                            setSelectedStatusFilter('all');
-                            setShowFilterDropdown(false);
-                          }}
-                        >
-                          Todos los estados
-                        </button>
-                        <button
-                          type="button"
-                          className={`filter-option ${selectedStatusFilter === 'pending' ? 'active' : ''}`}
-                          onClick={() => {
-                            setSelectedStatusFilter('pending');
-                            setShowFilterDropdown(false);
-                          }}
-                        >
-                          Pendientes
-                        </button>
-                        <button
-                          type="button"
-                          className={`filter-option ${selectedStatusFilter === 'requires_documentation' ? 'active' : ''}`}
-                          onClick={() => {
-                            setSelectedStatusFilter('requires_documentation');
-                            setShowFilterDropdown(false);
-                          }}
-                        >
-                          Requiere Documentación
-                        </button>
-                        <button
-                          type="button"
-                          className={`filter-option ${selectedStatusFilter === 'verified' ? 'active' : ''}`}
-                          onClick={() => {
-                            setSelectedStatusFilter('verified');
-                            setShowFilterDropdown(false);
-                          }}
-                        >
-                          Verificados
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Pagination Controls */}
+              {/* Sole Bottom Pagination Bar */}
+              <div className="pagination-bottom-container">
                 <div className="pagination-wrapper">
                   <button
                     type="button"
