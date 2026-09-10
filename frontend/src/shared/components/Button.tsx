@@ -1,39 +1,40 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+/**
+ * Compatibilidad con features existentes.
+ * Mapea variantes legacy (outline/ghost) a tertiary.
+ */
+import type { ButtonHTMLAttributes, FC, ReactNode } from 'react';
+import {
+  Button as UiButton,
+  type ButtonVariant,
+} from './ui/Button/index.ts';
+
+type LegacyVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | ButtonVariant;
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
+  variant?: LegacyVariant;
   size?: 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
+  loading?: boolean;
 }
 
-export const Button: React.FC<ButtonProps> = ({
+function mapVariant(variant: LegacyVariant = 'primary'): ButtonVariant {
+  if (variant === 'outline' || variant === 'ghost') return 'tertiary';
+  return variant;
+}
+
+export const Button: FC<ButtonProps> = ({
   children,
   variant = 'primary',
-  size = 'md',
   fullWidth = false,
-  className = '',
+  loading = false,
+  size: _ignoredSize,
   ...props
 }) => {
-  const variantStyles = {
-    primary: 'btn-primary',
-    secondary: 'btn-secondary',
-    outline: 'btn-outline',
-    ghost: 'btn-ghost',
-  }[variant];
-
-  const sizeStyles = {
-    sm: 'btn-sm',
-    md: 'btn-md',
-    lg: 'btn-lg',
-  }[size];
-
+  void _ignoredSize;
   return (
-    <button
-      className={`brotar-button ${variantStyles} ${sizeStyles} ${fullWidth ? 'w-full' : ''} ${className}`}
-      {...props}
-    >
+    <UiButton variant={mapVariant(variant)} fullWidth={fullWidth} loading={loading} {...props}>
       {children}
-    </button>
+    </UiButton>
   );
 };
