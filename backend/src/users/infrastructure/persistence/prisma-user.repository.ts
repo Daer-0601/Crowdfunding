@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { users as PrismaUserModel, user_role as PrismaUserRole, kyc_status as PrismaKycStatus } from '@prisma/client';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import { User } from '../../domain/entities/user.entity';
 import {
@@ -7,7 +6,12 @@ import {
   UserFilterCriteria,
   UserRepositoryPort,
 } from '../../application/ports/user.repository.port';
-import { PrismaUserMapper } from '../adapters/prisma-user.mapper';
+import {
+  PrismaUserMapper,
+  type PrismaUserModel,
+  type PrismaUserRole,
+  type PrismaKycStatus,
+} from '../adapters/prisma-user.mapper';
 
 @Injectable()
 export class PrismaUserRepository implements UserRepositoryPort {

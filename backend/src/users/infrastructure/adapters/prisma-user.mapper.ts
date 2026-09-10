@@ -1,8 +1,12 @@
-import { users as PrismaUserModel, user_role as PrismaUserRole, kyc_status as PrismaKycStatus } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { User } from '../../domain/entities/user.entity';
 import { UserRole } from '../../domain/value-objects/user-role.vo';
 import { KycStatus } from '../../domain/value-objects/kyc-status.vo';
 import { UserResponseDto } from '../../application/dto/user-response.dto';
+
+export type PrismaUserModel = Prisma.usersGetPayload<{}>;
+export type PrismaUserRole = Prisma.usersCreateInput['role'];
+export type PrismaKycStatus = Prisma.usersCreateInput['kyc_status'];
 
 export class PrismaUserMapper {
   public static toDomain(raw: PrismaUserModel): User {

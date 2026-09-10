@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { usersApi, authApi, type KycStatusType, type UserDto, type PaginationMeta } from '../../../shared/api/index.ts';
+import { usersApi, type KycStatusType, type UserDto, type PaginationMeta } from '../../../shared/api/index.ts';
 import type { KycQueueType, KycRowItem } from '../types/admin.types.ts';
 
 // Initial fallback mock items for demonstration when database is fresh
@@ -119,21 +119,6 @@ export function useKycVerification() {
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
     try {
-      // Auto-authenticate with admin demo session if no token is stored
-      let token = localStorage.getItem('brotar_access_token');
-      if (!token) {
-        try {
-          const authRes = await authApi.login({
-            email: 'admin@brotar.bo',
-            password: 'Password123!',
-          });
-          token = authRes.accessToken;
-          localStorage.setItem('brotar_access_token', token);
-        } catch {
-          // Continue
-        }
-      }
-
       const response = await usersApi.getUsers({
         role: activeQueue,
         search: searchQuery || undefined,
