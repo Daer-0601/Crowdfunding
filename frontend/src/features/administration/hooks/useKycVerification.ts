@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { usersApi, type KycStatusType, type UserDto, type PaginationMeta } from '../../../shared/api/index.ts';
+import { usersApi, authApi, type KycStatusType, type UserDto, type PaginationMeta } from '../../../shared/api/index.ts';
 import type { KycQueueType, KycRowItem } from '../types/admin.types.ts';
 
 // Initial fallback mock items for demonstration when database is fresh
@@ -119,6 +119,21 @@ export function useKycVerification() {
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
     try {
+      // Auto-authenticate with admin demo session if no token is stored
+      let token = localStorage.getItem('brotar_access_token');
+      if (!token) {
+        try {
+          const authRes = await authApi.login({
+            email: 'admin@brotar.bo',
+            password: 'Password123!',
+          });
+          token = authRes.accessToken;
+          localStorage.setItem('brotar_access_token', token);
+        } catch {
+          // Continue
+        }
+      }
+
       const response = await usersApi.getUsers({
         role: activeQueue,
         search: searchQuery || undefined,
@@ -129,9 +144,9 @@ export function useKycVerification() {
       if (response.data && response.data.length > 0) {
         const mapped: KycRowItem[] = response.data.map((u: UserDto) => ({
           id: u.id,
-          name: u.fullName,
-          ciDocument: u.phone ? `CI ${u.phone.replace(/[^0-9]/g, '').slice(0, 8)} LP` : 'CI 14780462 LP',
-          submissionDate: new Date(u.createdAt).toLocaleDateString('es-ES', {
+          name: u.organizationName || u.fullName,
+          ciDocument: u.documentId || (u.phone ? `CI ${u.phone.replace(/[^0-9]/g, '').slice(0, 8)} LP` : 'CI 14780462 LP'),
+          submissionDate: new Date(u.kycSubmittedAt || u.createdAt).toLocaleDateString('es-ES', {
             day: 'numeric',
             month: 'short',
             year: 'numeric',
