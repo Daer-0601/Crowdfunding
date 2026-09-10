@@ -3,10 +3,9 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './shared/persistence/prisma.module';
 import { UsersModule } from './users/users.module';
-import { CampaignsModule } from './campaigns/campaigns.module';
 
 @Module({
-  imports: [PrismaModule, UsersModule, CampaignsModule],
+  imports: [PrismaModule, UsersModule],
   controllers: [AppController],
   providers: [AppService],
 })

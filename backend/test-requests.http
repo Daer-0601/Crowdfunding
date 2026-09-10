@@ -1,6 +1,6 @@
 ### ===================================================
-### BROTAR API - ARCHIVO DE PRUEBAS DE ENDPOINTS (.http)
-### Extensión recomendada: "REST Client" o "Thunder Client" (Gratuitas)
+### BROTAR API - PRUEBAS DE ENDPOINTS (USERS & AUTH)
+### Extensión recomendada: "REST Client" o "Thunder Client"
 ### ===================================================
 
 @baseUrl = http://localhost:3000
@@ -50,6 +50,7 @@ Content-Type: application/json
 
 ### Guardar Token de la respuesta
 @authToken = {{login.response.body.accessToken}}
+@targetUserId = {{login.response.body.user.id}}
 
 ### ---------------------------------------------------
 ### 5. USERS: Obtener mi perfil autenticado (GET /users/me)
@@ -58,15 +59,19 @@ Authorization: Bearer {{authToken}}
 Accept: application/json
 
 ### ---------------------------------------------------
-### 6. USERS: Listar todos los usuarios (Solo Admin)
-GET {{baseUrl}}/users
+### 6. USERS: Listar todos los usuarios con filtros (Solo Admin)
+GET {{baseUrl}}/users?role=creator&kycStatus=pending
 Authorization: Bearer {{authToken}}
 Accept: application/json
 
 ### ---------------------------------------------------
-### 7. USERS: Actualizar Estado KYC a Verificado
-@targetUserId = {{login.response.body.user.id}}
+### 7. USERS: Obtener usuario por ID
+GET {{baseUrl}}/users/{{targetUserId}}
+Authorization: Bearer {{authToken}}
+Accept: application/json
 
+### ---------------------------------------------------
+### 8. USERS: Actualizar Estado KYC a Verificado (Solo Admin)
 PATCH {{baseUrl}}/users/{{targetUserId}}/kyc-status
 Authorization: Bearer {{authToken}}
 Content-Type: application/json
@@ -74,29 +79,3 @@ Content-Type: application/json
 {
   "kycStatus": "verified"
 }
-
-### ---------------------------------------------------
-### 8. CAMPAIGNS: Crear una nueva campaña ecológica
-POST {{baseUrl}}/campaigns
-Content-Type: application/json
-
-{
-  "title": "Reforestación Bosque Nativo Sierra Verde",
-  "description": "Plantación comunitaria de 5,000 especies autóctonas para recuperar cuencas hídricas.",
-  "category": "reforestacion",
-  "targetAmount": 25000,
-  "creatorId": "{{targetUserId}}",
-  "deadline": "2026-11-30T23:59:59.000Z",
-  "location": "Samaipata, Bolivia",
-  "coverImage": "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09"
-}
-
-### ---------------------------------------------------
-### 9. CAMPAIGNS: Listar todas las campañas
-GET {{baseUrl}}/campaigns
-Accept: application/json
-
-### ---------------------------------------------------
-### 10. CAMPAIGNS: Filtrar campañas por estado y categoría
-GET {{baseUrl}}/campaigns?status=pending_review&category=reforestacion
-Accept: application/json
