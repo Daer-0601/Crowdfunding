@@ -3,6 +3,7 @@ import { users as PrismaUserModel, user_role as PrismaUserRole, kyc_status as Pr
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import { User } from '../../domain/entities/user.entity';
 import {
+  PaginatedUsersResult,
   UserFilterCriteria,
   UserRepositoryPort,
 } from '../../application/ports/user.repository.port';
@@ -46,7 +47,11 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return PrismaUserMapper.toDomain(record);
   }
 
-  public async findAll(criteria?: UserFilterCriteria): Promise<User[]> {
+  public async findAll(criteria?: UserFilterCriteria): Promise<PaginatedUsersResult> {
+    const page = Math.max(1, criteria?.page || 1);
+    const limit = Math.min(100, Math.max(1, criteria?.limit || 10));
+    const skip = (page - 1) * limit;
+
     const where: {
       role?: PrismaUserRole;
       kyc_status?: PrismaKycStatus;
@@ -67,12 +72,20 @@ export class PrismaUserRepository implements UserRepositoryPort {
       ];
     }
 
-    const records = await this.prisma.users.findMany({
-      where,
-      orderBy: { created_at: 'desc' },
-    });
+    const [total, records] = await Promise.all([
+      this.prisma.users.count({ where }),
+      this.prisma.users.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+      }),
+    ]);
 
-    return records.map((record: PrismaUserModel) => PrismaUserMapper.toDomain(record));
+    return {
+      users: records.map((record: PrismaUserModel) => PrismaUserMapper.toDomain(record)),
+      total,
+    };
   }
 
   public async update(user: User): Promise<User> {

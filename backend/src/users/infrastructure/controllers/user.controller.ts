@@ -12,9 +12,9 @@ import {
 import { GetUserByIdUseCase } from '../../application/use-cases/get-user-by-id.use-case';
 import { GetUsersUseCase } from '../../application/use-cases/get-users.use-case';
 import { UpdateKycStatusUseCase } from '../../application/use-cases/update-kyc-status.use-case';
-import { UpdateKycHttpDto } from './dto/update-kyc.http-dto';
-import { FilterUsersHttpDto } from './dto/update-kyc.http-dto';
+import { UpdateKycHttpDto, FilterUsersHttpDto } from './dto/update-kyc.http-dto';
 import { UserResponseDto } from '../../application/dto/user-response.dto';
+import { PaginatedUsersResponseDto } from '../../application/dto/update-kyc.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorator';
@@ -38,7 +38,7 @@ export class UserController {
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  public async findAll(@Query() query: FilterUsersHttpDto): Promise<UserResponseDto[]> {
+  public async findAll(@Query() query: FilterUsersHttpDto): Promise<PaginatedUsersResponseDto> {
     return this.getUsersUseCase.execute(query);
   }
 
