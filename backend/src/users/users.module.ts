@@ -1,0 +1,57 @@
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { USER_REPOSITORY_PORT } from './application/ports/user.repository.port';
+import { PASSWORD_HASHER_PORT } from './application/ports/password-hasher.port';
+import { TOKEN_SERVICE_PORT } from './application/ports/token-service.port';
+import { PrismaUserRepository } from './infrastructure/persistence/prisma-user.repository';
+import { BcryptPasswordHasher } from './infrastructure/adapters/bcrypt-password-hasher';
+import { JwtTokenService } from './infrastructure/adapters/jwt-token.service';
+import { JwtStrategy } from './infrastructure/adapters/jwt.strategy';
+import { RolesGuard } from './infrastructure/guards/roles.guard';
+import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
+import { LoginUserUseCase } from './application/use-cases/login-user.use-case';
+import { GetUserByIdUseCase } from './application/use-cases/get-user-by-id.use-case';
+import { GetUsersUseCase } from './application/use-cases/get-users.use-case';
+import { UpdateKycStatusUseCase } from './application/use-cases/update-kyc-status.use-case';
+import { AuthController } from './infrastructure/controllers/auth.controller';
+import { UserController } from './infrastructure/controllers/user.controller';
+
+@Module({
+  imports: [
+    PassportModule.register({ defaultStrategy: 'jwt' }),
+    JwtModule.register({
+      secret: process.env.JWT_SECRET || 'brotar-secret-key-green-crowdfunding-2026',
+      signOptions: { expiresIn: '7d' },
+    }),
+  ],
+  controllers: [AuthController, UserController],
+  providers: [
+    {
+      provide: USER_REPOSITORY_PORT,
+      useClass: PrismaUserRepository,
+    },
+    {
+      provide: PASSWORD_HASHER_PORT,
+      useClass: BcryptPasswordHasher,
+    },
+    {
+      provide: TOKEN_SERVICE_PORT,
+      useClass: JwtTokenService,
+    },
+    JwtStrategy,
+    RolesGuard,
+    RegisterUserUseCase,
+    LoginUserUseCase,
+    GetUserByIdUseCase,
+    GetUsersUseCase,
+    UpdateKycStatusUseCase,
+  ],
+  exports: [
+    USER_REPOSITORY_PORT,
+    PASSWORD_HASHER_PORT,
+    TOKEN_SERVICE_PORT,
+    GetUserByIdUseCase,
+  ],
+})
+export class UsersModule {}
