@@ -1,0 +1,102 @@
+### ===================================================
+### BROTAR API - ARCHIVO DE PRUEBAS DE ENDPOINTS (.http)
+### Extensión recomendada: "REST Client" o "Thunder Client" (Gratuitas)
+### ===================================================
+
+@baseUrl = http://localhost:3000
+
+### 1. Test Health / Root
+GET {{baseUrl}}/
+Accept: application/json
+
+### ---------------------------------------------------
+### 2. AUTH: Registrar un nuevo creador (CREATOR)
+# @name registerCreator
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "ana.flores@ecoverde.bo",
+  "password": "Password123!",
+  "fullName": "Ana Flores",
+  "role": "creator",
+  "phone": "+591 71234567"
+}
+
+### ---------------------------------------------------
+### 3. AUTH: Registrar un Administrador (ADMIN)
+# @name registerAdmin
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "admin.ana@brotar.bo",
+  "password": "AdminPassword123!",
+  "fullName": "Ana Delgado",
+  "role": "sponsor",
+  "phone": "+591 70000001"
+}
+
+### ---------------------------------------------------
+### 4. AUTH: Iniciar Sesión (Login)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "ana.flores@ecoverde.bo",
+  "password": "Password123!"
+}
+
+### Guardar Token de la respuesta
+@authToken = {{login.response.body.accessToken}}
+
+### ---------------------------------------------------
+### 5. USERS: Obtener mi perfil autenticado (GET /users/me)
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### ---------------------------------------------------
+### 6. USERS: Listar todos los usuarios (Solo Admin)
+GET {{baseUrl}}/users
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### ---------------------------------------------------
+### 7. USERS: Actualizar Estado KYC a Verificado
+@targetUserId = {{login.response.body.user.id}}
+
+PATCH {{baseUrl}}/users/{{targetUserId}}/kyc-status
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "kycStatus": "verified"
+}
+
+### ---------------------------------------------------
+### 8. CAMPAIGNS: Crear una nueva campaña ecológica
+POST {{baseUrl}}/campaigns
+Content-Type: application/json
+
+{
+  "title": "Reforestación Bosque Nativo Sierra Verde",
+  "description": "Plantación comunitaria de 5,000 especies autóctonas para recuperar cuencas hídricas.",
+  "category": "reforestacion",
+  "targetAmount": 25000,
+  "creatorId": "{{targetUserId}}",
+  "deadline": "2026-11-30T23:59:59.000Z",
+  "location": "Samaipata, Bolivia",
+  "coverImage": "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09"
+}
+
+### ---------------------------------------------------
+### 9. CAMPAIGNS: Listar todas las campañas
+GET {{baseUrl}}/campaigns
+Accept: application/json
+
+### ---------------------------------------------------
+### 10. CAMPAIGNS: Filtrar campañas por estado y categoría
+GET {{baseUrl}}/campaigns?status=pending_review&category=reforestacion
+Accept: application/json
