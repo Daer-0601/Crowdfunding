@@ -13,11 +13,11 @@ import {
   CampaignsPage,
   CreatorDashboardPage,
   SponsorDashboardPage,
-  AdminDashboardPage,
+  AdminKycVerificationPage,
 } from '../../features/index.ts';
 
 export const AppRouter: FC = () => {
-  const [currentRoute, setCurrentRoute] = useState<string>('home');
+  const [currentRoute, setCurrentRoute] = useState<string>('administration');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('1');
 
   const handleSelectProject = (projectId: string) => {
@@ -66,11 +66,13 @@ export const AppRouter: FC = () => {
       case 'sponsor':
         return <SponsorDashboardPage />;
       case 'administration':
-        return <AdminDashboardPage />;
+        return <AdminKycVerificationPage />;
       default:
         return <HomePage onNavigate={setCurrentRoute} />;
     }
   };
+
+  const isAdminRoute = currentRoute === 'administration';
 
   return (
     <div className="brotar-app-layout">
@@ -136,14 +138,16 @@ export const AppRouter: FC = () => {
             className={`switch-tag ${currentRoute === 'administration' ? 'active' : ''}`}
             onClick={() => setCurrentRoute('administration')}
           >
-            Admin
+            Admin (KYC)
           </button>
         </div>
       </div>
 
-      <Navbar currentRoute={currentRoute} onRouteChange={setCurrentRoute} />
-      <main className="brotar-main-content">{renderCurrentView()}</main>
-      <Footer />
+      {!isAdminRoute && <Navbar currentRoute={currentRoute} onRouteChange={setCurrentRoute} />}
+      <main className={isAdminRoute ? 'brotar-admin-fullscreen' : 'brotar-main-content'}>
+        {renderCurrentView()}
+      </main>
+      {!isAdminRoute && <Footer />}
     </div>
   );
 };
