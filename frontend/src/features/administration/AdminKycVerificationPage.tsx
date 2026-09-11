@@ -20,6 +20,7 @@ import {
   Shield,
   Sprout,
   User as UserIcon,
+  Menu,
 } from 'lucide-react';
 import './AdminKycVerificationPage.css';
 import { useKycVerification } from './hooks/useKycVerification.ts';
@@ -49,6 +50,7 @@ export const AdminKycVerificationPage: FC = () => {
   } = useKycVerification();
 
   const [activeMenu, setActiveMenu] = useState<string>('usuarios');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState<boolean>(false);
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
   const [verificationSortField, setVerificationSortField] = useState<'name' | 'ciDocument' | 'submissionDate' | 'status'>('submissionDate');
@@ -101,8 +103,17 @@ export const AdminKycVerificationPage: FC = () => {
 
   return (
     <div className="brotar-admin-workspace">
+      {/* Mobile Drawer Backdrop */}
+      {isMobileMenuOpen && (
+        <div
+          className="admin-sidebar-mobile-backdrop"
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* 1. Left Navigation Sidebar */}
-      <aside className="admin-sidebar">
+      <aside className={`admin-sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-brand">
           <div className="brand-logo-icon">
             <Shield size={18} />
@@ -116,7 +127,10 @@ export const AdminKycVerificationPage: FC = () => {
           <button
             type="button"
             className={`nav-item ${activeMenu === 'panel' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('panel')}
+            onClick={() => {
+              setActiveMenu('panel');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <LayoutDashboard size={18} className="nav-icon" />
             <span>Panel de Administracion</span>
@@ -125,7 +139,10 @@ export const AdminKycVerificationPage: FC = () => {
           <button
             type="button"
             className={`nav-item ${activeMenu === 'usuarios' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('usuarios')}
+            onClick={() => {
+              setActiveMenu('usuarios');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <Users size={18} className="nav-icon" />
             <span>Usuarios</span>
@@ -134,7 +151,10 @@ export const AdminKycVerificationPage: FC = () => {
           <button
             type="button"
             className={`nav-item ${activeMenu === 'verificacion' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('verificacion')}
+            onClick={() => {
+              setActiveMenu('verificacion');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <ShieldCheck size={18} className="nav-icon" />
             <span>Verificación</span>
@@ -143,7 +163,10 @@ export const AdminKycVerificationPage: FC = () => {
           <button
             type="button"
             className={`nav-item ${activeMenu === 'revision' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('revision')}
+            onClick={() => {
+              setActiveMenu('revision');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <ClipboardCheck size={18} className="nav-icon" />
             <span>Panel de Revisión</span>
@@ -152,7 +175,10 @@ export const AdminKycVerificationPage: FC = () => {
           <button
             type="button"
             className={`nav-item ${activeMenu === 'finanzas' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('finanzas')}
+            onClick={() => {
+              setActiveMenu('finanzas');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <Landmark size={18} className="nav-icon" />
             <span>Finanzas</span>
@@ -161,7 +187,10 @@ export const AdminKycVerificationPage: FC = () => {
           <button
             type="button"
             className={`nav-item ${activeMenu === 'conciliacion' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('conciliacion')}
+            onClick={() => {
+              setActiveMenu('conciliacion');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <Scale size={18} className="nav-icon" />
             <span>Conciliación</span>
@@ -170,7 +199,10 @@ export const AdminKycVerificationPage: FC = () => {
           <button
             type="button"
             className={`nav-item ${activeMenu === 'desembolsos' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('desembolsos')}
+            onClick={() => {
+              setActiveMenu('desembolsos');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <Receipt size={18} className="nav-icon" />
             <span>Desembolsos</span>
@@ -179,7 +211,10 @@ export const AdminKycVerificationPage: FC = () => {
           <button
             type="button"
             className={`nav-item ${activeMenu === 'disputas' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('disputas')}
+            onClick={() => {
+              setActiveMenu('disputas');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <AlertTriangle size={18} className="nav-icon" />
             <span>Disputas</span>
@@ -202,9 +237,20 @@ export const AdminKycVerificationPage: FC = () => {
       <div className="admin-main-container">
         {/* Top Navbar */}
         <header className="admin-top-header">
-          <div className="top-brand">
-            <Sprout size={22} className="leaf-icon" />
-            <span className="brand-logo-text">brotar</span>
+          <div className="top-brand-cluster">
+            <button
+              type="button"
+              className="mobile-menu-toggle-btn"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label="Abrir menú de navegación"
+            >
+              <Menu size={22} />
+            </button>
+
+            <div className="top-brand">
+              <Sprout size={22} className="leaf-icon" />
+              <span className="brand-logo-text">brotar</span>
+            </div>
           </div>
 
           <div className="top-actions">
