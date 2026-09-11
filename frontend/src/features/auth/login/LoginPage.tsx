@@ -2,19 +2,35 @@ import type { FC, FormEvent } from 'react';
 import { useState } from 'react';
 import { Sprout } from 'lucide-react';
 import { Card, Button } from '../../../shared/index.ts';
+import { useAuth } from '../context/AuthContext.tsx';
+import { homeRouteForRole } from '../utils/roleHome.ts';
+import { getApiErrorMessage } from '../utils/getApiErrorMessage.ts';
 
 export interface LoginPageProps {
   onNavigate?: (route: string) => void;
-  onSuccess?: () => void;
+  onSuccess?: (route: string) => void;
 }
 
 export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onSuccess }) => {
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    onSuccess?.();
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const user = await login({ email: email.trim(), password });
+      const nextRoute = homeRouteForRole(user.role);
+      onSuccess?.(nextRoute);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudo iniciar sesión'));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -37,7 +53,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onSuccess }) => {
               placeholder="tu@correo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
               required
+              disabled={isSubmitting}
             />
           </div>
 
@@ -49,22 +67,27 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onSuccess }) => {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
               required
+              disabled={isSubmitting}
             />
           </div>
+
+          {error ? <p className="auth-error" role="alert">{error}</p> : null}
 
           <div className="form-footer-links">
             <button
               type="button"
               className="link-btn"
               onClick={() => onNavigate?.('recover-password')}
+              disabled={isSubmitting}
             >
               ¿Olvidaste tu contraseña?
             </button>
           </div>
 
-          <Button type="submit" fullWidth size="lg">
-            Ingresar
+          <Button type="submit" fullWidth size="lg" disabled={isSubmitting}>
+            {isSubmitting ? 'Ingresando…' : 'Ingresar'}
           </Button>
         </form>
 
@@ -74,6 +97,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onSuccess }) => {
             type="button"
             className="link-btn highlight"
             onClick={() => onNavigate?.('register')}
+            disabled={isSubmitting}
           >
             Regístrate aquí
           </button>

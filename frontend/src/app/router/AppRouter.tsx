@@ -1,6 +1,7 @@
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navbar, Footer } from '../../shared/index.ts';
+import { AUTH_UNAUTHORIZED_EVENT } from '../../shared/api/apiClient.ts';
 import {
   HomePage,
   ExploreProjectsPage,
@@ -16,83 +17,149 @@ import {
   SponsorDashboardPage,
   AdminKycVerificationPage,
 } from '../../features/index.ts';
+import { useAuth } from '../../features/auth/context/AuthContext.tsx';
+import {
+  canAccessRoute,
+  homeRouteForRole,
+  isProtectedRoute,
+} from '../../features/auth/utils/roleHome.ts';
 
 const CREATOR_LAYOUT_ROUTES = new Set(['creator', 'creator-campaign-create']);
 
 export const AppRouter: FC = () => {
-  const [currentRoute, setCurrentRoute] = useState<string>('administration');
+  const { user, isAuthenticated, isBootstrapping, logout, homeRoute } = useAuth();
+  const [currentRoute, setCurrentRoute] = useState<string>('home');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('1');
+
+  const navigate = useCallback(
+    (route: string) => {
+      if (isProtectedRoute(route) && !canAccessRoute(route, user?.role)) {
+        if (!user) {
+          setCurrentRoute('login');
+          return;
+        }
+        setCurrentRoute(homeRouteForRole(user.role));
+        return;
+      }
+      setCurrentRoute(route);
+    },
+    [user],
+  );
+
+  useEffect(() => {
+    if (isBootstrapping) {
+      return;
+    }
+    if (isProtectedRoute(currentRoute) && !canAccessRoute(currentRoute, user?.role)) {
+      setCurrentRoute(user ? homeRouteForRole(user.role) : 'login');
+    }
+  }, [isBootstrapping, currentRoute, user]);
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setCurrentRoute('login');
+    };
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => {
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
+    };
+  }, []);
+
+  const handleLogout = () => {
+    logout();
+    setCurrentRoute('home');
+  };
 
   const handleSelectProject = (projectId: string) => {
     setSelectedProjectId(projectId);
-    setCurrentRoute('project-detail');
+    navigate('project-detail');
   };
 
   const handleCreatorNavigate = (itemId: string) => {
     if (itemId === 'panel') {
-      setCurrentRoute('creator');
+      navigate('creator');
+      return;
+    }
+    if (itemId === 'logout') {
+      handleLogout();
     }
   };
 
   const usesCreatorLayout = CREATOR_LAYOUT_ROUTES.has(currentRoute);
   const isAdminRoute = currentRoute === 'administration';
 
+  if (isBootstrapping) {
+    return (
+      <div className="brotar-app-layout auth-bootstrapping">
+        <p>Cargando sesión…</p>
+      </div>
+    );
+  }
+
   const renderCurrentView = () => {
     switch (currentRoute) {
       case 'home':
-        return <HomePage onNavigate={setCurrentRoute} />;
+        return <HomePage onNavigate={navigate} />;
       case 'explore-projects':
         return <ExploreProjectsPage onSelectProject={handleSelectProject} />;
       case 'project-detail':
         return (
           <ProjectDetailPage
             projectId={selectedProjectId}
-            onBack={() => setCurrentRoute('explore-projects')}
-            onSponsor={() => setCurrentRoute('login')}
+            onBack={() => navigate('explore-projects')}
+            onSponsor={() => navigate(isAuthenticated ? 'sponsor' : 'login')}
           />
         );
       case 'how-it-works':
         return <HowItWorksPage />;
       case 'for-creators':
-        return <ForCreatorsPage onStartCampaign={() => setCurrentRoute('register')} />;
+        return (
+          <ForCreatorsPage
+            onStartCampaign={() =>
+              navigate(isAuthenticated && user?.role === 'creator' ? 'creator-campaign-create' : 'register')
+            }
+          />
+        );
       case 'login':
         return (
           <LoginPage
-            onNavigate={setCurrentRoute}
-            onSuccess={() => setCurrentRoute('creator')}
+            onNavigate={navigate}
+            onSuccess={(route) => navigate(route)}
           />
         );
       case 'register':
         return (
           <RegisterPage
-            onNavigate={setCurrentRoute}
-            onSuccess={() => setCurrentRoute('creator')}
+            onNavigate={navigate}
+            onSuccess={(route) => navigate(route)}
           />
         );
       case 'recover-password':
-        return <RecoverPasswordPage onNavigate={setCurrentRoute} />;
+        return <RecoverPasswordPage onNavigate={navigate} />;
       case 'campaigns':
         return <CampaignsPage />;
       case 'creator':
         return (
           <CreatorDashboardPage
-            onCreateProject={() => setCurrentRoute('creator-campaign-create')}
+            onCreateProject={() => navigate('creator-campaign-create')}
             onNavigate={handleCreatorNavigate}
+            onLogout={handleLogout}
           />
         );
       case 'creator-campaign-create':
         return (
           <CampaignCreationWizardPage
-            onExit={() => setCurrentRoute('creator')}
+            onExit={() => navigate('creator')}
             onNavigate={handleCreatorNavigate}
+            onLogout={handleLogout}
           />
         );
       case 'sponsor':
-        return <SponsorDashboardPage />;
+        return <SponsorDashboardPage onLogout={handleLogout} />;
       case 'administration':
-        return <AdminKycVerificationPage />;
+        return <AdminKycVerificationPage onLogout={handleLogout} />;
       default:
-        return <HomePage onNavigate={setCurrentRoute} />;
+        return <HomePage onNavigate={navigate} />;
     }
   };
 
@@ -109,7 +176,22 @@ export const AppRouter: FC = () => {
 
     return (
       <>
-        <Navbar currentRoute={currentRoute} onRouteChange={setCurrentRoute} />
+        <Navbar
+          currentRoute={currentRoute}
+          onRouteChange={navigate}
+          isAuthenticated={isAuthenticated}
+          userName={user?.fullName}
+          userRoleLabel={
+            user?.role === 'creator'
+              ? 'Creador'
+              : user?.role === 'sponsor'
+                ? 'Patrocinador'
+                : user?.role === 'admin'
+                  ? 'Administración'
+                  : undefined
+          }
+          onLogout={handleLogout}
+        />
         <main className="brotar-main-content">{renderCurrentView()}</main>
         <Footer />
       </>
@@ -123,70 +205,75 @@ export const AppRouter: FC = () => {
         <div className="switcher-buttons">
           <button
             className={`switch-tag ${currentRoute === 'home' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('home')}
+            onClick={() => navigate('home')}
           >
             Home
           </button>
           <button
             className={`switch-tag ${currentRoute === 'explore-projects' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('explore-projects')}
+            onClick={() => navigate('explore-projects')}
           >
             Explorar
           </button>
           <button
             className={`switch-tag ${currentRoute === 'project-detail' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('project-detail')}
+            onClick={() => navigate('project-detail')}
           >
             Detalle
           </button>
           <button
             className={`switch-tag ${currentRoute === 'how-it-works' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('how-it-works')}
+            onClick={() => navigate('how-it-works')}
           >
             Cómo Funciona
           </button>
           <button
             className={`switch-tag ${currentRoute === 'for-creators' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('for-creators')}
+            onClick={() => navigate('for-creators')}
           >
             Creadores
           </button>
           <button
             className={`switch-tag ${currentRoute === 'campaigns' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('campaigns')}
+            onClick={() => navigate('campaigns')}
           >
             Campañas
           </button>
           <button
             className={`switch-tag ${currentRoute === 'login' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('login')}
+            onClick={() => navigate('login')}
           >
             Auth (Login)
           </button>
           <button
             className={`switch-tag ${currentRoute === 'creator' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('creator')}
+            onClick={() => navigate('creator')}
           >
             Dash: Creador
           </button>
           <button
             className={`switch-tag ${currentRoute === 'creator-campaign-create' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('creator-campaign-create')}
+            onClick={() => navigate('creator-campaign-create')}
           >
             Crear campaña
           </button>
           <button
             className={`switch-tag ${currentRoute === 'sponsor' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('sponsor')}
+            onClick={() => navigate('sponsor')}
           >
             Dash: Sponsor
           </button>
           <button
             className={`switch-tag ${currentRoute === 'administration' ? 'active' : ''}`}
-            onClick={() => setCurrentRoute('administration')}
+            onClick={() => navigate('administration')}
           >
             Admin
           </button>
+          {isAuthenticated ? (
+            <button className="switch-tag" onClick={handleLogout}>
+              Logout ({homeRoute})
+            </button>
+          ) : null}
         </div>
       </div>
 

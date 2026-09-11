@@ -29,8 +29,14 @@ import { KycDetailModal } from './components/KycDetailModal.tsx';
 import { AdminUsersView } from './components/AdminUsersView.tsx';
 import { AdminDashboardView } from './components/AdminDashboardView.tsx';
 import type { KycRowItem } from './types/admin.types.ts';
+import { useAuth } from '../auth/context/AuthContext.tsx';
 
-export const AdminKycVerificationPage: FC = () => {
+export interface AdminKycVerificationPageProps {
+  onLogout?: () => void;
+}
+
+export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ onLogout }) => {
+  const { user } = useAuth();
   const {
     activeQueue,
     setActiveQueue,
@@ -221,15 +227,19 @@ export const AdminKycVerificationPage: FC = () => {
           </button>
         </nav>
 
-        {/* Sidebar Footer User Info */}
         <div className="sidebar-admin-profile">
           <div className="profile-avatar-circle">
             <UserIcon size={18} />
           </div>
           <div className="profile-details">
-            <span className="profile-name">Admin Brotar</span>
-            <span className="profile-role">Soporte Nivel 2</span>
+            <span className="profile-name">{user?.fullName ?? 'Admin Brotar'}</span>
+            <span className="profile-role">{user?.email ?? 'Administración'}</span>
           </div>
+          {onLogout ? (
+            <button type="button" className="admin-logout-btn" onClick={onLogout}>
+              Cerrar sesión
+            </button>
+          ) : null}
         </div>
       </aside>
 

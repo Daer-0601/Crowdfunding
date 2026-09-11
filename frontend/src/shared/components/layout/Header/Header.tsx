@@ -13,7 +13,9 @@ export interface HeaderProps {
   activeItem?: string;
   userName?: string;
   userRoleLabel?: string;
+  isAuthenticated?: boolean;
   onNavigate?: (itemId: string) => void;
+  onLogout?: () => void;
   onSearchSubmit?: (query: string) => void;
   className?: string;
 }
@@ -57,7 +59,9 @@ export function Header({
   activeItem,
   userName = 'Usuario',
   userRoleLabel,
+  isAuthenticated = false,
   onNavigate,
+  onLogout,
   onSearchSubmit,
   className = '',
 }: HeaderProps) {
@@ -108,7 +112,7 @@ export function Header({
         </nav>
 
         <div className="brotar-header__actions">
-          {isPublic ? (
+          {isPublic && !isAuthenticated ? (
             <>
               <form
                 className="brotar-header__search"
@@ -133,19 +137,21 @@ export function Header({
               <Button variant="tertiary" onClick={() => handleNav('login')}>
                 Iniciar sesión
               </Button>
-              <Button variant="primary" onClick={() => handleNav('create-project')}>
-                Crear proyecto
+              <Button variant="primary" onClick={() => handleNav('register')}>
+                Crear cuenta
               </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className="brotar-header__bell"
-                aria-label="Notificaciones"
-              >
-                <span aria-hidden="true">🔔</span>
-              </button>
+              {!isPublic ? (
+                <button
+                  type="button"
+                  className="brotar-header__bell"
+                  aria-label="Notificaciones"
+                >
+                  <span aria-hidden="true">🔔</span>
+                </button>
+              ) : null}
               <div className="brotar-header__user">
                 <span className="brotar-header__avatar" aria-hidden="true">
                   {userName.charAt(0).toUpperCase()}
@@ -157,6 +163,11 @@ export function Header({
                   ) : null}
                 </div>
               </div>
+              {onLogout ? (
+                <Button variant="tertiary" onClick={onLogout}>
+                  Cerrar sesión
+                </Button>
+              ) : null}
             </>
           )}
         </div>

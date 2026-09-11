@@ -1,21 +1,27 @@
 import type { FC } from 'react';
 import { Card, Button, DashboardLayout, formatCurrency } from '../../shared/index.ts';
+import { useAuth } from '../auth/context/AuthContext.tsx';
 
 export interface CreatorDashboardPageProps {
   onCreateProject?: () => void;
   onNavigate?: (itemId: string) => void;
+  onLogout?: () => void;
 }
 
 export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
   onCreateProject,
   onNavigate,
+  onLogout,
 }) => {
+  const { user } = useAuth();
+
   return (
     <DashboardLayout
       variant="creator"
       activeItem="panel"
-      userName="Creador"
+      userName={user?.fullName ?? 'Creador'}
       onNavigate={onNavigate}
+      onLogout={onLogout}
     >
       <div className="feature-page dashboard-page">
         <div className="dashboard-header">
