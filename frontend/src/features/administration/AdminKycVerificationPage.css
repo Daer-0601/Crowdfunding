@@ -811,6 +811,16 @@
   box-shadow: 0 4px 12px rgba(6, 78, 59, 0.2);
 }
 
+.user-avatar-image {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border: 2px solid #ffffff;
+  flex-shrink: 0;
+}
+
 .user-header-info {
   display: flex;
   flex-direction: column;
@@ -1233,6 +1243,10 @@
 }
 
 .role-select-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 10px 8px;
   border-radius: 10px;
   border: 1px solid #cbd5e1;
@@ -1243,6 +1257,14 @@
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: center;
+}
+
+.radio-icon.text-amber {
+  color: #d97706;
+}
+
+.radio-icon.text-emerald {
+  color: #059669;
 }
 
 .role-select-pill:hover {

@@ -1,5 +1,6 @@
 import type { FC, FormEvent } from 'react';
 import { useState } from 'react';
+import { Sprout } from 'lucide-react';
 import { Card, Button } from '../../../shared/index.ts';
 
 export interface LoginPageProps {
@@ -20,7 +21,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onSuccess }) => {
     <div className="auth-page-container">
       <Card padding="lg" className="auth-card">
         <div className="auth-header">
-          <span className="auth-icon">🌱</span>
+          <span className="auth-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Sprout size={32} color="#059669" />
+          </span>
           <h2>Iniciar Sesión en Brotar</h2>
           <p>Ingresa a tu cuenta para gestionar tus proyectos o aportes.</p>
         </div>

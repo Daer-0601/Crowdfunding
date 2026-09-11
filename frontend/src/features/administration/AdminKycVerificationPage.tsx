@@ -1,5 +1,26 @@
 import type { FC } from 'react';
 import { useState } from 'react';
+import {
+  LayoutDashboard,
+  Users,
+  ShieldCheck,
+  ClipboardCheck,
+  Landmark,
+  Scale,
+  Receipt,
+  AlertTriangle,
+  Search,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  Bell,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Shield,
+  Sprout,
+  User as UserIcon,
+} from 'lucide-react';
 import './AdminKycVerificationPage.css';
 import { useKycVerification } from './hooks/useKycVerification.ts';
 import { KycStatusBadge } from './components/KycStatusBadge.tsx';
@@ -69,9 +90,13 @@ export const AdminKycVerificationPage: FC = () => {
 
   const renderKycSortIndicator = (field: 'name' | 'ciDocument' | 'submissionDate' | 'status') => {
     if (verificationSortField !== field) {
-      return <span className="sort-icon-idle">↕</span>;
+      return <ArrowUpDown size={14} className="sort-icon-idle" />;
     }
-    return <span className="sort-icon-active">{verificationSortDir === 'asc' ? '▲' : '▼'}</span>;
+    return verificationSortDir === 'asc' ? (
+      <ArrowUp size={14} className="sort-icon-active" />
+    ) : (
+      <ArrowDown size={14} className="sort-icon-active" />
+    );
   };
 
   return (
@@ -80,9 +105,7 @@ export const AdminKycVerificationPage: FC = () => {
       <aside className="admin-sidebar">
         <div className="sidebar-brand">
           <div className="brand-logo-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
+            <Shield size={18} />
           </div>
           <span className="brand-title">
             Brotar <span className="brand-admin-tag">ADMIN</span>
@@ -95,12 +118,7 @@ export const AdminKycVerificationPage: FC = () => {
             className={`nav-item ${activeMenu === 'panel' ? 'active' : ''}`}
             onClick={() => setActiveMenu('panel')}
           >
-            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-            </svg>
+            <LayoutDashboard size={18} className="nav-icon" />
             <span>Panel de Administracion</span>
           </button>
 
@@ -109,12 +127,7 @@ export const AdminKycVerificationPage: FC = () => {
             className={`nav-item ${activeMenu === 'usuarios' ? 'active' : ''}`}
             onClick={() => setActiveMenu('usuarios')}
           >
-            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
+            <Users size={18} className="nav-icon" />
             <span>Usuarios</span>
           </button>
 
@@ -123,10 +136,7 @@ export const AdminKycVerificationPage: FC = () => {
             className={`nav-item ${activeMenu === 'verificacion' ? 'active' : ''}`}
             onClick={() => setActiveMenu('verificacion')}
           >
-            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <polyline points="9 12 11 14 15 10" />
-            </svg>
+            <ShieldCheck size={18} className="nav-icon" />
             <span>Verificación</span>
           </button>
 
@@ -135,10 +145,7 @@ export const AdminKycVerificationPage: FC = () => {
             className={`nav-item ${activeMenu === 'revision' ? 'active' : ''}`}
             onClick={() => setActiveMenu('revision')}
           >
-            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="9 11 12 14 22 4" />
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-            </svg>
+            <ClipboardCheck size={18} className="nav-icon" />
             <span>Panel de Revisión</span>
           </button>
 
@@ -147,11 +154,7 @@ export const AdminKycVerificationPage: FC = () => {
             className={`nav-item ${activeMenu === 'finanzas' ? 'active' : ''}`}
             onClick={() => setActiveMenu('finanzas')}
           >
-            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="2" y="6" width="20" height="12" rx="2" />
-              <circle cx="12" cy="12" r="2" />
-              <path d="M6 12h.01M18 12h.01" />
-            </svg>
+            <Landmark size={18} className="nav-icon" />
             <span>Finanzas</span>
           </button>
 
@@ -160,12 +163,7 @@ export const AdminKycVerificationPage: FC = () => {
             className={`nav-item ${activeMenu === 'conciliacion' ? 'active' : ''}`}
             onClick={() => setActiveMenu('conciliacion')}
           >
-            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
+            <Scale size={18} className="nav-icon" />
             <span>Conciliación</span>
           </button>
 
@@ -174,10 +172,7 @@ export const AdminKycVerificationPage: FC = () => {
             className={`nav-item ${activeMenu === 'desembolsos' ? 'active' : ''}`}
             onClick={() => setActiveMenu('desembolsos')}
           >
-            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
-              <line x1="1" y1="10" x2="23" y2="10" />
-            </svg>
+            <Receipt size={18} className="nav-icon" />
             <span>Desembolsos</span>
           </button>
 
@@ -186,9 +181,7 @@ export const AdminKycVerificationPage: FC = () => {
             className={`nav-item ${activeMenu === 'disputas' ? 'active' : ''}`}
             onClick={() => setActiveMenu('disputas')}
           >
-            <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-            </svg>
+            <AlertTriangle size={18} className="nav-icon" />
             <span>Disputas</span>
           </button>
         </nav>
@@ -196,10 +189,7 @@ export const AdminKycVerificationPage: FC = () => {
         {/* Sidebar Footer User Info */}
         <div className="sidebar-admin-profile">
           <div className="profile-avatar-circle">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
+            <UserIcon size={18} />
           </div>
           <div className="profile-details">
             <span className="profile-name">Admin Brotar</span>
@@ -213,19 +203,13 @@ export const AdminKycVerificationPage: FC = () => {
         {/* Top Navbar */}
         <header className="admin-top-header">
           <div className="top-brand">
-            <svg className="leaf-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
-              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-            </svg>
+            <Sprout size={22} className="leaf-icon" />
             <span className="brand-logo-text">brotar</span>
           </div>
 
           <div className="top-actions">
             <button type="button" className="notification-btn" title="Notificaciones">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
+              <Bell size={18} />
             </button>
 
             <div className="admin-user-info">
@@ -260,10 +244,7 @@ export const AdminKycVerificationPage: FC = () => {
                 {/* Search Input & Status Filter */}
                 <div className="search-filter-cluster">
                   <div className="search-input-wrapper">
-                    <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="11" cy="11" r="8" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
+                    <Search size={18} className="search-icon" />
                     <input
                       type="text"
                       placeholder="Buscar por nombre, CI o entidad..."
@@ -283,9 +264,7 @@ export const AdminKycVerificationPage: FC = () => {
                       onClick={() => setShowFilterDropdown(!showFilterDropdown)}
                       title="Filtrar por estado"
                     >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                      </svg>
+                      <Filter size={18} />
                       {selectedStatusFilter !== 'all' && <span className="filter-active-indicator" />}
                     </button>
 
@@ -462,8 +441,9 @@ export const AdminKycVerificationPage: FC = () => {
                     className="page-btn nav-arrow"
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    title="Página anterior"
                   >
-                    &lt;
+                    <ChevronLeft size={16} />
                   </button>
                   <button
                     type="button"
@@ -487,8 +467,9 @@ export const AdminKycVerificationPage: FC = () => {
                     className="page-btn nav-arrow"
                     disabled={currentPage >= paginationMeta.totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(paginationMeta.totalPages, p + 1))}
+                    title="Página siguiente"
                   >
-                    &gt;
+                    <ChevronRight size={16} />
                   </button>
                 </div>
               </div>

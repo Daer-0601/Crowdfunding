@@ -1,5 +1,16 @@
 import type { FC } from 'react';
 import { useState } from 'react';
+import {
+  UserPlus,
+  ArrowRight,
+  Search,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
 import { useUsersManagement, type UserSortField } from '../hooks/useUsersManagement.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
 import { UserDetailDrawer } from './UserDetailDrawer.tsx';
@@ -38,9 +49,13 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
 
   const renderSortIndicator = (field: UserSortField) => {
     if (sortField !== field) {
-      return <span className="sort-icon-idle">↕</span>;
+      return <ArrowUpDown size={14} className="sort-icon-idle" />;
     }
-    return <span className="sort-icon-active">{sortDirection === 'asc' ? '▲' : '▼'}</span>;
+    return sortDirection === 'asc' ? (
+      <ArrowUp size={14} className="sort-icon-active" />
+    ) : (
+      <ArrowDown size={14} className="sort-icon-active" />
+    );
   };
 
   const handleUserCreated = (newUser: UserDto) => {
@@ -69,10 +84,7 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
             className="btn-create-user-primary"
             onClick={() => setIsCreateModalOpen(true)}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
+            <UserPlus size={18} />
             <span>Nuevo Usuario</span>
           </button>
 
@@ -82,9 +94,7 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
             onClick={() => onNavigateToKyc()}
           >
             <span>Ir a Cola KYC</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
+            <ArrowRight size={16} />
           </button>
         </div>
       </div>
@@ -94,10 +104,7 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
         {/* Search & Status Filter */}
         <div className="search-filter-cluster">
           <div className="search-input-wrapper">
-            <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+            <Search size={18} className="search-icon" />
             <input
               type="text"
               placeholder="Buscar por nombre, correo o CI..."
@@ -117,9 +124,7 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
               onClick={() => setShowKycFilterDropdown(!showKycFilterDropdown)}
               title="Filtrar por estado KYC"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-              </svg>
+              <Filter size={18} />
               {selectedKycStatus !== 'all' && <span className="filter-active-indicator" />}
             </button>
 
@@ -296,6 +301,13 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
               ) : (
                 users.map((u: UserDto) => {
                   const isRowSelected = selectedUser?.id === u.id && isDetailModalOpen;
+                  const initials = (u.organizationName || u.fullName)
+                    .split(' ')
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0].toUpperCase())
+                    .join('');
+
                   return (
                     <tr
                       key={u.id}
@@ -303,11 +315,41 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
                       onClick={() => handleOpenUserDetail(u)}
                     >
                       <td>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <strong style={{ color: '#0f172a', fontWeight: 600 }}>
-                            {u.organizationName || u.fullName}
-                          </strong>
-                          <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{u.email}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          {u.avatarUrl ? (
+                            <img
+                              src={u.avatarUrl}
+                              alt={u.fullName}
+                              style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }}
+                              onError={(e) => {
+                                (e.target as HTMLElement).style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <div
+                              style={{
+                                width: '36px',
+                                height: '36px',
+                                borderRadius: '50%',
+                                background: '#e2e8f0',
+                                color: '#475569',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '0.82rem',
+                                fontWeight: 700,
+                                flexShrink: 0,
+                              }}
+                            >
+                              {initials || 'U'}
+                            </div>
+                          )}
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <strong style={{ color: '#0f172a', fontWeight: 600 }}>
+                              {u.organizationName || u.fullName}
+                            </strong>
+                            <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{u.email}</span>
+                          </div>
                         </div>
                       </td>
                       <td>
@@ -354,8 +396,9 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
             className="page-btn nav-arrow"
             disabled={currentPage <= 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            title="Página anterior"
           >
-            &lt;
+            <ChevronLeft size={16} />
           </button>
           <button
             type="button"
@@ -379,8 +422,9 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
             className="page-btn nav-arrow"
             disabled={currentPage >= paginationMeta.totalPages}
             onClick={() => setCurrentPage((p) => Math.min(paginationMeta.totalPages, p + 1))}
+            title="Página siguiente"
           >
-            &gt;
+            <ChevronRight size={16} />
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { Sprout } from 'lucide-react';
 import { Card, Button } from '../../../shared/index.ts';
 
 export interface HomePageProps {
@@ -9,7 +10,10 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate }) => {
   return (
     <div className="feature-page home-page">
       <section className="hero-section">
-        <div className="hero-badge">🌱 Financiando el cambio ambiental</div>
+        <div className="hero-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          <Sprout size={16} />
+          <span>Financiando el cambio ambiental</span>
+        </div>
         <h1 className="hero-title">
           Impulsa proyectos que hacen <span className="highlight-green">brotar</span> un futuro sostenible
         </h1>

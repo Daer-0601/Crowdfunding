@@ -1,5 +1,6 @@
 import type { FC, FormEvent } from 'react';
 import { useState } from 'react';
+import { Sprout, Heart, Leaf } from 'lucide-react';
 import { Card, Button } from '../../../shared/index.ts';
 
 export interface RegisterPageProps {
@@ -22,7 +23,9 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
     <div className="auth-page-container">
       <Card padding="lg" className="auth-card">
         <div className="auth-header">
-          <span className="auth-icon">🌱</span>
+          <span className="auth-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Sprout size={32} color="#059669" />
+          </span>
           <h2>Únete a la Comunidad Brotar</h2>
           <p>Crea tu cuenta como patrocinador o creador de iniciativas verdes.</p>
         </div>
@@ -59,15 +62,19 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
                 type="button"
                 className={`role-tab ${role === 'sponsor' ? 'active' : ''}`}
                 onClick={() => setRole('sponsor')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}
               >
-                💚 Patrocinador / Ciudadano
+                <Heart size={16} />
+                <span>Patrocinador / Ciudadano</span>
               </button>
               <button
                 type="button"
                 className={`role-tab ${role === 'creator' ? 'active' : ''}`}
                 onClick={() => setRole('creator')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}
               >
-                🌿 Creador de Proyectos
+                <Leaf size={16} />
+                <span>Creador de Proyectos</span>
               </button>
             </div>
           </div>

@@ -1,5 +1,16 @@
 import type { FC, FormEvent } from 'react';
 import { useState } from 'react';
+import {
+  Sprout,
+  Building2,
+  Shield,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  Image as ImageIcon,
+  X,
+  UserPlus,
+} from 'lucide-react';
 import { usersApi, type UserDto, type CreateUserPayload } from '../../../shared/api/usersApi.ts';
 
 export interface CreateUserModalProps {
@@ -14,6 +25,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   const [organizationName, setOrganizationName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [documentType, setDocumentType] = useState<string>('CI');
   const [documentId, setDocumentId] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
@@ -47,6 +59,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
         email: email.trim().toLowerCase(),
         password,
         role,
+        avatarUrl: avatarUrl.trim() || undefined,
         documentType,
         documentId: documentId.trim() || undefined,
         organizationName: role === 'creator' || organizationName ? organizationName.trim() : undefined,
@@ -73,19 +86,15 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
             <h2 className="modal-title-bold">Crear Nuevo Usuario</h2>
             <p className="kyc-modal-sub">Registra una nueva cuenta de usuario con rol y estado inicial</p>
           </div>
-          <button type="button" className="kyc-modal-close-btn" onClick={onClose}>
-            ✕
+          <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar modal">
+            <X size={20} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="create-user-form">
           {errorMessage && (
             <div className="form-error-banner">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
+              <AlertCircle size={18} />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -102,7 +111,8 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
                   setDocumentType('CI');
                 }}
               >
-                <span>🌱 Sponsor / Donante</span>
+                <Sprout size={16} />
+                <span>Sponsor / Donante</span>
               </button>
               <button
                 type="button"
@@ -112,14 +122,16 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
                   setDocumentType('NIT');
                 }}
               >
-                <span>🏢 Creador (ONG / Empresa)</span>
+                <Building2 size={16} />
+                <span>Creador (ONG / Empresa)</span>
               </button>
               <button
                 type="button"
                 className={`role-select-pill ${role === 'admin' ? 'active' : ''}`}
                 onClick={() => setRole('admin')}
               >
-                <span>🛡️ Administrador</span>
+                <Shield size={16} />
+                <span>Administrador</span>
               </button>
             </div>
           </div>
@@ -166,6 +178,23 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               />
             </div>
           )}
+
+          {/* Profile Picture / Avatar Field */}
+          <div className="form-group">
+            <label className="form-label">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <ImageIcon size={15} />
+                <span>URL de Foto de Perfil / Avatar (Opcional)</span>
+              </span>
+            </label>
+            <input
+              type="url"
+              className="form-input"
+              placeholder="https://images.unsplash.com/photo-... o URL de imagen"
+              value={avatarUrl}
+              onChange={(e) => setAvatarUrl(e.target.value)}
+            />
+          </div>
 
           <div className="form-row-2col">
             <div className="form-group">
@@ -232,7 +261,8 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
                   checked={kycStatus === 'pending'}
                   onChange={() => setKycStatus('pending')}
                 />
-                <span>⏳ Pendiente de Verificación</span>
+                <Clock size={16} className="radio-icon text-amber" />
+                <span>Pendiente de Verificación</span>
               </label>
               <label className="radio-option">
                 <input
@@ -242,7 +272,8 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
                   checked={kycStatus === 'verified'}
                   onChange={() => setKycStatus('verified')}
                 />
-                <span>✅ Verificado Directo (KYC Aprobado)</span>
+                <CheckCircle2 size={16} className="radio-icon text-emerald" />
+                <span>Verificado Directo (KYC Aprobado)</span>
               </label>
             </div>
           </div>
@@ -261,7 +292,8 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               className="action-btn primary btn-submit-create"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Creando Usuario...' : 'Crear Usuario'}
+              <UserPlus size={16} />
+              <span>{isSubmitting ? 'Creando Usuario...' : 'Crear Usuario'}</span>
             </button>
           </div>
         </form>

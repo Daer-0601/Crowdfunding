@@ -1,5 +1,22 @@
 import type { FC } from 'react';
 import { useState, useEffect } from 'react';
+import {
+  User as UserIcon,
+  FileText,
+  SlidersHorizontal,
+  CheckCircle2,
+  FileQuestion,
+  XCircle,
+  ArrowRight,
+  X,
+  Mail,
+  Phone,
+  Calendar,
+  Building2,
+  Shield,
+  FileCheck2,
+  Clock,
+} from 'lucide-react';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
 import { usersApi, type KycStatusType } from '../../../shared/api/usersApi.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
@@ -75,9 +92,21 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
         {/* Drawer Header */}
         <div className="slide-over-header">
           <div className="user-header-profile">
-            <div className="user-avatar-large">
-              <span>{initials || 'U'}</span>
-            </div>
+            {user.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.fullName}
+                className="user-avatar-image"
+                onError={(e) => {
+                  // Fallback to text initials if avatar url fails
+                  (e.target as HTMLElement).style.display = 'none';
+                }}
+              />
+            ) : (
+              <div className="user-avatar-large">
+                <span>{initials || 'U'}</span>
+              </div>
+            )}
             <div className="user-header-info">
               <h2 className="user-header-name">{user.organizationName || user.fullName}</h2>
               <div className="user-header-tags">
@@ -96,13 +125,14 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
             onClick={onClose}
             title="Cerrar panel (Esc)"
           >
-            ✕
+            <X size={20} />
           </button>
         </div>
 
         {/* Action success alert */}
         {actionSuccessMessage && (
           <div className="drawer-alert-banner">
+            <CheckCircle2 size={16} />
             <span>{actionSuccessMessage}</span>
           </div>
         )}
@@ -114,21 +144,24 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
             className={`drawer-tab-btn ${activeTab === 'info' ? 'active' : ''}`}
             onClick={() => setActiveTab('info')}
           >
-            👤 Datos de Cuenta
+            <UserIcon size={16} />
+            <span>Datos de Cuenta</span>
           </button>
           <button
             type="button"
             className={`drawer-tab-btn ${activeTab === 'kyc' ? 'active' : ''}`}
             onClick={() => setActiveTab('kyc')}
           >
-            📑 KYC / Documentos
+            <FileText size={16} />
+            <span>KYC / Documentos</span>
           </button>
           <button
             type="button"
             className={`drawer-tab-btn ${activeTab === 'auditoria' ? 'active' : ''}`}
             onClick={() => setActiveTab('auditoria')}
           >
-            ⚙️ Acciones
+            <SlidersHorizontal size={16} />
+            <span>Acciones</span>
           </button>
         </div>
 
@@ -140,43 +173,65 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
               <div className="detail-section-title">Información de Cuenta</div>
               <div className="detail-field-list">
                 <div className="detail-field-item">
-                  <span className="field-label">Nombre Completo</span>
+                  <span className="field-label">
+                    <UserIcon size={14} />
+                    <span>Nombre Completo</span>
+                  </span>
                   <span className="field-value highlight">{user.fullName}</span>
                 </div>
 
                 {user.organizationName && (
                   <div className="detail-field-item">
-                    <span className="field-label">Nombre de Organización / Razón Social</span>
+                    <span className="field-label">
+                      <Building2 size={14} />
+                      <span>Nombre de Organización / Razón Social</span>
+                    </span>
                     <span className="field-value">{user.organizationName}</span>
                   </div>
                 )}
 
                 <div className="detail-field-item">
-                  <span className="field-label">Correo Electrónico</span>
+                  <span className="field-label">
+                    <Mail size={14} />
+                    <span>Correo Electrónico</span>
+                  </span>
                   <span className="field-value">{user.email}</span>
                 </div>
 
                 <div className="detail-field-item">
-                  <span className="field-label">Teléfono de Contacto</span>
+                  <span className="field-label">
+                    <Phone size={14} />
+                    <span>Teléfono de Contacto</span>
+                  </span>
                   <span className="field-value">{user.phone || 'No registrado'}</span>
                 </div>
 
                 <div className="detail-field-item">
-                  <span className="field-label">Documento / CI / NIT</span>
+                  <span className="field-label">
+                    <FileCheck2 size={14} />
+                    <span>Documento / CI / NIT</span>
+                  </span>
                   <span className="field-value">
                     {user.documentId ? `${user.documentType || 'CI'}: ${user.documentId}` : 'No registrado'}
                   </span>
                 </div>
 
                 <div className="detail-field-item">
-                  <span className="field-label">Estado de la Cuenta</span>
+                  <span className="field-label">
+                    <Shield size={14} />
+                    <span>Estado de la Cuenta</span>
+                  </span>
                   <span className="field-value status-indicator">
-                    <span className="status-dot-active"></span> Activa en plataforma
+                    <span className="status-dot-active"></span>
+                    <span>Activa en plataforma</span>
                   </span>
                 </div>
 
                 <div className="detail-field-item">
-                  <span className="field-label">Fecha de Registro</span>
+                  <span className="field-label">
+                    <Calendar size={14} />
+                    <span>Fecha de Registro</span>
+                  </span>
                   <span className="field-value">
                     {new Date(user.createdAt).toLocaleDateString('es-ES', {
                       day: 'numeric',
@@ -205,6 +260,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                   <div className="kyc-summary-row">
                     <span className="label">Fecha de Envío:</span>
                     <span className="value">
+                      <Clock size={13} style={{ display: 'inline', marginRight: '4px' }} />
                       {new Date(user.kycSubmittedAt).toLocaleDateString('es-ES', {
                         day: 'numeric',
                         month: 'short',
@@ -217,6 +273,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                   <div className="kyc-summary-row">
                     <span className="label">Última Revisión:</span>
                     <span className="value">
+                      <Calendar size={13} style={{ display: 'inline', marginRight: '4px' }} />
                       {new Date(user.kycReviewedAt).toLocaleDateString('es-ES', {
                         day: 'numeric',
                         month: 'short',
@@ -232,13 +289,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                 <div className="document-card">
                   <span className="doc-type-tag">Frente del Documento ({user.documentType || 'CI'})</span>
                   <div className="doc-placeholder-box">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="1.5">
-                      <rect x="3" y="4" width="18" height="16" rx="2" />
-                      <circle cx="9" cy="10" r="2" />
-                      <line x1="15" y1="8" x2="17" y2="8" />
-                      <line x1="15" y1="12" x2="17" y2="12" />
-                      <line x1="7" y1="16" x2="17" y2="16" />
-                    </svg>
+                    <FileText size={32} className="text-emerald" />
                     <span>{user.documentId || 'Documento adjunto'}</span>
                   </div>
                 </div>
@@ -246,12 +297,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                 <div className="document-card">
                   <span className="doc-type-tag">Reverso / NIT Verificado</span>
                   <div className="doc-placeholder-box">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="1.5">
-                      <rect x="3" y="4" width="18" height="16" rx="2" />
-                      <line x1="7" y1="8" x2="17" y2="8" />
-                      <line x1="7" y1="12" x2="17" y2="12" />
-                      <line x1="7" y1="16" x2="13" y2="16" />
-                    </svg>
+                    <FileCheck2 size={32} className="text-emerald" />
                     <span>Reverso verificado</span>
                   </div>
                 </div>
@@ -283,9 +329,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                     disabled={isUpdatingStatus || user.kycStatus === 'verified'}
                     onClick={() => handleQuickStatusChange('verified', 'Verificación aprobada por administrador.')}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <CheckCircle2 size={18} />
                     <span>Aprobar Verificación (Marcar Verificado)</span>
                   </button>
 
@@ -295,12 +339,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                     disabled={isUpdatingStatus || user.kycStatus === 'requires_documentation'}
                     onClick={() => handleQuickStatusChange('requires_documentation', 'Se solicita documento legible o actualizado.')}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <polyline points="14 2 14 8 20 8" />
-                      <line x1="12" y1="18" x2="12" y2="12" />
-                      <line x1="9" y1="15" x2="15" y2="15" />
-                    </svg>
+                    <FileQuestion size={18} />
                     <span>Solicitar Más Documentación</span>
                   </button>
 
@@ -310,11 +349,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                     disabled={isUpdatingStatus || user.kycStatus === 'rejected'}
                     onClick={() => handleQuickStatusChange('rejected', 'Documentación inválida o rechazada.')}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="15" y1="9" x2="9" y2="15" />
-                      <line x1="9" y1="9" x2="15" y2="15" />
-                    </svg>
+                    <XCircle size={18} />
                     <span>Rechazar Verificación</span>
                   </button>
                 </div>
@@ -331,9 +366,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                     }}
                   >
                     <span>Ir a Mesa de Auditoría KYC</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M5 12h14M12 5l7 7-7 7" />
-                    </svg>
+                    <ArrowRight size={16} />
                   </button>
                 </div>
               )}
