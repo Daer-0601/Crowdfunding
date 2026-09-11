@@ -13,8 +13,8 @@ import {
   Copy,
   Check,
   KeyRound,
-  Mail,
-  User as UserIcon,
+  ArrowRight,
+  ArrowLeft,
 } from 'lucide-react';
 import { usersApi, type UserDto, type CreateUserPayload } from '../../../shared/api/usersApi.ts';
 import { generateTemporaryPassword } from '../../../shared/utils/passwordGenerator.ts';
@@ -29,6 +29,7 @@ export interface CreateUserModalProps {
 }
 
 export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onSuccess }) => {
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [role, setRole] = useState<'sponsor' | 'creator' | 'admin'>('sponsor');
   const [fullName, setFullName] = useState<string>('');
   const [organizationName, setOrganizationName] = useState<string>('');
@@ -60,20 +61,47 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-
+  const validateStep1 = (): boolean => {
     if (!fullName.trim()) {
       setErrorMessage('El nombre completo es obligatorio.');
-      return;
+      return false;
     }
     if (!email.trim() || !email.includes('@')) {
       setErrorMessage('Ingresa un correo electrónico válido.');
+      return false;
+    }
+    if (role === 'creator' && !organizationName.trim()) {
+      setErrorMessage('Ingresa el nombre de la organización o proyecto.');
+      return false;
+    }
+    setErrorMessage(null);
+    return true;
+  };
+
+  const handleNext = () => {
+    if (currentStep === 1) {
+      if (!validateStep1()) return;
+      setCurrentStep(2);
+    } else if (currentStep === 2) {
+      setErrorMessage(null);
+      setCurrentStep(3);
+    }
+  };
+
+  const handlePrev = () => {
+    setErrorMessage(null);
+    setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3) : 1));
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!validateStep1()) {
+      setCurrentStep(1);
       return;
     }
 
     setIsSubmitting(true);
+    setErrorMessage(null);
     try {
       const payload: CreateUserPayload = {
         fullName: fullName.trim(),
@@ -101,248 +129,305 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
 
   return (
     <div className="kyc-modal-overlay" onClick={onClose}>
-      <div className="kyc-modal-card create-user-modal-card" onClick={(e) => e.stopPropagation()}>
-        {/* Modal Header */}
-        <div className="kyc-modal-header">
-          <div>
-            <h2 className="modal-title-bold">Crear Nuevo Usuario</h2>
-            <p className="kyc-modal-sub">Registra una nueva cuenta de usuario con rol y credenciales seguras</p>
+      <div className="kyc-modal-card wizard-modal-card" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="wizard-modal-header">
+          <div className="wizard-header-title-row">
+            <h2 className="modal-title-bold">Crear Usuario</h2>
+            <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar (Esc)">
+              <X size={18} />
+            </button>
           </div>
-          <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar modal (Esc)">
-            <X size={20} />
-          </button>
+
+          {/* Stepper Progress Bar */}
+          <div className="modal-stepper-bar">
+            <button
+              type="button"
+              className={`step-indicator-item ${currentStep === 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`}
+              onClick={() => setCurrentStep(1)}
+            >
+              <span className="step-num-bubble">
+                {currentStep > 1 ? <Check size={12} strokeWidth={3} /> : '1'}
+              </span>
+              <span className="step-text-label">Cuenta</span>
+            </button>
+
+            <div className={`step-connector-line ${currentStep > 1 ? 'active' : ''}`} />
+
+            <button
+              type="button"
+              className={`step-indicator-item ${currentStep === 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`}
+              onClick={() => {
+                if (validateStep1()) setCurrentStep(2);
+              }}
+            >
+              <span className="step-num-bubble">
+                {currentStep > 2 ? <Check size={12} strokeWidth={3} /> : '2'}
+              </span>
+              <span className="step-text-label">Identidad</span>
+            </button>
+
+            <div className={`step-connector-line ${currentStep > 2 ? 'active' : ''}`} />
+
+            <button
+              type="button"
+              className={`step-indicator-item ${currentStep === 3 ? 'active' : ''}`}
+              onClick={() => {
+                if (validateStep1()) setCurrentStep(3);
+              }}
+            >
+              <span className="step-num-bubble">3</span>
+              <span className="step-text-label">Seguridad</span>
+            </button>
+          </div>
         </div>
 
-        {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="create-user-form">
+        {/* Wizard Body Form */}
+        <form onSubmit={handleSubmit} className="wizard-modal-form">
           {errorMessage && (
             <div className="form-error-banner">
-              <AlertCircle size={18} />
+              <AlertCircle size={16} />
               <span>{errorMessage}</span>
             </div>
           )}
 
-          {/* 1. Role Pill Selector (Well-aligned grid) */}
-          <div className="form-group">
-            <label className="form-label">Tipo de Usuario / Rol</label>
-            <div className="role-selector-aligned-grid">
-              <button
-                type="button"
-                className={`role-select-card-pill ${role === 'sponsor' ? 'active' : ''}`}
-                onClick={() => {
-                  setRole('sponsor');
-                  setDocumentType('CI');
-                }}
-              >
-                <div className="role-pill-icon-box">
-                  <Sprout size={18} />
-                </div>
-                <div className="role-pill-text-wrap">
-                  <span className="role-pill-title">Sponsor / Donante</span>
-                  <span className="role-pill-desc">Persona natural / aportante</span>
-                </div>
-              </button>
+          {/* STEP 1: ROL Y DATOS BÁSICOS */}
+          {currentStep === 1 && (
+            <div className="wizard-step-content animate-step">
+              <div className="form-group">
+                <label className="form-label">Rol del Usuario</label>
+                <div className="role-mini-tabs">
+                  <button
+                    type="button"
+                    className={`role-mini-tab ${role === 'sponsor' ? 'active' : ''}`}
+                    onClick={() => {
+                      setRole('sponsor');
+                      setDocumentType('CI');
+                    }}
+                  >
+                    <Sprout size={16} />
+                    <span>Sponsor</span>
+                  </button>
 
-              <button
-                type="button"
-                className={`role-select-card-pill ${role === 'creator' ? 'active' : ''}`}
-                onClick={() => {
-                  setRole('creator');
-                  setDocumentType('NIT');
-                }}
-              >
-                <div className="role-pill-icon-box">
-                  <Building2 size={18} />
-                </div>
-                <div className="role-pill-text-wrap">
-                  <span className="role-pill-title">Creador (ONG / Empresa)</span>
-                  <span className="role-pill-desc">Gestor de proyectos verdes</span>
-                </div>
-              </button>
+                  <button
+                    type="button"
+                    className={`role-mini-tab ${role === 'creator' ? 'active' : ''}`}
+                    onClick={() => {
+                      setRole('creator');
+                      setDocumentType('NIT');
+                    }}
+                  >
+                    <Building2 size={16} />
+                    <span>Creador ONG</span>
+                  </button>
 
-              <button
-                type="button"
-                className={`role-select-card-pill ${role === 'admin' ? 'active' : ''}`}
-                onClick={() => setRole('admin')}
-              >
-                <div className="role-pill-icon-box">
-                  <Shield size={18} />
+                  <button
+                    type="button"
+                    className={`role-mini-tab ${role === 'admin' ? 'active' : ''}`}
+                    onClick={() => setRole('admin')}
+                  >
+                    <Shield size={16} />
+                    <span>Admin</span>
+                  </button>
                 </div>
-                <div className="role-pill-text-wrap">
-                  <span className="role-pill-title">Administrador</span>
-                  <span className="role-pill-desc">Acceso a panel y auditoría</span>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Nombre Completo</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Ej. Ana Flores Mamani"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Correo Electrónico</label>
+                <input
+                  type="email"
+                  className="form-input"
+                  placeholder="usuario@brotar.bo"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              {role === 'creator' && (
+                <div className="form-group">
+                  <label className="form-label">Organización / Entidad</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="Ej. Fundación EcoHumedal Bolivia"
+                    value={organizationName}
+                    onChange={(e) => setOrganizationName(e.target.value)}
+                    required
+                  />
                 </div>
-              </button>
-            </div>
-          </div>
-
-          {/* 2. Full Name & Email Row */}
-          <div className="form-row-2col">
-            <div className="form-group">
-              <label className="form-label">
-                <UserIcon size={14} />
-                <span>Nombre Completo</span>
-                <span className="req">*</span>
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Ej. Ana Flores Mamani"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">
-                <Mail size={14} />
-                <span>Correo Electrónico</span>
-                <span className="req">*</span>
-              </label>
-              <input
-                type="email"
-                className="form-input"
-                placeholder="usuario@brotar.bo"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
-          {/* 3. Organization Name (if Creator) */}
-          {role === 'creator' && (
-            <div className="form-group">
-              <label className="form-label">
-                <Building2 size={14} />
-                <span>Nombre de Organización / Razón Social (ONG / Empresa)</span>
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Ej. Fundación EcoHumedal Bolivia"
-                value={organizationName}
-                onChange={(e) => setOrganizationName(e.target.value)}
-              />
+              )}
             </div>
           )}
 
-          {/* 4. Reusable Image Uploader for Avatar */}
-          <div className="form-group">
-            <ImageUploader
-              label="Foto de Perfil / Avatar del Usuario (Opcional)"
-              value={avatarUrl}
-              onChange={(imgUrl) => setAvatarUrl(imgUrl || '')}
-              maxSizeMb={4}
-            />
-          </div>
+          {/* STEP 2: IDENTIDAD Y CONTACTO */}
+          {currentStep === 2 && (
+            <div className="wizard-step-content animate-step">
+              <div className="form-group">
+                <DocumentInput
+                  documentType={documentType}
+                  onDocumentTypeChange={setDocumentType}
+                  documentId={documentId}
+                  onDocumentIdChange={setDocumentId}
+                  label="Documento de Identificación"
+                />
+              </div>
 
-          {/* 5. Document Input with Department Extensions / Foreign Prefixes */}
-          <div className="form-group">
-            <DocumentInput
-              documentType={documentType}
-              onDocumentTypeChange={setDocumentType}
-              documentId={documentId}
-              onDocumentIdChange={setDocumentId}
-              label="Documento de Identificación (CI / NIT / Pasaporte)"
-            />
-          </div>
+              <div className="form-group">
+                <PhoneInputWithCountry
+                  label="Teléfono Móvil"
+                  value={phone}
+                  onChange={setPhone}
+                  placeholder="71234567"
+                />
+              </div>
 
-          {/* 6. Phone Input with Country Code Selector */}
-          <div className="form-group">
-            <PhoneInputWithCountry
-              label="Teléfono de Contacto Móvil"
-              value={phone}
-              onChange={setPhone}
-              placeholder="71234567"
-            />
-          </div>
-
-          {/* 7. Auto-Generated Temporary Password (Secure & Friendly) */}
-          <div className="form-group">
-            <div className="label-with-hint">
-              <label className="form-label">
-                <KeyRound size={14} />
-                <span>Contraseña Temporal Generada</span>
-              </label>
-              <span className="field-hint-tag">Autogenerada y Segura</span>
-            </div>
-            <div className="generated-password-box">
-              <code className="password-code-display">{temporaryPassword}</code>
-              <div className="password-actions-group">
-                <button
-                  type="button"
-                  className="btn-password-util"
-                  onClick={handleRegeneratePassword}
-                  title="Generar otra contraseña temporal"
-                >
-                  <RefreshCw size={15} />
-                  <span>Regenerar</span>
-                </button>
-                <button
-                  type="button"
-                  className={`btn-password-util ${copiedPassword ? 'copied' : ''}`}
-                  onClick={handleCopyPassword}
-                  title="Copiar contraseña al portapapeles"
-                >
-                  {copiedPassword ? <Check size={15} /> : <Copy size={15} />}
-                  <span>{copiedPassword ? 'Copiada' : 'Copiar'}</span>
-                </button>
+              <div className="form-group">
+                <ImageUploader
+                  label="Foto de Perfil (Opcional)"
+                  value={avatarUrl}
+                  onChange={(imgUrl) => setAvatarUrl(imgUrl || '')}
+                  maxSizeMb={4}
+                />
               </div>
             </div>
-            <span className="password-instruction-note">
-              El usuario podrá usar esta clave temporal y cambiarla en su primer inicio de sesión.
-            </span>
-          </div>
+          )}
 
-          {/* 8. Initial KYC State Selection */}
-          <div className="form-group">
-            <label className="form-label">Estado Inicial de Verificación KYC</label>
-            <div className="kyc-state-options">
-              <label className="radio-option">
-                <input
-                  type="radio"
-                  name="kycStatus"
-                  value="pending"
-                  checked={kycStatus === 'pending'}
-                  onChange={() => setKycStatus('pending')}
-                />
-                <Clock size={16} className="radio-icon text-amber" />
-                <span>Pendiente de Verificación</span>
-              </label>
-              <label className="radio-option">
-                <input
-                  type="radio"
-                  name="kycStatus"
-                  value="verified"
-                  checked={kycStatus === 'verified'}
-                  onChange={() => setKycStatus('verified')}
-                />
-                <CheckCircle2 size={16} className="radio-icon text-emerald" />
-                <span>Verificado Directo (KYC Aprobado)</span>
-              </label>
+          {/* STEP 3: SEGURIDAD Y ESTADO INICIAL */}
+          {currentStep === 3 && (
+            <div className="wizard-step-content animate-step">
+              {/* Summary Card */}
+              <div className="step-summary-pill-card">
+                <div className="summary-avatar-circle">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="Avatar" className="summary-avatar-img" />
+                  ) : (
+                    <span>{(fullName || 'U').charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <div className="summary-info-col">
+                  <span className="summary-name">{fullName || 'Nuevo Usuario'}</span>
+                  <span className="summary-sub">{email} • Rol: {role}</span>
+                </div>
+              </div>
+
+              {/* Generated Password Box */}
+              <div className="form-group">
+                <label className="form-label">
+                  <KeyRound size={14} />
+                  <span>Contraseña Temporal Asignada</span>
+                </label>
+                <div className="generated-password-box">
+                  <code className="password-code-display">{temporaryPassword}</code>
+                  <div className="password-actions-group">
+                    <button
+                      type="button"
+                      className="btn-password-util"
+                      onClick={handleRegeneratePassword}
+                      title="Generar otra clave"
+                    >
+                      <RefreshCw size={14} />
+                      <span>Regenerar</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn-password-util ${copiedPassword ? 'copied' : ''}`}
+                      onClick={handleCopyPassword}
+                      title="Copiar clave"
+                    >
+                      {copiedPassword ? <Check size={14} /> : <Copy size={14} />}
+                      <span>{copiedPassword ? 'Copiada' : 'Copiar'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Initial KYC State */}
+              <div className="form-group">
+                <label className="form-label">Estado Inicial KYC</label>
+                <div className="kyc-state-options clean-radio-row">
+                  <label className="radio-option">
+                    <input
+                      type="radio"
+                      name="kycStatus"
+                      value="pending"
+                      checked={kycStatus === 'pending'}
+                      onChange={() => setKycStatus('pending')}
+                    />
+                    <Clock size={15} className="radio-icon text-amber" />
+                    <span>Pendiente</span>
+                  </label>
+                  <label className="radio-option">
+                    <input
+                      type="radio"
+                      name="kycStatus"
+                      value="verified"
+                      checked={kycStatus === 'verified'}
+                      onChange={() => setKycStatus('verified')}
+                    />
+                    <CheckCircle2 size={15} className="radio-icon text-emerald" />
+                    <span>Verificado Directo</span>
+                  </label>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Modal Footer Actions */}
-          <div className="kyc-modal-actions form-actions-footer">
-            <button
-              type="button"
-              className="action-btn secondary"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="action-btn primary btn-submit-create"
-              disabled={isSubmitting}
-            >
-              <UserPlus size={16} />
-              <span>{isSubmitting ? 'Creando Usuario...' : 'Crear Usuario'}</span>
-            </button>
+          {/* Wizard Navigation Footer */}
+          <div className="wizard-modal-footer">
+            {currentStep > 1 ? (
+              <button
+                type="button"
+                className="action-btn secondary btn-prev-step"
+                onClick={handlePrev}
+                disabled={isSubmitting}
+              >
+                <ArrowLeft size={16} />
+                <span>Atrás</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="action-btn secondary"
+                onClick={onClose}
+                disabled={isSubmitting}
+              >
+                Cancelar
+              </button>
+            )}
+
+            {currentStep < 3 ? (
+              <button
+                type="button"
+                className="action-btn primary btn-next-step"
+                onClick={handleNext}
+              >
+                <span>Continuar</span>
+                <ArrowRight size={16} />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                className="action-btn primary btn-submit-create"
+                disabled={isSubmitting}
+              >
+                <UserPlus size={16} />
+                <span>{isSubmitting ? 'Creando...' : 'Crear Usuario'}</span>
+              </button>
+            )}
           </div>
         </form>
       </div>

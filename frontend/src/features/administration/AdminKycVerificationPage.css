@@ -1762,3 +1762,429 @@
 .footer-link:hover {
   color: #0f172a;
 }
+
+/* ==========================================================================
+   Multi-Step Wizard Modal (Crear Usuario UI/UX)
+   ========================================================================== */
+
+.wizard-modal-card {
+  width: 520px;
+  max-width: 94vw;
+  background-color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: wizardModalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes wizardModalPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.wizard-modal-header {
+  padding: 20px 24px 16px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+}
+
+.wizard-header-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.modal-title-bold {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+/* Stepper Progress Bar */
+.modal-stepper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.step-indicator-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.step-indicator-item:hover:not(.active) {
+  background: #f1f5f9;
+}
+
+.step-num-bubble {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.step-text-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+  transition: color 0.2s ease;
+}
+
+.step-indicator-item.active .step-num-bubble {
+  background: #064e3b;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(6, 78, 59, 0.3);
+}
+
+.step-indicator-item.active .step-text-label {
+  color: #064e3b;
+  font-weight: 700;
+}
+
+.step-indicator-item.completed .step-num-bubble {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.step-indicator-item.completed .step-text-label {
+  color: #16a34a;
+}
+
+.step-connector-line {
+  flex: 1;
+  height: 2px;
+  background: #e2e8f0;
+  border-radius: 1px;
+  transition: background-color 0.3s ease;
+}
+
+.step-connector-line.active {
+  background: #10b981;
+}
+
+/* Wizard Form and Step Content */
+.wizard-modal-form {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.wizard-step-content {
+  padding: 22px 24px;
+  min-height: 270px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.animate-step {
+  animation: fadeInStep 0.22s ease-out;
+}
+
+@keyframes fadeInStep {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.form-error-banner {
+  margin: 16px 24px 0 24px;
+  padding: 10px 14px;
+  background-color: #fef2f2;
+  border: 1px solid #fee2e2;
+  border-radius: 10px;
+  color: #dc2626;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Role Mini Tabs */
+.role-mini-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.role-mini-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  font-family: inherit;
+}
+
+.role-mini-tab:hover:not(.active) {
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.role-mini-tab.active {
+  background: #ffffff;
+  color: #064e3b;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  font-weight: 700;
+}
+
+/* Step 3 - Summary Pill Card */
+.step-summary-pill-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.summary-avatar-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #064e3b;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.summary-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.summary-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.summary-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-sub {
+  font-size: 0.78rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Generated Password Box */
+.generated-password-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.password-code-display {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #064e3b;
+  letter-spacing: 0.05em;
+  background: #ffffff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.password-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-password-util {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.btn-password-util:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.btn-password-util.copied {
+  background: #dcfce7;
+  color: #16a34a;
+  border-color: #86efac;
+}
+
+/* Clean Radio Row */
+.clean-radio-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.clean-radio-row .radio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #334155;
+  transition: all 0.18s ease;
+  background: #ffffff;
+}
+
+.clean-radio-row .radio-option:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.clean-radio-row .radio-option input[type='radio'] {
+  accent-color: #064e3b;
+}
+
+.text-amber {
+  color: #d97706;
+}
+
+.text-emerald {
+  color: #059669;
+}
+
+/* Wizard Footer Buttons */
+.wizard-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+
+.wizard-modal-footer .action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.wizard-modal-footer .btn-prev-step {
+  color: #475569;
+}
+
+.wizard-modal-footer .btn-next-step,
+.wizard-modal-footer .btn-submit-create {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .wizard-modal-card {
+    width: 100%;
+    margin: 12px;
+    max-height: 90vh;
+  }
+  
+  .step-text-label {
+    display: none;
+  }
+  
+  .role-mini-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .clean-radio-row {
+    grid-template-columns: 1fr;
+  }
+
+  .generated-password-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .password-actions-group {
+    justify-content: flex-end;
+  }
+}
+
