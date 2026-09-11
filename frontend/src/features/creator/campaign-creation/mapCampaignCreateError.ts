@@ -8,7 +8,13 @@ export function mapCampaignCreateError(error: unknown): string {
       return 'Tu sesión no es válida o expiró.';
     }
     if (status === 403) {
-      return 'Tu cuenta no tiene permiso para crear campañas.';
+      return 'Tu cuenta no tiene permiso para realizar esta acción.';
+    }
+    if (status === 404) {
+      return 'La campaña no se encontró.';
+    }
+    if (status === 409) {
+      return 'Esta campaña ya no se puede editar.';
     }
     if (status === 400) {
       return 'Revisa la información ingresada.';

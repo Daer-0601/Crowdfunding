@@ -21,6 +21,8 @@ export interface StepFundingProps {
   isSubmitting: boolean;
   createdCampaignId: string | null;
   submitError: string | null;
+  isDirty: boolean;
+  saveFeedback: 'created' | 'updated' | null;
 }
 
 function parseGoalAmount(raw: string): number | null {
@@ -40,10 +42,13 @@ export function StepFunding({
   isSubmitting,
   createdCampaignId,
   submitError,
+  isDirty,
+  saveFeedback,
 }: StepFundingProps) {
   const canContinue = canProceedStep5(draft);
   const alreadyCreated = createdCampaignId !== null;
-  const canSubmit = canCreateCampaign(draft) && !isSubmitting && !alreadyCreated;
+  const canSubmit =
+    canCreateCampaign(draft) && !isSubmitting && (!alreadyCreated || isDirty);
   const goalAmountValue = draft.goalAmount === null ? '' : String(draft.goalAmount);
   const showGoalError =
     draft.goalAmount !== null &&
@@ -120,7 +125,11 @@ export function StepFunding({
                 onClick={onSubmit}
                 disabled={!canSubmit}
               >
-                {isSubmitting ? 'Guardando...' : alreadyCreated ? 'Borrador guardado' : 'Guardar borrador'}
+                {isSubmitting
+                  ? 'Guardando...'
+                  : alreadyCreated
+                    ? 'Actualizar borrador'
+                    : 'Guardar borrador'}
               </Button>
             </div>
           </div>
@@ -128,10 +137,14 @@ export function StepFunding({
             <p className="step-funding__error" role="alert">
               {submitError}
             </p>
-          ) : alreadyCreated ? (
+          ) : saveFeedback === 'updated' ? (
+            <p className="step-funding__success">Campaña actualizada.</p>
+          ) : saveFeedback === 'created' ? (
             <p className="step-funding__success">Campaña guardada como borrador.</p>
           ) : !canContinue ? (
             <p className="step-funding__ready">Completa el modelo y la meta para guardar.</p>
+          ) : alreadyCreated && !isDirty ? (
+            <p className="step-funding__ready">No hay cambios pendientes por guardar.</p>
           ) : null}
         </div>
       </div>

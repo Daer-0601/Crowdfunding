@@ -33,6 +33,26 @@ export interface CreateCampaignRequest {
   impactIndicators?: string;
 }
 
+export type UpdateCampaignRequest = {
+  title?: CreateCampaignRequest['title'];
+  category?: CreateCampaignRequest['category'];
+  campaignType?: CreateCampaignRequest['campaignType'];
+  fundingModel?: CreateCampaignRequest['fundingModel'];
+  goalAmount?: CreateCampaignRequest['goalAmount'];
+  organizationId?: string;
+  shortSummary?: string;
+  coverImageUrl?: string;
+  location?: string;
+  currency?: string;
+  startDate?: string;
+  endDate?: string;
+  problem?: string;
+  solution?: string;
+  beneficiaries?: string;
+  expectedImpact?: string;
+  impactIndicators?: string;
+};
+
 export interface CampaignResponse {
   id: string;
   ownerUserId: string;
@@ -65,6 +85,11 @@ export interface CampaignResponse {
 export const campaignsApi = {
   async create(payload: CreateCampaignRequest): Promise<CampaignResponse> {
     const { data } = await apiClient.post<CampaignResponse>('/campaigns', payload);
+    return data;
+  },
+
+  async update(id: string, payload: UpdateCampaignRequest): Promise<CampaignResponse> {
+    const { data } = await apiClient.patch<CampaignResponse>(`/campaigns/${id}`, payload);
     return data;
   },
 };

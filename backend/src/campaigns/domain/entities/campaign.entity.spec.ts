@@ -48,6 +48,32 @@ describe('Campaign Domain Entity', () => {
     }).toThrow('Categoría inválida');
   });
 
+  it('should update draft details without changing owner or slug', () => {
+    const campaign = Campaign.create(baseCommand);
+    const originalSlug = campaign.getSlug();
+
+    campaign.updateDetails({
+      title: 'Reforestación Sierra Verde Actualizada',
+      problem: 'Erosión y pérdida de suelo.',
+    });
+
+    expect(campaign.getTitle()).toBe('Reforestación Sierra Verde Actualizada');
+    expect(campaign.getProblem()).toBe('Erosión y pérdida de suelo.');
+    expect(campaign.getSlug()).toBe(originalSlug);
+    expect(campaign.getOwnerUserId()).toBe(baseCommand.ownerUserId);
+    expect(campaign.isOwnedBy(baseCommand.ownerUserId)).toBe(true);
+    expect(campaign.isEditable()).toBe(true);
+  });
+
+  it('should reject updates when the campaign is not a draft', () => {
+    const campaign = Campaign.create(baseCommand);
+    campaign.publish();
+
+    expect(() => {
+      campaign.updateDetails({ title: 'No se puede editar publicada' });
+    }).toThrow('No se puede editar una campaña en estado "published".');
+  });
+
   it('should accept funds and mark as completed when goal is reached', () => {
     const campaign = Campaign.create({
       ...baseCommand,

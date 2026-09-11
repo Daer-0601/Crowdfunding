@@ -56,6 +56,10 @@ export class CampaignStatus {
     return this.value === 'draft';
   }
 
+  public isEditableByCreator(): boolean {
+    return this.value === 'draft';
+  }
+
   public isPublished(): boolean {
     return this.value === 'published';
   }

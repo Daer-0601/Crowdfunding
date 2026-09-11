@@ -55,6 +55,26 @@ export interface CreateCampaignCommand {
   impactIndicators?: string | null;
 }
 
+export interface UpdateCampaignDetails {
+  title?: string;
+  category?: string;
+  campaignType?: string;
+  fundingModel?: string;
+  goalAmount?: number;
+  organizationId?: string | null;
+  shortSummary?: string | null;
+  coverImageUrl?: string | null;
+  location?: string | null;
+  currency?: string;
+  startDate?: Date | null;
+  endDate?: Date | null;
+  problem?: string | null;
+  solution?: string | null;
+  beneficiaries?: string | null;
+  expectedImpact?: string | null;
+  impactIndicators?: string | null;
+}
+
 export class Campaign {
   private constructor(private readonly props: CampaignProps) {}
 
@@ -205,6 +225,98 @@ export class Campaign {
 
   public getPublishedAt(): Date | null {
     return this.props.publishedAt;
+  }
+
+  public isOwnedBy(userId: string): boolean {
+    return this.props.ownerUserId === userId;
+  }
+
+  public isEditable(): boolean {
+    return this.props.status.isEditableByCreator();
+  }
+
+  public updateDetails(changes: UpdateCampaignDetails): void {
+    if (!this.isEditable()) {
+      throw new Error(
+        `No se puede editar una campaña en estado "${this.props.status.getValue()}".`,
+      );
+    }
+
+    if (changes.title !== undefined) {
+      CampaignValidationRules.validateTitle(changes.title);
+      this.props.title = changes.title.trim();
+    }
+
+    if (changes.category !== undefined) {
+      CampaignValidationRules.validateCategory(changes.category);
+      this.props.category = CampaignCategory.fromString(changes.category).getValue();
+    }
+
+    if (changes.campaignType !== undefined) {
+      CampaignValidationRules.validateCampaignType(changes.campaignType);
+      this.props.campaignType = CampaignType.fromString(changes.campaignType).getValue();
+    }
+
+    if (changes.fundingModel !== undefined) {
+      CampaignValidationRules.validateFundingModel(changes.fundingModel);
+      this.props.fundingModel = FundingModel.fromString(changes.fundingModel).getValue();
+    }
+
+    if (changes.goalAmount !== undefined) {
+      CampaignValidationRules.validateGoalAmount(changes.goalAmount);
+      this.props.goalAmount = changes.goalAmount;
+    }
+
+    if (changes.organizationId !== undefined) {
+      this.props.organizationId = changes.organizationId;
+    }
+
+    if (changes.shortSummary !== undefined) {
+      CampaignValidationRules.validateShortSummary(changes.shortSummary);
+      this.props.shortSummary = changes.shortSummary?.trim() || null;
+    }
+
+    if (changes.coverImageUrl !== undefined) {
+      this.props.coverImageUrl = changes.coverImageUrl?.trim() || null;
+    }
+
+    if (changes.location !== undefined) {
+      this.props.location = changes.location?.trim() || null;
+    }
+
+    if (changes.currency !== undefined) {
+      this.props.currency = changes.currency.trim() || 'BOB';
+    }
+
+    if (changes.startDate !== undefined || changes.endDate !== undefined) {
+      const nextEndDate = changes.endDate !== undefined ? changes.endDate : this.props.endDate;
+      CampaignValidationRules.validateEndDate(nextEndDate);
+    }
+
+    if (changes.startDate !== undefined) {
+      this.props.startDate = changes.startDate;
+    }
+    if (changes.endDate !== undefined) {
+      this.props.endDate = changes.endDate;
+    }
+
+    if (changes.problem !== undefined) {
+      this.props.problem = changes.problem?.trim() || null;
+    }
+    if (changes.solution !== undefined) {
+      this.props.solution = changes.solution?.trim() || null;
+    }
+    if (changes.beneficiaries !== undefined) {
+      this.props.beneficiaries = changes.beneficiaries?.trim() || null;
+    }
+    if (changes.expectedImpact !== undefined) {
+      this.props.expectedImpact = changes.expectedImpact?.trim() || null;
+    }
+    if (changes.impactIndicators !== undefined) {
+      this.props.impactIndicators = changes.impactIndicators?.trim() || null;
+    }
+
+    this.props.updatedAt = new Date();
   }
 
   public addFunds(amount: number): void {
