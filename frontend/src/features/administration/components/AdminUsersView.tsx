@@ -376,17 +376,6 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <div className="table-actions-cluster">
-                          <button
-                            type="button"
-                            className="btn-table-action"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenUserDetail(u);
-                            }}
-                          >
-                            Ver Ficha
-                          </button>
-
                           {u.status !== 'inactive' ? (
                             <button
                               type="button"
