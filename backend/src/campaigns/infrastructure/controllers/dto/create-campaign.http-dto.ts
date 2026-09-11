@@ -43,10 +43,6 @@ export class CreateCampaignHttpDto {
   @Min(10, { message: 'La meta mínima de recaudación es de 10 BOB.' })
   goalAmount: number;
 
-  @IsUUID('4', { message: 'El ID del propietario debe ser un UUID válido.' })
-  @IsNotEmpty({ message: 'El ID del propietario es obligatorio.' })
-  ownerUserId: string;
-
   @IsOptional()
   @IsUUID('4', { message: 'El ID de organización debe ser un UUID válido.' })
   organizationId?: string;

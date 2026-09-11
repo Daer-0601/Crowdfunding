@@ -7,15 +7,21 @@ import {
   Param,
   Post,
   Query,
+  UseGuards,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
 import { CreateCampaignUseCase } from '../../application/use-cases/create-campaign.use-case';
 import { GetCampaignByIdUseCase } from '../../application/use-cases/get-campaign-by-id.use-case';
 import { GetCampaignsUseCase } from '../../application/use-cases/get-campaigns.use-case';
+import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
+import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
 import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { FilterCampaignsHttpDto } from './dto/filter-campaigns.http-dto';
-import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
+import { JwtAuthGuard } from '../../../users/infrastructure/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
+import { Roles } from '../../../users/infrastructure/decorators/roles.decorator';
+import { CurrentUser } from '../../../users/infrastructure/decorators/current-user.decorator';
 
 @Controller('campaigns')
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
@@ -28,10 +34,17 @@ export class CampaignController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
   public async create(
     @Body() dto: CreateCampaignHttpDto,
+    @CurrentUser('id') userId: string,
   ): Promise<CampaignResponseDto> {
-    return this.createCampaignUseCase.execute(dto);
+    const command: CreateCampaignDto = {
+      ...dto,
+      ownerUserId: userId,
+    };
+    return this.createCampaignUseCase.execute(command);
   }
 
   @Get()

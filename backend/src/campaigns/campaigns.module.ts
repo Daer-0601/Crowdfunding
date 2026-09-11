@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { UsersModule } from '../users/users.module';
 import { CAMPAIGN_REPOSITORY_PORT } from './application/ports/campaign.repository.port';
 import { PrismaCampaignRepository } from './infrastructure/persistence/prisma-campaign.repository';
 import { CreateCampaignUseCase } from './application/use-cases/create-campaign.use-case';
@@ -7,6 +8,7 @@ import { GetCampaignsUseCase } from './application/use-cases/get-campaigns.use-c
 import { CampaignController } from './infrastructure/controllers/campaign.controller';
 
 @Module({
+  imports: [UsersModule],
   controllers: [CampaignController],
   providers: [
     {

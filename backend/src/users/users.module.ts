@@ -8,6 +8,7 @@ import { PrismaUserRepository } from './infrastructure/persistence/prisma-user.r
 import { BcryptPasswordHasher } from './infrastructure/adapters/bcrypt-password-hasher';
 import { JwtTokenService } from './infrastructure/adapters/jwt-token.service';
 import { JwtStrategy } from './infrastructure/adapters/jwt.strategy';
+import { JwtAuthGuard } from './infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from './infrastructure/guards/roles.guard';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
 import { LoginUserUseCase } from './application/use-cases/login-user.use-case';
@@ -40,6 +41,7 @@ import { UserController } from './infrastructure/controllers/user.controller';
       useClass: JwtTokenService,
     },
     JwtStrategy,
+    JwtAuthGuard,
     RolesGuard,
     RegisterUserUseCase,
     LoginUserUseCase,
@@ -52,6 +54,9 @@ import { UserController } from './infrastructure/controllers/user.controller';
     PASSWORD_HASHER_PORT,
     TOKEN_SERVICE_PORT,
     GetUserByIdUseCase,
+    PassportModule,
+    JwtAuthGuard,
+    RolesGuard,
   ],
 })
 export class UsersModule {}
