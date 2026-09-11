@@ -20,6 +20,11 @@ export interface CampaignCreationDraft {
   location: string;
   shortSummary: string;
   coverImage: File | null;
+  problem: string;
+  solution: string;
+  beneficiaries: string;
+  expectedImpact: string;
+  impactIndicators: string;
   fundingModel: FundingModelValue | null;
   goalAmount: number | null;
 }
@@ -91,6 +96,9 @@ export const FUNDING_MODEL_OPTIONS: ReadonlyArray<{
 ];
 
 export const SHORT_SUMMARY_MAX_LENGTH = 160;
+export const MIN_SHORT_SUMMARY_LENGTH = 20;
+export const MIN_TITLE_LENGTH = 5;
+export const MAX_TITLE_LENGTH = 150;
 export const MIN_GOAL_AMOUNT = 10;
 export const MAX_GOAL_AMOUNT = 5_000_000;
 export const COVER_IMAGE_MAX_BYTES = 5 * 1024 * 1024;

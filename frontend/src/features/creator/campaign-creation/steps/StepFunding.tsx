@@ -10,14 +10,17 @@ import {
   type CampaignCreationDraft,
   type FundingModelValue,
 } from '../types.ts';
-import { canProceedStep5 } from '../state.ts';
+import { canCreateCampaign, canProceedStep5 } from '../state.ts';
 import './StepFunding.css';
 
 export interface StepFundingProps {
   draft: CampaignCreationDraft;
   onChange: (patch: Partial<CampaignCreationDraft>) => void;
-  onNext: () => void;
   onPrevious: () => void;
+  onSubmit: () => void;
+  isSubmitting: boolean;
+  createdCampaignId: string | null;
+  submitError: string | null;
 }
 
 function parseGoalAmount(raw: string): number | null {
@@ -32,10 +35,15 @@ function parseGoalAmount(raw: string): number | null {
 export function StepFunding({
   draft,
   onChange,
-  onNext,
   onPrevious,
+  onSubmit,
+  isSubmitting,
+  createdCampaignId,
+  submitError,
 }: StepFundingProps) {
   const canContinue = canProceedStep5(draft);
+  const alreadyCreated = createdCampaignId !== null;
+  const canSubmit = canCreateCampaign(draft) && !isSubmitting && !alreadyCreated;
   const goalAmountValue = draft.goalAmount === null ? '' : String(draft.goalAmount);
   const showGoalError =
     draft.goalAmount !== null &&
@@ -100,7 +108,7 @@ export function StepFunding({
           </div>
 
           <div className="step-funding__actions">
-            <Button variant="tertiary" onClick={onPrevious}>
+            <Button variant="tertiary" onClick={onPrevious} disabled={isSubmitting}>
               Atrás
             </Button>
             <div className="step-funding__actions-right">
@@ -109,16 +117,21 @@ export function StepFunding({
               </Button>
               <Button
                 variant="primary"
-                onClick={onNext}
-                disabled={!canContinue}
-                title="Los pasos 6 a 8 se habilitarán en una siguiente entrega"
+                onClick={onSubmit}
+                disabled={!canSubmit}
               >
-                Siguiente
+                {isSubmitting ? 'Guardando...' : alreadyCreated ? 'Borrador guardado' : 'Guardar borrador'}
               </Button>
             </div>
           </div>
-          {canContinue ? (
-            <p className="step-funding__ready">Los siguientes pasos aún no están disponibles.</p>
+          {submitError ? (
+            <p className="step-funding__error" role="alert">
+              {submitError}
+            </p>
+          ) : alreadyCreated ? (
+            <p className="step-funding__success">Campaña guardada como borrador.</p>
+          ) : !canContinue ? (
+            <p className="step-funding__ready">Completa el modelo y la meta para guardar.</p>
           ) : null}
         </div>
       </div>

@@ -83,6 +83,16 @@
   text-align: right;
 }
 
+.step-general-info__hint {
+  font-size: 0.75rem;
+  color: var(--brotar-text-secondary);
+}
+
+.step-general-info__error {
+  font-size: 0.75rem;
+  color: var(--brotar-error);
+}
+
 .step-general-info__actions {
   display: flex;
   justify-content: space-between;

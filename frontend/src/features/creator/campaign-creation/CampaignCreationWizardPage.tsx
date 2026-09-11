@@ -1,10 +1,14 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { DashboardLayout } from '../../../shared/index.ts';
+import { campaignsApi } from '../../../shared/api/index.ts';
 import { StepCampaignType } from './steps/StepCampaignType.tsx';
 import { StepGeneralInfo } from './steps/StepGeneralInfo.tsx';
+import { StepStoryImpact } from './steps/StepStoryImpact.tsx';
 import { StepUnavailable } from './steps/StepUnavailable.tsx';
 import { StepFunding } from './steps/StepFunding.tsx';
 import { INITIAL_CAMPAIGN_DRAFT } from './state.ts';
+import { buildCreateCampaignRequest } from './buildCreateCampaignRequest.ts';
+import { mapCampaignCreateError } from './mapCampaignCreateError.ts';
 import type {
   CampaignCreationDraft,
   CampaignTypeValue,
@@ -23,6 +27,10 @@ export function CampaignCreationWizardPage({
 }: CampaignCreationWizardPageProps) {
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [draft, setDraft] = useState<CampaignCreationDraft>(INITIAL_CAMPAIGN_DRAFT);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const submitLockRef = useRef(false);
 
   const patchDraft = useCallback((patch: Partial<CampaignCreationDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
@@ -34,6 +42,32 @@ export function CampaignCreationWizardPage({
       return;
     }
     onNavigate?.(itemId);
+  };
+
+  const handleCreateCampaign = async () => {
+    if (submitLockRef.current || isSubmitting || createdCampaignId) {
+      return;
+    }
+
+    const payload = buildCreateCampaignRequest(draft);
+    if (!payload) {
+      setSubmitError('Revisa la información ingresada.');
+      return;
+    }
+
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const created = await campaignsApi.create(payload);
+      setCreatedCampaignId(created.id);
+    } catch (error) {
+      submitLockRef.current = false;
+      setSubmitError(mapCampaignCreateError(error));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const renderCurrentStep = () => {
@@ -58,8 +92,9 @@ export function CampaignCreationWizardPage({
         );
       case 3:
         return (
-          <StepUnavailable
-            step={3}
+          <StepStoryImpact
+            draft={draft}
+            onChange={patchDraft}
             onPrevious={() => setCurrentStep(2)}
             onNext={() => setCurrentStep(4)}
           />
@@ -67,7 +102,6 @@ export function CampaignCreationWizardPage({
       case 4:
         return (
           <StepUnavailable
-            step={4}
             onPrevious={() => setCurrentStep(3)}
             onNext={() => setCurrentStep(5)}
           />
@@ -81,7 +115,12 @@ export function CampaignCreationWizardPage({
             draft={draft}
             onChange={patchDraft}
             onPrevious={() => setCurrentStep(4)}
-            onNext={() => undefined}
+            onSubmit={() => {
+              void handleCreateCampaign();
+            }}
+            isSubmitting={isSubmitting}
+            createdCampaignId={createdCampaignId}
+            submitError={submitError}
           />
         );
     }

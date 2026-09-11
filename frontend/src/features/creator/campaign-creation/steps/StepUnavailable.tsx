@@ -1,35 +1,31 @@
 import { Button } from '../../../../shared/index.ts';
 import { CampaignCreationNav } from '../components/CampaignCreationNav.tsx';
 import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
-import { WIZARD_NAV_ITEMS, type WizardStep } from '../types.ts';
 import './StepGeneralInfo.css';
 import './StepUnavailable.css';
 
 export interface StepUnavailableProps {
-  step: Extract<WizardStep, 3 | 4>;
   onNext: () => void;
   onPrevious: () => void;
 }
 
-export function StepUnavailable({ step, onNext, onPrevious }: StepUnavailableProps) {
-  const item = WIZARD_NAV_ITEMS.find((entry) => entry.step === step);
-
+export function StepUnavailable({ onNext, onPrevious }: StepUnavailableProps) {
   return (
     <section className="step-general-info">
-      <CampaignStepProgress step={step} />
+      <CampaignStepProgress step={4} />
 
       <div className="step-general-info__layout">
-        <CampaignCreationNav currentStep={step} />
+        <CampaignCreationNav currentStep={4} />
 
         <div className="step-general-info__content">
           <header className="step-general-info__header">
-            <h1>{item?.label ?? 'Paso pendiente'}</h1>
-            <p>Este paso se implementará en una entrega posterior.</p>
+            <h1>Plan y presupuesto</h1>
+            <p>Este paso está pendiente.</p>
           </header>
 
           <p className="step-unavailable__note">
-            Puedes continuar para definir el financiamiento. Los datos de este paso no se
-            solicitan todavía.
+            El modelo actual de Campaign no tiene campos persistentes para plan o presupuesto.
+            Puedes continuar al financiamiento sin registrar datos aquí.
           </p>
 
           <div className="step-general-info__actions">

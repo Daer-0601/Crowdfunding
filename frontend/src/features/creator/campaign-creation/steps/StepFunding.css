@@ -78,6 +78,18 @@
   color: var(--brotar-text-secondary);
 }
 
+.step-funding__error {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--brotar-error);
+}
+
+.step-funding__success {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--brotar-green-institutional);
+}
+
 @media (max-width: 800px) {
   .step-funding__layout {
     flex-direction: column;

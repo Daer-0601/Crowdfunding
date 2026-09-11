@@ -5,6 +5,9 @@ import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
 import { CoverImageField } from '../components/CoverImageField.tsx';
 import {
   CAMPAIGN_CATEGORY_OPTIONS,
+  MAX_TITLE_LENGTH,
+  MIN_SHORT_SUMMARY_LENGTH,
+  MIN_TITLE_LENGTH,
   SHORT_SUMMARY_MAX_LENGTH,
   type CampaignCategoryValue,
   type CampaignCreationDraft,
@@ -25,8 +28,17 @@ export function StepGeneralInfo({
   onNext,
   onPrevious,
 }: StepGeneralInfoProps) {
-  const summaryLength = draft.shortSummary.length;
+  const summaryLength = draft.shortSummary.trim().length;
+  const titleLength = draft.title.trim().length;
   const canContinue = canProceedStep2(draft);
+  const titleError =
+    titleLength > 0 && titleLength < MIN_TITLE_LENGTH
+      ? `El título debe tener al menos ${MIN_TITLE_LENGTH} caracteres.`
+      : undefined;
+  const summaryError =
+    draft.shortSummary.length > 0 && summaryLength < MIN_SHORT_SUMMARY_LENGTH
+      ? `El resumen debe tener al menos ${MIN_SHORT_SUMMARY_LENGTH} caracteres.`
+      : undefined;
 
   return (
     <section className="step-general-info">
@@ -46,8 +58,11 @@ export function StepGeneralInfo({
               label="Nombre del proyecto"
               name="title"
               required
+              maxLength={MAX_TITLE_LENGTH}
               value={draft.title}
               placeholder="Nombre del proyecto"
+              helperText={`Mínimo ${MIN_TITLE_LENGTH} caracteres.`}
+              error={titleError}
               onChange={(event: ChangeEvent<HTMLInputElement>) => onChange({ title: event.target.value })}
             />
 
@@ -102,6 +117,15 @@ export function StepGeneralInfo({
               <p className="step-general-info__counter">
                 {summaryLength}/{SHORT_SUMMARY_MAX_LENGTH}
               </p>
+              {summaryError ? (
+                <p className="step-general-info__error" role="alert">
+                  {summaryError}
+                </p>
+              ) : (
+                <p className="step-general-info__hint">
+                  Mínimo {MIN_SHORT_SUMMARY_LENGTH} caracteres.
+                </p>
+              )}
             </div>
 
             <CoverImageField

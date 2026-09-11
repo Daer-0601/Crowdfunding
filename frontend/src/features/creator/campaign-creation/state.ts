@@ -1,6 +1,9 @@
 import {
   MAX_GOAL_AMOUNT,
+  MAX_TITLE_LENGTH,
   MIN_GOAL_AMOUNT,
+  MIN_SHORT_SUMMARY_LENGTH,
+  MIN_TITLE_LENGTH,
   SHORT_SUMMARY_MAX_LENGTH,
   type CampaignCreationDraft,
   type WizardStep,
@@ -13,6 +16,11 @@ export const INITIAL_CAMPAIGN_DRAFT: CampaignCreationDraft = {
   location: '',
   shortSummary: '',
   coverImage: null,
+  problem: '',
+  solution: '',
+  beneficiaries: '',
+  expectedImpact: '',
+  impactIndicators: '',
   fundingModel: null,
   goalAmount: null,
 };
@@ -22,12 +30,16 @@ export function canProceedStep1(draft: CampaignCreationDraft): boolean {
 }
 
 export function canProceedStep2(draft: CampaignCreationDraft): boolean {
+  const titleLength = draft.title.trim().length;
+  const summaryLength = draft.shortSummary.trim().length;
+
   return (
-    draft.title.trim().length > 0 &&
+    titleLength >= MIN_TITLE_LENGTH &&
+    titleLength <= MAX_TITLE_LENGTH &&
     draft.category !== null &&
     draft.location.trim().length > 0 &&
-    draft.shortSummary.trim().length > 0 &&
-    draft.shortSummary.trim().length <= SHORT_SUMMARY_MAX_LENGTH
+    summaryLength >= MIN_SHORT_SUMMARY_LENGTH &&
+    summaryLength <= SHORT_SUMMARY_MAX_LENGTH
   );
 }
 
@@ -38,6 +50,10 @@ export function canProceedStep5(draft: CampaignCreationDraft): boolean {
     draft.goalAmount >= MIN_GOAL_AMOUNT &&
     draft.goalAmount <= MAX_GOAL_AMOUNT
   );
+}
+
+export function canCreateCampaign(draft: CampaignCreationDraft): boolean {
+  return canProceedStep1(draft) && canProceedStep2(draft) && canProceedStep5(draft);
 }
 
 export function getStepCompletionPercent(step: WizardStep): number {
