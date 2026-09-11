@@ -1173,12 +1173,13 @@
 }
 
 .create-user-modal-card {
-  width: 600px;
+  width: 660px;
   max-width: 95vw;
+  max-height: 90vh;
   background-color: #ffffff;
   border-radius: 20px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
+  overflow-y: auto;
   animation: scaleUpModal 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1230,59 +1231,175 @@
   font-size: 0.84rem;
   font-weight: 700;
   color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .form-label .req {
   color: #e11d48;
 }
 
-.role-selector-pills {
+/* Aligned Role Selector Cards */
+.role-selector-aligned-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 10px;
 }
 
-.role-select-pill {
+@media (max-width: 620px) {
+  .role-selector-aligned-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.role-select-card-pill {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 8px;
-  border-radius: 10px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #475569;
-  font-size: 0.82rem;
-  font-weight: 700;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
   cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: center;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: left;
+  width: 100%;
 }
 
-.radio-icon.text-amber {
-  color: #d97706;
-}
-
-.radio-icon.text-emerald {
-  color: #059669;
-}
-
-.role-select-pill:hover {
-  background: #f8fafc;
+.role-select-card-pill:hover {
+  background-color: #f8fafc;
   border-color: #94a3b8;
 }
 
-.role-select-pill.active {
-  background: #064e3b;
+.role-select-card-pill.active {
+  background-color: #f0fdf4;
+  border-color: #059669;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.12);
+}
+
+.role-pill-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.role-select-card-pill.active .role-pill-icon-box {
+  background-color: #059669;
   color: #ffffff;
-  border-color: #064e3b;
-  box-shadow: 0 2px 8px rgba(6, 78, 59, 0.25);
+}
+
+.role-pill-text-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.role-pill-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.role-pill-desc {
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-top: 2px;
+  line-height: 1.2;
+}
+
+/* Auto-Generated Password Box */
+.label-with-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field-hint-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  background-color: #ecfdf5;
+  color: #047857;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.generated-password-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 14px;
+  gap: 12px;
+}
+
+.password-code-display {
+  font-family: 'Fira Code', monospace, Courier;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #064e3b;
+  letter-spacing: 0.5px;
+}
+
+.password-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-password-util {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-password-util:hover {
+  border-color: #059669;
+  color: #059669;
+  background-color: #f0fdf4;
+}
+
+.btn-password-util.copied {
+  background-color: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.password-instruction-note {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 2px;
 }
 
 .form-row-2col {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
+}
+
+@media (max-width: 580px) {
+  .form-row-2col {
+    grid-template-columns: 1fr;
+  }
 }
 
 .form-input, .form-select {
@@ -1317,12 +1434,23 @@
   cursor: pointer;
 }
 
+.radio-icon.text-amber {
+  color: #d97706;
+}
+
+.radio-icon.text-emerald {
+  color: #059669;
+}
+
 .btn-submit-create {
   background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
   color: #ffffff !important;
   border-radius: 10px !important;
   padding: 10px 24px !important;
   font-weight: 700 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .btn-submit-create:hover:not(:disabled) {

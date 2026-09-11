@@ -7,11 +7,20 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  Image as ImageIcon,
   X,
   UserPlus,
+  RefreshCw,
+  Copy,
+  Check,
+  KeyRound,
+  Mail,
+  User as UserIcon,
 } from 'lucide-react';
 import { usersApi, type UserDto, type CreateUserPayload } from '../../../shared/api/usersApi.ts';
+import { generateTemporaryPassword } from '../../../shared/utils/passwordGenerator.ts';
+import { ImageUploader } from '../../../shared/components/ui/ImageUploader/ImageUploader.tsx';
+import { PhoneInputWithCountry } from '../../../shared/components/ui/PhoneInput/PhoneInputWithCountry.tsx';
+import { DocumentInput } from '../../../shared/components/ui/DocumentInput/DocumentInput.tsx';
 
 export interface CreateUserModalProps {
   isOpen: boolean;
@@ -24,7 +33,8 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   const [fullName, setFullName] = useState<string>('');
   const [organizationName, setOrganizationName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
+  const [temporaryPassword, setTemporaryPassword] = useState<string>(() => generateTemporaryPassword());
+  const [copiedPassword, setCopiedPassword] = useState<boolean>(false);
   const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [documentType, setDocumentType] = useState<string>('CI');
   const [documentId, setDocumentId] = useState<string>('');
@@ -34,6 +44,21 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handleRegeneratePassword = () => {
+    setTemporaryPassword(generateTemporaryPassword());
+    setCopiedPassword(false);
+  };
+
+  const handleCopyPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(temporaryPassword);
+      setCopiedPassword(true);
+      setTimeout(() => setCopiedPassword(false), 2000);
+    } catch {
+      // Fallback
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -47,17 +72,13 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
       setErrorMessage('Ingresa un correo electrónico válido.');
       return;
     }
-    if (password.length < 8) {
-      setErrorMessage('La contraseña debe tener al menos 8 caracteres.');
-      return;
-    }
 
     setIsSubmitting(true);
     try {
       const payload: CreateUserPayload = {
         fullName: fullName.trim(),
         email: email.trim().toLowerCase(),
-        password,
+        password: temporaryPassword,
         role,
         avatarUrl: avatarUrl.trim() || undefined,
         documentType,
@@ -81,16 +102,18 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   return (
     <div className="kyc-modal-overlay" onClick={onClose}>
       <div className="kyc-modal-card create-user-modal-card" onClick={(e) => e.stopPropagation()}>
+        {/* Modal Header */}
         <div className="kyc-modal-header">
           <div>
             <h2 className="modal-title-bold">Crear Nuevo Usuario</h2>
-            <p className="kyc-modal-sub">Registra una nueva cuenta de usuario con rol y estado inicial</p>
+            <p className="kyc-modal-sub">Registra una nueva cuenta de usuario con rol y credenciales seguras</p>
           </div>
-          <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar modal">
+          <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar modal (Esc)">
             <X size={20} />
           </button>
         </div>
 
+        {/* Modal Form */}
         <form onSubmit={handleSubmit} className="create-user-form">
           {errorMessage && (
             <div className="form-error-banner">
@@ -99,47 +122,67 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
             </div>
           )}
 
-          {/* Role Pill Selector */}
+          {/* 1. Role Pill Selector (Well-aligned grid) */}
           <div className="form-group">
             <label className="form-label">Tipo de Usuario / Rol</label>
-            <div className="role-selector-pills">
+            <div className="role-selector-aligned-grid">
               <button
                 type="button"
-                className={`role-select-pill ${role === 'sponsor' ? 'active' : ''}`}
+                className={`role-select-card-pill ${role === 'sponsor' ? 'active' : ''}`}
                 onClick={() => {
                   setRole('sponsor');
                   setDocumentType('CI');
                 }}
               >
-                <Sprout size={16} />
-                <span>Sponsor / Donante</span>
+                <div className="role-pill-icon-box">
+                  <Sprout size={18} />
+                </div>
+                <div className="role-pill-text-wrap">
+                  <span className="role-pill-title">Sponsor / Donante</span>
+                  <span className="role-pill-desc">Persona natural / aportante</span>
+                </div>
               </button>
+
               <button
                 type="button"
-                className={`role-select-pill ${role === 'creator' ? 'active' : ''}`}
+                className={`role-select-card-pill ${role === 'creator' ? 'active' : ''}`}
                 onClick={() => {
                   setRole('creator');
                   setDocumentType('NIT');
                 }}
               >
-                <Building2 size={16} />
-                <span>Creador (ONG / Empresa)</span>
+                <div className="role-pill-icon-box">
+                  <Building2 size={18} />
+                </div>
+                <div className="role-pill-text-wrap">
+                  <span className="role-pill-title">Creador (ONG / Empresa)</span>
+                  <span className="role-pill-desc">Gestor de proyectos verdes</span>
+                </div>
               </button>
+
               <button
                 type="button"
-                className={`role-select-pill ${role === 'admin' ? 'active' : ''}`}
+                className={`role-select-card-pill ${role === 'admin' ? 'active' : ''}`}
                 onClick={() => setRole('admin')}
               >
-                <Shield size={16} />
-                <span>Administrador</span>
+                <div className="role-pill-icon-box">
+                  <Shield size={18} />
+                </div>
+                <div className="role-pill-text-wrap">
+                  <span className="role-pill-title">Administrador</span>
+                  <span className="role-pill-desc">Acceso a panel y auditoría</span>
+                </div>
               </button>
             </div>
           </div>
 
+          {/* 2. Full Name & Email Row */}
           <div className="form-row-2col">
             <div className="form-group">
               <label className="form-label">
-                Nombre Completo <span className="req">*</span>
+                <UserIcon size={14} />
+                <span>Nombre Completo</span>
+                <span className="req">*</span>
               </label>
               <input
                 type="text"
@@ -153,7 +196,9 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
 
             <div className="form-group">
               <label className="form-label">
-                Correo Electrónico <span className="req">*</span>
+                <Mail size={14} />
+                <span>Correo Electrónico</span>
+                <span className="req">*</span>
               </label>
               <input
                 type="email"
@@ -166,9 +211,13 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
             </div>
           </div>
 
+          {/* 3. Organization Name (if Creator) */}
           {role === 'creator' && (
             <div className="form-group">
-              <label className="form-label">Nombre de Organización / ONG</label>
+              <label className="form-label">
+                <Building2 size={14} />
+                <span>Nombre de Organización / Razón Social (ONG / Empresa)</span>
+              </label>
               <input
                 type="text"
                 className="form-input"
@@ -179,79 +228,77 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
             </div>
           )}
 
-          {/* Profile Picture / Avatar Field */}
+          {/* 4. Reusable Image Uploader for Avatar */}
           <div className="form-group">
-            <label className="form-label">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <ImageIcon size={15} />
-                <span>URL de Foto de Perfil / Avatar (Opcional)</span>
-              </span>
-            </label>
-            <input
-              type="url"
-              className="form-input"
-              placeholder="https://images.unsplash.com/photo-... o URL de imagen"
+            <ImageUploader
+              label="Foto de Perfil / Avatar del Usuario (Opcional)"
               value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
+              onChange={(imgUrl) => setAvatarUrl(imgUrl || '')}
+              maxSizeMb={4}
             />
           </div>
 
-          <div className="form-row-2col">
-            <div className="form-group">
-              <label className="form-label">
-                Contraseña Inicial <span className="req">*</span>
-              </label>
-              <input
-                type="password"
-                className="form-input"
-                placeholder="Mínimo 8 caracteres"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Teléfono de Contacto</label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="+591 71234567"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="form-row-2col">
-            <div className="form-group">
-              <label className="form-label">Tipo de Documento</label>
-              <select
-                className="form-select"
-                value={documentType}
-                onChange={(e) => setDocumentType(e.target.value)}
-              >
-                <option value="CI">Cédula de Identidad (CI)</option>
-                <option value="NIT">NIT (Empresa / ONG)</option>
-                <option value="PASSPORT">Pasaporte Extranjero</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Número de Documento</label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder={documentType === 'NIT' ? '1029384756' : '14780462 LP'}
-                value={documentId}
-                onChange={(e) => setDocumentId(e.target.value)}
-              />
-            </div>
-          </div>
-
+          {/* 5. Document Input with Department Extensions / Foreign Prefixes */}
           <div className="form-group">
-            <label className="form-label">Estado Inicial KYC</label>
+            <DocumentInput
+              documentType={documentType}
+              onDocumentTypeChange={setDocumentType}
+              documentId={documentId}
+              onDocumentIdChange={setDocumentId}
+              label="Documento de Identificación (CI / NIT / Pasaporte)"
+            />
+          </div>
+
+          {/* 6. Phone Input with Country Code Selector */}
+          <div className="form-group">
+            <PhoneInputWithCountry
+              label="Teléfono de Contacto Móvil"
+              value={phone}
+              onChange={setPhone}
+              placeholder="71234567"
+            />
+          </div>
+
+          {/* 7. Auto-Generated Temporary Password (Secure & Friendly) */}
+          <div className="form-group">
+            <div className="label-with-hint">
+              <label className="form-label">
+                <KeyRound size={14} />
+                <span>Contraseña Temporal Generada</span>
+              </label>
+              <span className="field-hint-tag">Autogenerada y Segura</span>
+            </div>
+            <div className="generated-password-box">
+              <code className="password-code-display">{temporaryPassword}</code>
+              <div className="password-actions-group">
+                <button
+                  type="button"
+                  className="btn-password-util"
+                  onClick={handleRegeneratePassword}
+                  title="Generar otra contraseña temporal"
+                >
+                  <RefreshCw size={15} />
+                  <span>Regenerar</span>
+                </button>
+                <button
+                  type="button"
+                  className={`btn-password-util ${copiedPassword ? 'copied' : ''}`}
+                  onClick={handleCopyPassword}
+                  title="Copiar contraseña al portapapeles"
+                >
+                  {copiedPassword ? <Check size={15} /> : <Copy size={15} />}
+                  <span>{copiedPassword ? 'Copiada' : 'Copiar'}</span>
+                </button>
+              </div>
+            </div>
+            <span className="password-instruction-note">
+              El usuario podrá usar esta clave temporal y cambiarla en su primer inicio de sesión.
+            </span>
+          </div>
+
+          {/* 8. Initial KYC State Selection */}
+          <div className="form-group">
+            <label className="form-label">Estado Inicial de Verificación KYC</label>
             <div className="kyc-state-options">
               <label className="radio-option">
                 <input
@@ -278,6 +325,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
             </div>
           </div>
 
+          {/* Modal Footer Actions */}
           <div className="kyc-modal-actions form-actions-footer">
             <button
               type="button"
