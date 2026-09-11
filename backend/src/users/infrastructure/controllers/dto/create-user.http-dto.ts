@@ -26,6 +26,10 @@ export class CreateUserHttpDto {
 
   @IsOptional()
   @IsString()
+  avatarUrl?: string;
+
+  @IsOptional()
+  @IsString()
   documentId?: string;
 
   @IsOptional()

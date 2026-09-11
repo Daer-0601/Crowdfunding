@@ -42,6 +42,7 @@ export class CreateUserUseCase {
       documentId: dto.documentId,
       documentType: dto.documentType || (dto.role === 'creator' ? 'NIT' : 'CI'),
       organizationName: dto.organizationName,
+      avatarUrl: dto.avatarUrl,
     });
 
     const savedUser = await this.userRepository.save(user);

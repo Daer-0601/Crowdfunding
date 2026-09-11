@@ -4,6 +4,7 @@ export interface CreateUserDto {
   fullName: string;
   role?: 'admin' | 'creator' | 'sponsor';
   phone?: string;
+  avatarUrl?: string;
   documentId?: string;
   documentType?: string;
   organizationName?: string;
