@@ -2256,4 +2256,101 @@
   }
 }
 
+/* ==========================================================================
+   AdminUsersView Mobile-First Responsive Styles
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .admin-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .section-top-actions {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-create-user-primary,
+  .btn-secondary-pill {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .admin-outside-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .search-filter-cluster {
+    width: 100%;
+  }
+
+  .search-input-wrapper {
+    width: 100%;
+    flex: 1;
+  }
+
+  .role-pills-row {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .role-pills-row .queue-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-page-title {
+    font-size: 1.4rem;
+  }
+
+  .admin-page-subtitle {
+    font-size: 0.88rem;
+  }
+
+  .section-top-actions {
+    flex-direction: column;
+  }
+
+  .btn-create-user-primary,
+  .btn-secondary-pill {
+    width: 100%;
+  }
+
+  .verification-table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .verification-table {
+    min-width: 680px;
+  }
+
+  .verification-table th,
+  .verification-row td {
+    padding: 12px 14px;
+  }
+
+  .pagination-bar {
+    flex-direction: column;
+    gap: 14px;
+    text-align: center;
+    padding: 16px;
+  }
+
+  .pagination-controls {
+    justify-content: center;
+  }
+}
+
+
 
