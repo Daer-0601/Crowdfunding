@@ -142,3 +142,27 @@
   font-weight: 600;
   margin-top: 2px;
 }
+
+@media (max-width: 480px) {
+  .uploader-dropzone {
+    padding: 12px 14px;
+  }
+  .dropzone-content {
+    gap: 10px;
+  }
+  .dropzone-icon-box {
+    width: 32px;
+    height: 32px;
+  }
+  .dropzone-title {
+    font-size: 0.82rem;
+  }
+  .dropzone-hint {
+    font-size: 0.72rem;
+  }
+  .uploader-preview-img {
+    width: 40px;
+    height: 40px;
+  }
+}
+
