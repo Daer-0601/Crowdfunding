@@ -102,9 +102,7 @@ export const DeactivateUserModal: FC<DeactivateUserModalProps> = ({
               {isDeactivating ? 'Dar de Baja Usuario' : 'Reactivar Usuario'}
             </h3>
             <span className="deactivate-modal-sub">
-              {isDeactivating
-                ? 'Inhabilitación lógica de acceso a la plataforma'
-                : 'Reestablecimiento de acceso a la plataforma'}
+              {isDeactivating ? 'Confirmación de baja' : 'Confirmación de reactivación'}
             </span>
           </div>
           {!isProcessing && (
@@ -154,13 +152,10 @@ export const DeactivateUserModal: FC<DeactivateUserModalProps> = ({
               </div>
               <div className="warning-text-col">
                 <span className="warning-title">
-                  {isDeactivating ? '¿Estás seguro de dar de baja?' : '¿Confirmar reactivación?'}
-                </span>
-                <p className="warning-desc">
                   {isDeactivating
-                    ? `El usuario ${user.fullName} no podrá iniciar sesión ni realizar transacciones mientras se encuentre dado de baja. La información histórica se mantendrá intacta y podrás reactivarlo en cualquier momento.`
-                    : `El usuario ${user.fullName} recuperará sus permisos de inicio de sesión y operación en la plataforma.`}
-                </p>
+                    ? `¿Confirmas que deseas dar de baja a ${user.fullName}?`
+                    : `¿Confirmas que deseas reactivar a ${user.fullName}?`}
+                </span>
               </div>
             </div>
           ) : (
