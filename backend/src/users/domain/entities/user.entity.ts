@@ -173,6 +173,20 @@ export class User {
     this.props.updatedAt = new Date();
   }
 
+  public deactivate(): void {
+    this.props.status = 'inactive';
+    this.props.updatedAt = new Date();
+  }
+
+  public activate(): void {
+    this.props.status = 'active';
+    this.props.updatedAt = new Date();
+  }
+
+  public isActive(): boolean {
+    return this.props.status === 'active';
+  }
+
   public updateProfile(data: { fullName?: string; phone?: string; avatarUrl?: string }): void {
     if (data.fullName !== undefined) {
       UserValidationRules.validateFullName(data.fullName);

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -16,8 +17,10 @@ import { GetUserByIdUseCase } from '../../application/use-cases/get-user-by-id.u
 import { GetUsersUseCase } from '../../application/use-cases/get-users.use-case';
 import { UpdateKycStatusUseCase } from '../../application/use-cases/update-kyc-status.use-case';
 import { CreateUserUseCase } from '../../application/use-cases/create-user.use-case';
+import { UpdateUserStatusUseCase } from '../../application/use-cases/update-user-status.use-case';
 import { UpdateKycHttpDto, FilterUsersHttpDto } from './dto/update-kyc.http-dto';
 import { CreateUserHttpDto } from './dto/create-user.http-dto';
+import { UpdateUserStatusHttpDto } from './dto/update-user-status.http-dto';
 import { UserResponseDto } from '../../application/dto/user-response.dto';
 import { PaginatedUsersResponseDto } from '../../application/dto/update-kyc.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
@@ -33,6 +36,7 @@ export class UserController {
     private readonly getUsersUseCase: GetUsersUseCase,
     private readonly updateKycStatusUseCase: UpdateKycStatusUseCase,
     private readonly createUserUseCase: CreateUserUseCase,
+    private readonly updateUserStatusUseCase: UpdateUserStatusUseCase,
   ) {}
 
   @Get('me')
@@ -70,5 +74,22 @@ export class UserController {
     @Body() dto: UpdateKycHttpDto,
   ): Promise<UserResponseDto> {
     return this.updateKycStatusUseCase.execute(id, dto);
+  }
+
+  @Patch(':id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserStatusHttpDto,
+  ): Promise<UserResponseDto> {
+    return this.updateUserStatusUseCase.execute(id, dto);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async deactivate(@Param('id') id: string): Promise<UserResponseDto> {
+    return this.updateUserStatusUseCase.execute(id, { status: 'inactive' });
   }
 }
