@@ -2033,62 +2033,46 @@
   text-overflow: ellipsis;
 }
 
-/* Generated Password Box */
-.generated-password-box {
+/* Security Delivery Notice Card */
+.security-delivery-notice {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 10px;
-  padding: 8px 12px;
+  align-items: flex-start;
+  gap: 14px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 14px 16px;
 }
 
-.password-code-display {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #064e3b;
-  letter-spacing: 0.05em;
-  background: #ffffff;
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid #e2e8f0;
-}
-
-.password-actions-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.btn-password-util {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border-radius: 7px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #334155;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  font-family: inherit;
-}
-
-.btn-password-util:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #0f172a;
-}
-
-.btn-password-util.copied {
+.security-notice-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   background: #dcfce7;
-  color: #16a34a;
-  border-color: #86efac;
+  color: #15803d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.security-notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.security-notice-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #14532d;
+}
+
+.security-notice-desc {
+  font-size: 0.8rem;
+  color: #166534;
+  line-height: 1.45;
+  margin: 0;
 }
 
 /* Clean Radio Row */

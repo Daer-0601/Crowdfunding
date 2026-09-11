@@ -9,12 +9,10 @@ import {
   AlertCircle,
   X,
   UserPlus,
-  RefreshCw,
-  Copy,
   Check,
-  KeyRound,
   ArrowRight,
   ArrowLeft,
+  MailCheck,
 } from 'lucide-react';
 import { usersApi, type UserDto, type CreateUserPayload } from '../../../shared/api/usersApi.ts';
 import { generateTemporaryPassword } from '../../../shared/utils/passwordGenerator.ts';
@@ -34,8 +32,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   const [fullName, setFullName] = useState<string>('');
   const [organizationName, setOrganizationName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
-  const [temporaryPassword, setTemporaryPassword] = useState<string>(() => generateTemporaryPassword());
-  const [copiedPassword, setCopiedPassword] = useState<boolean>(false);
+  const [temporaryPassword] = useState<string>(() => generateTemporaryPassword());
   const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [documentType, setDocumentType] = useState<string>('CI');
   const [documentId, setDocumentId] = useState<string>('');
@@ -45,21 +42,6 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!isOpen) return null;
-
-  const handleRegeneratePassword = () => {
-    setTemporaryPassword(generateTemporaryPassword());
-    setCopiedPassword(false);
-  };
-
-  const handleCopyPassword = async () => {
-    try {
-      await navigator.clipboard.writeText(temporaryPassword);
-      setCopiedPassword(true);
-      setTimeout(() => setCopiedPassword(false), 2000);
-    } catch {
-      // Fallback
-    }
-  };
 
   const validateStep1 = (): boolean => {
     if (!fullName.trim()) {
@@ -93,8 +75,22 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
     setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3) : 1));
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      if (currentStep < 3) {
+        e.preventDefault();
+        handleNext();
+      }
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (currentStep < 3) {
+      handleNext();
+      return;
+    }
+
     if (!validateStep1()) {
       setCurrentStep(1);
       return;
@@ -183,7 +179,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
         </div>
 
         {/* Wizard Body Form */}
-        <form onSubmit={handleSubmit} className="wizard-modal-form">
+        <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="wizard-modal-form">
           {errorMessage && (
             <div className="form-error-banner">
               <AlertCircle size={16} />
@@ -324,34 +320,16 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
                 </div>
               </div>
 
-              {/* Generated Password Box */}
-              <div className="form-group">
-                <label className="form-label">
-                  <KeyRound size={14} />
-                  <span>Contraseña Temporal Asignada</span>
-                </label>
-                <div className="generated-password-box">
-                  <code className="password-code-display">{temporaryPassword}</code>
-                  <div className="password-actions-group">
-                    <button
-                      type="button"
-                      className="btn-password-util"
-                      onClick={handleRegeneratePassword}
-                      title="Generar otra clave"
-                    >
-                      <RefreshCw size={14} />
-                      <span>Regenerar</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn-password-util ${copiedPassword ? 'copied' : ''}`}
-                      onClick={handleCopyPassword}
-                      title="Copiar clave"
-                    >
-                      {copiedPassword ? <Check size={14} /> : <Copy size={14} />}
-                      <span>{copiedPassword ? 'Copiada' : 'Copiar'}</span>
-                    </button>
-                  </div>
+              {/* Security & Access Delivery Notice */}
+              <div className="security-delivery-notice">
+                <div className="security-notice-icon-box">
+                  <MailCheck size={20} />
+                </div>
+                <div className="security-notice-text">
+                  <span className="security-notice-title">Acceso y Credenciales</span>
+                  <p className="security-notice-desc">
+                    Se generará una clave temporal segura en el sistema para ser notificada al correo del usuario en su primer inicio de sesión.
+                  </p>
                 </div>
               </div>
 
