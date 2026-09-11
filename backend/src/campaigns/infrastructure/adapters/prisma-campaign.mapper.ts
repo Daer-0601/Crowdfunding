@@ -1,77 +1,83 @@
-import { Campaign as PrismaCampaignModel, CampaignStatus as PrismaCampaignStatus } from '@prisma/client';
+import { Campaign as PrismaCampaign, Prisma } from '@prisma/client';
 import { Campaign } from '../../domain/entities/campaign.entity';
-import { CampaignStatus, CampaignStatusType } from '../../domain/value-objects/campaign-status.vo';
-import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
+import { CampaignStatus } from '../../domain/value-objects/campaign-status.vo';
+import type { CampaignCategoryType } from '../../domain/value-objects/campaign-category.vo';
+import type { CampaignTypeValue } from '../../domain/value-objects/campaign-type.vo';
+import type { FundingModelType } from '../../domain/value-objects/funding-model.vo';
+
+function decimalToNumber(value: Prisma.Decimal | number): number {
+  if (typeof value === 'number') {
+    return value;
+  }
+  return value.toNumber();
+}
 
 export class PrismaCampaignMapper {
-  public static toDomain(raw: PrismaCampaignModel): Campaign {
-    const statusVo = CampaignStatus.fromString(raw.status);
-
+  public static toDomain(raw: PrismaCampaign): Campaign {
     return Campaign.reconstitute({
       id: raw.id,
+      ownerUserId: raw.owner_user_id,
+      organizationId: raw.organization_id,
+      category: raw.category as CampaignCategoryType,
       title: raw.title,
-      description: raw.description,
-      category: raw.category,
-      targetAmount: raw.targetAmount,
-      currentAmount: raw.currentAmount,
-      creatorId: raw.creatorId,
-      status: statusVo,
-      deadline: raw.deadline,
-      coverImage: raw.coverImage,
+      slug: raw.slug,
       location: raw.location,
-      createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt,
+      shortSummary: raw.short_summary,
+      coverImageUrl: raw.cover_image_url,
+      campaignType: raw.campaign_type as CampaignTypeValue,
+      fundingModel: raw.funding_model as FundingModelType,
+      goalAmount: decimalToNumber(raw.goal_amount),
+      currentAmount: decimalToNumber(raw.current_amount),
+      currency: raw.currency,
+      startDate: raw.start_date,
+      endDate: raw.end_date,
+      status: CampaignStatus.fromString(raw.status),
+      problem: raw.problem,
+      solution: raw.solution,
+      beneficiaries: raw.beneficiaries,
+      expectedImpact: raw.expected_impact,
+      impactIndicators: raw.impact_indicators,
+      createdAt: raw.created_at,
+      updatedAt: raw.updated_at,
+      publishedAt: raw.published_at,
     });
   }
 
-  public static toPersistence(campaign: Campaign): {
-    id: string;
-    title: string;
-    description: string;
-    category: string;
-    targetAmount: number;
-    currentAmount: number;
-    creatorId: string;
-    status: PrismaCampaignStatus;
-    deadline: Date;
-    coverImage: string | null;
-    location: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-  } {
+  public static toPersistence(campaign: Campaign): Prisma.CampaignUncheckedCreateInput {
     return {
       id: campaign.getId(),
-      title: campaign.getTitle(),
-      description: campaign.getDescription(),
+      owner_user_id: campaign.getOwnerUserId(),
+      organization_id: campaign.getOrganizationId(),
       category: campaign.getCategory(),
-      targetAmount: campaign.getTargetAmount(),
-      currentAmount: campaign.getCurrentAmount(),
-      creatorId: campaign.getCreatorId(),
-      status: campaign.getStatus().getValue() as PrismaCampaignStatus,
-      deadline: campaign.getDeadline(),
-      coverImage: campaign.getCoverImage(),
+      title: campaign.getTitle(),
+      slug: campaign.getSlug(),
       location: campaign.getLocation(),
-      createdAt: campaign.getCreatedAt(),
-      updatedAt: campaign.getUpdatedAt(),
+      short_summary: campaign.getShortSummary(),
+      cover_image_url: campaign.getCoverImageUrl(),
+      campaign_type: campaign.getCampaignType(),
+      funding_model: campaign.getFundingModel(),
+      goal_amount: campaign.getGoalAmount(),
+      current_amount: campaign.getCurrentAmount(),
+      currency: campaign.getCurrency(),
+      start_date: campaign.getStartDate(),
+      end_date: campaign.getEndDate(),
+      status: campaign.getStatus().getValue(),
+      problem: campaign.getProblem(),
+      solution: campaign.getSolution(),
+      beneficiaries: campaign.getBeneficiaries(),
+      expected_impact: campaign.getExpectedImpact(),
+      impact_indicators: campaign.getImpactIndicators(),
+      created_at: campaign.getCreatedAt(),
+      updated_at: campaign.getUpdatedAt(),
+      published_at: campaign.getPublishedAt(),
     };
   }
 
-  public static toResponseDto(campaign: Campaign): CampaignResponseDto {
-    return {
-      id: campaign.getId(),
-      title: campaign.getTitle(),
-      description: campaign.getDescription(),
-      category: campaign.getCategory(),
-      targetAmount: campaign.getTargetAmount(),
-      currentAmount: campaign.getCurrentAmount(),
-      creatorId: campaign.getCreatorId(),
-      status: campaign.getStatus().getValue(),
-      deadline: campaign.getDeadline().toISOString(),
-      progressPercentage: campaign.getProgressPercentage(),
-      coverImage: campaign.getCoverImage(),
-      location: campaign.getLocation(),
-      createdAt: campaign.getCreatedAt().toISOString(),
-      updatedAt: campaign.getUpdatedAt().toISOString(),
-    };
+  public static toUpdatePersistence(
+    campaign: Campaign,
+  ): Prisma.CampaignUncheckedUpdateInput {
+    const data = this.toPersistence(campaign);
+    const { id: _id, ...updateData } = data;
+    return updateData;
   }
 }

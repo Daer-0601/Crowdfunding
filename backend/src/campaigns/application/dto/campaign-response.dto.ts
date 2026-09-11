@@ -1,16 +1,28 @@
 export interface CampaignResponseDto {
   id: string;
-  title: string;
-  description: string;
+  ownerUserId: string;
+  organizationId: string | null;
   category: string;
-  targetAmount: number;
-  currentAmount: number;
-  creatorId: string;
-  status: string;
-  deadline: string;
-  progressPercentage: number;
-  coverImage: string | null;
+  title: string;
+  slug: string;
   location: string | null;
+  shortSummary: string | null;
+  coverImageUrl: string | null;
+  campaignType: string;
+  fundingModel: string;
+  goalAmount: number;
+  currentAmount: number;
+  currency: string;
+  startDate: string | null;
+  endDate: string | null;
+  status: string;
+  problem: string | null;
+  solution: string | null;
+  beneficiaries: string | null;
+  expectedImpact: string | null;
+  impactIndicators: string | null;
+  progressPercentage: number;
   createdAt: string;
   updatedAt: string;
+  publishedAt: string | null;
 }

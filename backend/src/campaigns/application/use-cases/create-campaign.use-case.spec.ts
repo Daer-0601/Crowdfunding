@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { CreateCampaignUseCase } from './create-campaign.use-case';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import { Campaign } from '../../domain/entities/campaign.entity';
@@ -11,7 +12,7 @@ describe('CreateCampaignUseCase', () => {
       save: jest.fn().mockImplementation(async (c: Campaign) => c),
       findById: jest.fn(),
       findAll: jest.fn(),
-      findByCreatorId: jest.fn(),
+      findByOwnerUserId: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
     };
@@ -23,20 +24,25 @@ describe('CreateCampaignUseCase', () => {
     const futureDate = new Date(Date.now() + 1000 * 60 * 60 * 24 * 15);
 
     const result = await useCase.execute({
-      title: 'Conservación Marinas y Arrecifes',
-      description: 'Protección de la biodiversidad marina en el Mediterráneo.',
-      category: 'conservacion',
-      targetAmount: 15000,
-      creatorId: 'creator-abc',
-      deadline: futureDate,
-      location: 'Cabo de Gata',
+      title: 'Conservación de bosques andinos',
+      category: 'ambiental',
+      campaignType: 'donation',
+      fundingModel: 'all_or_nothing',
+      goalAmount: 15000,
+      ownerUserId: '22222222-2222-4222-8222-222222222222',
+      endDate: futureDate,
+      location: 'Cochabamba',
+      shortSummary: 'Protección de la biodiversidad andina con la comunidad local.',
     });
 
     expect(result.id).toBeDefined();
-    expect(result.title).toBe('Conservación Marinas y Arrecifes');
-    expect(result.status).toBe('ACTIVE');
-    expect(result.targetAmount).toBe(15000);
+    expect(result.title).toBe('Conservación de bosques andinos');
+    expect(result.status).toBe('draft');
+    expect(result.goalAmount).toBe(15000);
     expect(result.currentAmount).toBe(0);
+    expect(result.slug).toBeDefined();
+    expect(result.campaignType).toBe('donation');
+    expect(result.fundingModel).toBe('all_or_nothing');
     expect(mockRepository.save).toHaveBeenCalledTimes(1);
   });
 });

@@ -11,5 +11,5 @@ export class FilterCampaignsHttpDto {
 
   @IsOptional()
   @IsString()
-  creatorId?: string;
+  ownerUserId?: string;
 }

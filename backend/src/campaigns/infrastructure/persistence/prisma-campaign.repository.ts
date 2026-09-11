@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Campaign as PrismaCampaignModel, CampaignStatus as PrismaCampaignStatus } from '@prisma/client';
+import { campaign_category, campaign_status } from '@prisma/client';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import { Campaign } from '../../domain/entities/campaign.entity';
 import {
@@ -36,40 +36,40 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
 
   public async findAll(criteria?: CampaignFilterCriteria): Promise<Campaign[]> {
     const where: {
-      category?: string;
-      status?: PrismaCampaignStatus;
-      creatorId?: string;
+      category?: campaign_category;
+      status?: campaign_status;
+      owner_user_id?: string;
     } = {};
 
     if (criteria?.category) {
-      where.category = criteria.category.toLowerCase().trim();
+      where.category = criteria.category.toLowerCase().trim() as campaign_category;
     }
     if (criteria?.status) {
-      where.status = criteria.status.toUpperCase() as PrismaCampaignStatus;
+      where.status = criteria.status.toLowerCase().trim() as campaign_status;
     }
-    if (criteria?.creatorId) {
-      where.creatorId = criteria.creatorId;
+    if (criteria?.ownerUserId) {
+      where.owner_user_id = criteria.ownerUserId;
     }
 
     const records = await this.prisma.campaign.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { created_at: 'desc' },
     });
 
-    return records.map((record: PrismaCampaignModel) => PrismaCampaignMapper.toDomain(record));
+    return records.map((record) => PrismaCampaignMapper.toDomain(record));
   }
 
-  public async findByCreatorId(creatorId: string): Promise<Campaign[]> {
+  public async findByOwnerUserId(ownerUserId: string): Promise<Campaign[]> {
     const records = await this.prisma.campaign.findMany({
-      where: { creatorId },
-      orderBy: { createdAt: 'desc' },
+      where: { owner_user_id: ownerUserId },
+      orderBy: { created_at: 'desc' },
     });
 
-    return records.map((record: PrismaCampaignModel) => PrismaCampaignMapper.toDomain(record));
+    return records.map((record) => PrismaCampaignMapper.toDomain(record));
   }
 
   public async update(campaign: Campaign): Promise<Campaign> {
-    const data = PrismaCampaignMapper.toPersistence(campaign);
+    const data = PrismaCampaignMapper.toUpdatePersistence(campaign);
 
     const record = await this.prisma.campaign.update({
       where: { id: campaign.getId() },

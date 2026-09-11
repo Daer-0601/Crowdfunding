@@ -41,15 +41,15 @@ export class CampaignController {
     return this.getCampaignsUseCase.execute(query);
   }
 
+  @Get('owner/:ownerUserId')
+  public async findByOwner(
+    @Param('ownerUserId') ownerUserId: string,
+  ): Promise<CampaignResponseDto[]> {
+    return this.getCampaignsUseCase.execute({ ownerUserId });
+  }
+
   @Get(':id')
   public async findById(@Param('id') id: string): Promise<CampaignResponseDto> {
     return this.getCampaignByIdUseCase.execute(id);
-  }
-
-  @Get('creator/:creatorId')
-  public async findByCreator(
-    @Param('creatorId') creatorId: string,
-  ): Promise<CampaignResponseDto[]> {
-    return this.getCampaignsUseCase.execute({ creatorId });
   }
 }

@@ -4,6 +4,7 @@ import { CAMPAIGN_REPOSITORY_PORT } from '../ports/campaign.repository.port';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import type { CreateCampaignDto } from '../dto/create-campaign.dto';
 import type { CampaignResponseDto } from '../dto/campaign-response.dto';
+import { toCampaignResponseDto } from '../dto/campaign-mapper';
 
 @Injectable()
 export class CreateCampaignUseCase {
@@ -13,36 +14,41 @@ export class CreateCampaignUseCase {
   ) {}
 
   public async execute(dto: CreateCampaignDto): Promise<CampaignResponseDto> {
-    const deadlineDate = dto.deadline instanceof Date ? dto.deadline : new Date(dto.deadline);
+    const startDate =
+      dto.startDate == null
+        ? null
+        : dto.startDate instanceof Date
+          ? dto.startDate
+          : new Date(dto.startDate);
+    const endDate =
+      dto.endDate == null
+        ? null
+        : dto.endDate instanceof Date
+          ? dto.endDate
+          : new Date(dto.endDate);
 
     const campaign = Campaign.create({
       title: dto.title,
-      description: dto.description,
       category: dto.category,
-      targetAmount: dto.targetAmount,
-      creatorId: dto.creatorId,
-      deadline: deadlineDate,
-      coverImage: dto.coverImage,
+      campaignType: dto.campaignType,
+      fundingModel: dto.fundingModel,
+      goalAmount: dto.goalAmount,
+      ownerUserId: dto.ownerUserId,
+      organizationId: dto.organizationId,
+      shortSummary: dto.shortSummary,
+      coverImageUrl: dto.coverImageUrl,
       location: dto.location,
+      currency: dto.currency,
+      startDate,
+      endDate,
+      problem: dto.problem,
+      solution: dto.solution,
+      beneficiaries: dto.beneficiaries,
+      expectedImpact: dto.expectedImpact,
+      impactIndicators: dto.impactIndicators,
     });
 
     const savedCampaign = await this.campaignRepository.save(campaign);
-
-    return {
-      id: savedCampaign.getId(),
-      title: savedCampaign.getTitle(),
-      description: savedCampaign.getDescription(),
-      category: savedCampaign.getCategory(),
-      targetAmount: savedCampaign.getTargetAmount(),
-      currentAmount: savedCampaign.getCurrentAmount(),
-      creatorId: savedCampaign.getCreatorId(),
-      status: savedCampaign.getStatus().getValue(),
-      deadline: savedCampaign.getDeadline().toISOString(),
-      progressPercentage: savedCampaign.getProgressPercentage(),
-      coverImage: savedCampaign.getCoverImage(),
-      location: savedCampaign.getLocation(),
-      createdAt: savedCampaign.getCreatedAt().toISOString(),
-      updatedAt: savedCampaign.getUpdatedAt().toISOString(),
-    };
+    return toCampaignResponseDto(savedCampaign);
   }
 }

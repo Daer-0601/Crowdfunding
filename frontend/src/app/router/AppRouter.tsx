@@ -14,13 +14,13 @@ import {
   CreatorDashboardPage,
   CampaignCreationWizardPage,
   SponsorDashboardPage,
-  AdminDashboardPage,
+  AdminKycVerificationPage,
 } from '../../features/index.ts';
 
 const CREATOR_LAYOUT_ROUTES = new Set(['creator', 'creator-campaign-create']);
 
 export const AppRouter: FC = () => {
-  const [currentRoute, setCurrentRoute] = useState<string>('home');
+  const [currentRoute, setCurrentRoute] = useState<string>('administration');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('1');
 
   const handleSelectProject = (projectId: string) => {
@@ -35,6 +35,7 @@ export const AppRouter: FC = () => {
   };
 
   const usesCreatorLayout = CREATOR_LAYOUT_ROUTES.has(currentRoute);
+  const isAdminRoute = currentRoute === 'administration';
 
   const renderCurrentView = () => {
     switch (currentRoute) {
@@ -89,16 +90,36 @@ export const AppRouter: FC = () => {
       case 'sponsor':
         return <SponsorDashboardPage />;
       case 'administration':
-        return <AdminDashboardPage />;
+        return <AdminKycVerificationPage />;
       default:
         return <HomePage onNavigate={setCurrentRoute} />;
     }
   };
 
+  const renderShell = () => {
+    if (usesCreatorLayout) {
+      return renderCurrentView();
+    }
+
+    if (isAdminRoute) {
+      return (
+        <main className="brotar-admin-fullscreen">{renderCurrentView()}</main>
+      );
+    }
+
+    return (
+      <>
+        <Navbar currentRoute={currentRoute} onRouteChange={setCurrentRoute} />
+        <main className="brotar-main-content">{renderCurrentView()}</main>
+        <Footer />
+      </>
+    );
+  };
+
   return (
     <div className="brotar-app-layout">
       <div className="feature-quick-switcher">
-        <span className="switcher-label">🌿 Navegación de Features:</span>
+        <span className="switcher-label">Navegación de Features:</span>
         <div className="switcher-buttons">
           <button
             className={`switch-tag ${currentRoute === 'home' ? 'active' : ''}`}
@@ -169,15 +190,7 @@ export const AppRouter: FC = () => {
         </div>
       </div>
 
-      {usesCreatorLayout ? (
-        renderCurrentView()
-      ) : (
-        <>
-          <Navbar currentRoute={currentRoute} onRouteChange={setCurrentRoute} />
-          <main className="brotar-main-content">{renderCurrentView()}</main>
-          <Footer />
-        </>
-      )}
+      {renderShell()}
     </div>
   );
 };

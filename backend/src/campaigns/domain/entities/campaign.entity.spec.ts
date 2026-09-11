@@ -2,70 +2,73 @@ import { Campaign } from './campaign.entity';
 import { CampaignStatus } from '../value-objects/campaign-status.vo';
 
 describe('Campaign Domain Entity', () => {
-  const validFutureDate = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30); // 30 days in future
+  const validFutureDate = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30);
 
-  it('should create a valid active campaign', () => {
-    const campaign = Campaign.create({
-      title: 'Reforestación Bosque Nativo Sierra Verde',
-      description: 'Plantación comunitaria de 5,000 especies autóctonas.',
-      category: 'reforestacion',
-      targetAmount: 25000,
-      creatorId: 'creator-uuid-123',
-      deadline: validFutureDate,
-      location: 'Guadarrama, España',
-    });
+  const baseCommand = {
+    title: 'Reforestación Bosque Nativo Sierra Verde',
+    category: 'ambiental',
+    campaignType: 'donation',
+    fundingModel: 'flexible',
+    goalAmount: 25000,
+    ownerUserId: '11111111-1111-4111-8111-111111111111',
+    endDate: validFutureDate,
+    location: 'La Paz, Bolivia',
+    shortSummary: 'Plantación comunitaria de especies autóctonas en la sierra.',
+  };
+
+  it('should create a valid draft campaign', () => {
+    const campaign = Campaign.create(baseCommand);
 
     expect(campaign.getId()).toBeDefined();
     expect(campaign.getTitle()).toBe('Reforestación Bosque Nativo Sierra Verde');
-    expect(campaign.getStatus().isActive()).toBe(true);
+    expect(campaign.getSlug()).toBeDefined();
+    expect(campaign.getStatus().isDraft()).toBe(true);
     expect(campaign.getCurrentAmount()).toBe(0);
+    expect(campaign.getCurrency()).toBe('BOB');
     expect(campaign.getProgressPercentage()).toBe(0);
   });
 
-  it('should throw error when targetAmount is below minimum', () => {
+  it('should throw error when goalAmount is below minimum', () => {
     expect(() => {
       Campaign.create({
+        ...baseCommand,
         title: 'Campaña Inválida',
-        description: 'Descripción suficientemente larga para pasar la regla.',
-        category: 'reforestacion',
-        targetAmount: 5, // Below €10
-        creatorId: 'creator-uuid-123',
-        deadline: validFutureDate,
+        goalAmount: 5,
       });
-    }).toThrow('La meta de recaudación debe ser de al menos €10.');
+    }).toThrow('La meta de recaudación debe ser de al menos 10 BOB.');
   });
 
   it('should throw error when category is invalid', () => {
     expect(() => {
       Campaign.create({
+        ...baseCommand,
         title: 'Campaña Inválida',
-        description: 'Descripción suficientemente larga para pasar la regla.',
         category: 'categoria-desconocida',
-        targetAmount: 1000,
-        creatorId: 'creator-uuid-123',
-        deadline: validFutureDate,
       });
-    }).toThrow('Categoría ecológica inválida');
+    }).toThrow('Categoría inválida');
   });
 
-  it('should accept funds and mark as funded when target is reached', () => {
+  it('should accept funds and mark as completed when goal is reached', () => {
     const campaign = Campaign.create({
+      ...baseCommand,
       title: 'Micro-Red Solar Rural',
-      description: 'Instalación de paneles solares fotovoltaicos.',
-      category: 'energia-renovable',
-      targetAmount: 1000,
-      creatorId: 'creator-uuid-123',
-      deadline: validFutureDate,
+      category: 'productivo',
+      goalAmount: 1000,
+      shortSummary: 'Instalación de paneles solares fotovoltaicos en zona rural.',
     });
+
+    campaign.publish();
+    expect(campaign.getStatus().isPublished()).toBe(true);
 
     campaign.addFunds(500);
     expect(campaign.getCurrentAmount()).toBe(500);
     expect(campaign.getProgressPercentage()).toBe(50);
-    expect(campaign.getStatus().isActive()).toBe(true);
+    expect(campaign.getStatus().isPublished()).toBe(true);
 
     campaign.addFunds(500);
     expect(campaign.getCurrentAmount()).toBe(1000);
     expect(campaign.getProgressPercentage()).toBe(100);
-    expect(campaign.getStatus().isFunded()).toBe(true);
+    expect(campaign.getStatus().isCompleted()).toBe(true);
+    expect(CampaignStatus.COMPLETED.equals(campaign.getStatus())).toBe(true);
   });
 });

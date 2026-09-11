@@ -1,32 +1,58 @@
 import { CampaignStatus } from '../value-objects/campaign-status.vo';
+import { CampaignCategory, CampaignCategoryType } from '../value-objects/campaign-category.vo';
+import { CampaignType, CampaignTypeValue } from '../value-objects/campaign-type.vo';
+import { FundingModel, FundingModelType } from '../value-objects/funding-model.vo';
 import { CampaignValidationRules } from '../rules/campaign-validation.rules';
 
 export interface CampaignProps {
   id: string;
+  ownerUserId: string;
+  organizationId: string | null;
+  category: CampaignCategoryType;
   title: string;
-  description: string;
-  category: string;
-  targetAmount: number;
+  slug: string;
+  location: string | null;
+  shortSummary: string | null;
+  coverImageUrl: string | null;
+  campaignType: CampaignTypeValue;
+  fundingModel: FundingModelType;
+  goalAmount: number;
   currentAmount: number;
-  creatorId: string;
+  currency: string;
+  startDate: Date | null;
+  endDate: Date | null;
   status: CampaignStatus;
-  deadline: Date;
-  coverImage?: string | null;
-  location?: string | null;
+  problem: string | null;
+  solution: string | null;
+  beneficiaries: string | null;
+  expectedImpact: string | null;
+  impactIndicators: string | null;
   createdAt: Date;
   updatedAt: Date;
+  publishedAt: Date | null;
 }
 
 export interface CreateCampaignCommand {
   id?: string;
-  title: string;
-  description: string;
+  ownerUserId: string;
+  organizationId?: string | null;
   category: string;
-  targetAmount: number;
-  creatorId: string;
-  deadline: Date;
-  coverImage?: string | null;
+  title: string;
+  slug?: string;
   location?: string | null;
+  shortSummary?: string | null;
+  coverImageUrl?: string | null;
+  campaignType: string;
+  fundingModel: string;
+  goalAmount: number;
+  currency?: string;
+  startDate?: Date | null;
+  endDate?: Date | null;
+  problem?: string | null;
+  solution?: string | null;
+  beneficiaries?: string | null;
+  expectedImpact?: string | null;
+  impactIndicators?: string | null;
 }
 
 export class Campaign {
@@ -34,28 +60,46 @@ export class Campaign {
 
   public static create(command: CreateCampaignCommand): Campaign {
     CampaignValidationRules.validateTitle(command.title);
-    CampaignValidationRules.validateDescription(command.description);
+    CampaignValidationRules.validateShortSummary(command.shortSummary);
     CampaignValidationRules.validateCategory(command.category);
-    CampaignValidationRules.validateTargetAmount(command.targetAmount);
-    CampaignValidationRules.validateDeadline(command.deadline);
+    CampaignValidationRules.validateCampaignType(command.campaignType);
+    CampaignValidationRules.validateFundingModel(command.fundingModel);
+    CampaignValidationRules.validateGoalAmount(command.goalAmount);
+    CampaignValidationRules.validateEndDate(command.endDate ?? null);
 
+    const category = CampaignCategory.fromString(command.category).getValue();
+    const campaignType = CampaignType.fromString(command.campaignType).getValue();
+    const fundingModel = FundingModel.fromString(command.fundingModel).getValue();
     const now = new Date();
     const id = command.id || crypto.randomUUID();
+    const slug = command.slug?.trim() || CampaignValidationRules.generateSlug(command.title);
 
     return new Campaign({
       id,
+      ownerUserId: command.ownerUserId,
+      organizationId: command.organizationId ?? null,
+      category,
       title: command.title.trim(),
-      description: command.description.trim(),
-      category: command.category.toLowerCase().trim(),
-      targetAmount: command.targetAmount,
+      slug,
+      location: command.location ?? null,
+      shortSummary: command.shortSummary?.trim() || null,
+      coverImageUrl: command.coverImageUrl ?? null,
+      campaignType,
+      fundingModel,
+      goalAmount: command.goalAmount,
       currentAmount: 0,
-      creatorId: command.creatorId,
-      status: CampaignStatus.ACTIVE,
-      deadline: command.deadline,
-      coverImage: command.coverImage || null,
-      location: command.location || null,
+      currency: command.currency?.trim() || 'BOB',
+      startDate: command.startDate ?? null,
+      endDate: command.endDate ?? null,
+      status: CampaignStatus.DRAFT,
+      problem: command.problem ?? null,
+      solution: command.solution ?? null,
+      beneficiaries: command.beneficiaries ?? null,
+      expectedImpact: command.expectedImpact ?? null,
+      impactIndicators: command.impactIndicators ?? null,
       createdAt: now,
       updatedAt: now,
+      publishedAt: null,
     });
   }
 
@@ -67,44 +111,88 @@ export class Campaign {
     return this.props.id;
   }
 
+  public getOwnerUserId(): string {
+    return this.props.ownerUserId;
+  }
+
+  public getOrganizationId(): string | null {
+    return this.props.organizationId;
+  }
+
+  public getCategory(): CampaignCategoryType {
+    return this.props.category;
+  }
+
   public getTitle(): string {
     return this.props.title;
   }
 
-  public getDescription(): string {
-    return this.props.description;
+  public getSlug(): string {
+    return this.props.slug;
   }
 
-  public getCategory(): string {
-    return this.props.category;
+  public getLocation(): string | null {
+    return this.props.location;
   }
 
-  public getTargetAmount(): number {
-    return this.props.targetAmount;
+  public getShortSummary(): string | null {
+    return this.props.shortSummary;
+  }
+
+  public getCoverImageUrl(): string | null {
+    return this.props.coverImageUrl;
+  }
+
+  public getCampaignType(): CampaignTypeValue {
+    return this.props.campaignType;
+  }
+
+  public getFundingModel(): FundingModelType {
+    return this.props.fundingModel;
+  }
+
+  public getGoalAmount(): number {
+    return this.props.goalAmount;
   }
 
   public getCurrentAmount(): number {
     return this.props.currentAmount;
   }
 
-  public getCreatorId(): string {
-    return this.props.creatorId;
+  public getCurrency(): string {
+    return this.props.currency;
+  }
+
+  public getStartDate(): Date | null {
+    return this.props.startDate;
+  }
+
+  public getEndDate(): Date | null {
+    return this.props.endDate;
   }
 
   public getStatus(): CampaignStatus {
     return this.props.status;
   }
 
-  public getDeadline(): Date {
-    return this.props.deadline;
+  public getProblem(): string | null {
+    return this.props.problem;
   }
 
-  public getCoverImage(): string | null {
-    return this.props.coverImage ?? null;
+  public getSolution(): string | null {
+    return this.props.solution;
   }
 
-  public getLocation(): string | null {
-    return this.props.location ?? null;
+  public getBeneficiaries(): string | null {
+    return this.props.beneficiaries;
+  }
+
+  public getExpectedImpact(): string | null {
+    return this.props.expectedImpact;
+  }
+
+  public getImpactIndicators(): string | null {
+    return this.props.impactIndicators;
   }
 
   public getCreatedAt(): Date {
@@ -115,12 +203,18 @@ export class Campaign {
     return this.props.updatedAt;
   }
 
+  public getPublishedAt(): Date | null {
+    return this.props.publishedAt;
+  }
+
   public addFunds(amount: number): void {
     if (amount <= 0) {
       throw new Error('El monto a aportar debe ser mayor a 0.');
     }
-    if (!this.props.status.isActive()) {
-      throw new Error(`No se pueden recibir fondos en una campaña en estado "${this.props.status.getValue()}".`);
+    if (!this.props.status.canReceiveFunds()) {
+      throw new Error(
+        `No se pueden recibir fondos en una campaña en estado "${this.props.status.getValue()}".`,
+      );
     }
     if (this.hasExpired()) {
       throw new Error('La campaña ya ha alcanzado su fecha límite.');
@@ -129,16 +223,17 @@ export class Campaign {
     this.props.currentAmount += amount;
     this.props.updatedAt = new Date();
 
-    if (this.props.currentAmount >= this.props.targetAmount) {
-      this.props.status = CampaignStatus.FUNDED;
+    if (this.props.currentAmount >= this.props.goalAmount) {
+      this.props.status = CampaignStatus.COMPLETED;
     }
   }
 
-  public activate(): void {
+  public publish(): void {
     if (this.hasExpired()) {
-      throw new Error('No se puede activar una campaña vencida.');
+      throw new Error('No se puede publicar una campaña vencida.');
     }
-    this.props.status = CampaignStatus.ACTIVE;
+    this.props.status = CampaignStatus.PUBLISHED;
+    this.props.publishedAt = new Date();
     this.props.updatedAt = new Date();
   }
 
@@ -148,15 +243,18 @@ export class Campaign {
   }
 
   public hasExpired(currentDate: Date = new Date()): boolean {
-    return this.props.deadline.getTime() < currentDate.getTime();
+    if (!this.props.endDate) {
+      return false;
+    }
+    return this.props.endDate.getTime() < currentDate.getTime();
   }
 
   public isFunded(): boolean {
-    return this.props.currentAmount >= this.props.targetAmount;
+    return this.props.currentAmount >= this.props.goalAmount;
   }
 
   public getProgressPercentage(): number {
-    if (this.props.targetAmount <= 0) return 0;
-    return Math.min(100, Math.round((this.props.currentAmount / this.props.targetAmount) * 100));
+    if (this.props.goalAmount <= 0) return 0;
+    return Math.min(100, Math.round((this.props.currentAmount / this.props.goalAmount) * 100));
   }
 }
