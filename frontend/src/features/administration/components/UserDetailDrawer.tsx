@@ -16,6 +16,8 @@ import {
   Shield,
   FileCheck2,
   Clock,
+  UserX,
+  UserCheck,
 } from 'lucide-react';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
 import { usersApi, type KycStatusType } from '../../../shared/api/usersApi.ts';
@@ -27,6 +29,7 @@ export interface UserDetailDrawerProps {
   onClose: () => void;
   onNavigateToKyc?: (user: UserDto) => void;
   onUserUpdated?: (updatedUser: UserDto) => void;
+  onDeactivateUser?: (user: UserDto) => void;
 }
 
 export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
@@ -35,6 +38,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
   onClose,
   onNavigateToKyc,
   onUserUpdated,
+  onDeactivateUser,
 }) => {
   const [activeTab, setActiveTab] = useState<'info' | 'kyc' | 'auditoria'>('info');
   const [isUpdatingStatus, setIsUpdatingStatus] = useState<boolean>(false);
@@ -79,7 +83,7 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
+    .map((w: string) => w[0].toUpperCase())
     .join('');
 
   return (
@@ -370,6 +374,47 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                   </button>
                 </div>
               )}
+
+              {/* Account Logical Deactivation & Reactivation */}
+              <div className="detail-section-title" style={{ marginTop: '24px' }}>
+                Gestión de Acceso a Plataforma
+              </div>
+
+              <div className="quick-actions-card account-status-action-card">
+                <div className="status-action-header">
+                  <span className="field-label">Estado de Cuenta</span>
+                  <span className={`account-status-pill ${user.status === 'inactive' ? 'status-inactive' : 'status-active'}`}>
+                    {user.status === 'inactive' ? 'Inactivo / Dado de Baja' : 'Activo en Plataforma'}
+                  </span>
+                </div>
+                <p className="actions-card-desc" style={{ marginTop: '8px' }}>
+                  {user.status === 'inactive'
+                    ? 'La cuenta se encuentra inhabilitada. Puedes reactivarla para restablecer el acceso del usuario.'
+                    : 'Puedes dar de baja lógicamente esta cuenta para suspender su acceso sin borrar su historial.'}
+                </p>
+
+                {onDeactivateUser && (
+                  <button
+                    type="button"
+                    className={`drawer-action-btn ${user.status === 'inactive' ? 'btn-reactivate-drawer' : 'btn-deactivate-drawer'}`}
+                    onClick={() => {
+                      onDeactivateUser(user);
+                    }}
+                  >
+                    {user.status === 'inactive' ? (
+                      <>
+                        <UserCheck size={18} />
+                        <span>Reactivar Cuenta de Usuario</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserX size={18} />
+                        <span>Dar de Baja Usuario</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>

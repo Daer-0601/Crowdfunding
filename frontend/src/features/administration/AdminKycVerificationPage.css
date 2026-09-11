@@ -2429,6 +2429,409 @@
   }
 }
 
+/* ==========================================================================
+   User Deactivation & Process Simulator Styles
+   ========================================================================== */
+
+/* Table Action Buttons */
+.table-actions-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn-table-action-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #fecdd3;
+  background-color: #fff1f2;
+  color: #e11d48;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  font-family: inherit;
+}
+
+.btn-table-action-danger:hover {
+  background-color: #ffe4e6;
+  border-color: #fda4af;
+  color: #be123c;
+  transform: translateY(-1px);
+}
+
+.btn-table-action-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #bbf7d0;
+  background-color: #f0fdf4;
+  color: #16a34a;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  font-family: inherit;
+}
+
+.btn-table-action-success:hover {
+  background-color: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+  transform: translateY(-1px);
+}
+
+.user-status-pill-inactive {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #be123c;
+  background-color: #ffe4e6;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #fecdd3;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Deactivate User Modal Dialog */
+.deactivate-modal-card {
+  width: 490px;
+  max-width: 94vw;
+  background-color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  animation: wizardModalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.deactivate-modal-header {
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.deactivate-modal-header.header-danger {
+  background-color: #fff1f2;
+  border-bottom-color: #fecdd3;
+}
+
+.deactivate-modal-header.header-danger .deactivate-header-icon-box {
+  background-color: #ffe4e6;
+  color: #e11d48;
+}
+
+.deactivate-modal-header.header-danger .deactivate-modal-title {
+  color: #9f1239;
+}
+
+.deactivate-modal-header.header-success {
+  background-color: #f0fdf4;
+  border-bottom-color: #bbf7d0;
+}
+
+.deactivate-modal-header.header-success .deactivate-header-icon-box {
+  background-color: #dcfce7;
+  color: #16a34a;
+}
+
+.deactivate-modal-header.header-success .deactivate-modal-title {
+  color: #14532d;
+}
+
+.deactivate-header-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.deactivate-header-title-wrap {
+  flex: 1;
+}
+
+.deactivate-modal-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0 0 2px 0;
+}
+
+.deactivate-modal-sub {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.deactivate-modal-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.deactivate-user-capsule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.capsule-avatar-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.capsule-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.capsule-user-details {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.capsule-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.capsule-meta {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.deactivate-warning-box {
+  display: flex;
+  gap: 12px;
+  background-color: #fffaf0;
+  border: 1px solid #feebc8;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.warning-icon-col {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.text-rose {
+  color: #e11d48;
+}
+
+.warning-title {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #742a2a;
+  margin-bottom: 4px;
+}
+
+.warning-desc {
+  font-size: 0.82rem;
+  color: #9b2c2c;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Process Simulator Styles */
+.process-simulator-container {
+  padding: 16px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.simulator-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.status-loading-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #0f172a;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.status-success-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #15803d;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.spin-icon {
+  animation: spin 1s linear infinite;
+  color: #059669;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.simulator-percent-badge {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #0f172a;
+  background: #ffffff;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+}
+
+.simulator-progress-track {
+  height: 8px;
+  background-color: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.simulator-progress-bar {
+  height: 100%;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.simulator-progress-bar.bar-rose {
+  background: linear-gradient(90deg, #fb7185, #e11d48);
+}
+
+.simulator-progress-bar.bar-emerald {
+  background: linear-gradient(90deg, #34d399, #059669);
+}
+
+.simulator-progress-bar.bar-done {
+  background: #10b981;
+}
+
+.simulator-steps-indicator {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.simulator-steps-indicator .step-dot.active {
+  color: #0f172a;
+}
+
+.deactivate-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px 18px 22px;
+  background-color: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+}
+
+.btn-danger-confirm {
+  background-color: #e11d48;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  font-family: inherit;
+}
+
+.btn-danger-confirm:hover {
+  background-color: #be123c;
+}
+
+/* Drawer Account Status Section */
+.account-status-action-card {
+  border-left: 3px solid #cbd5e1;
+}
+
+.status-action-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.account-status-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.account-status-pill.status-active {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.account-status-pill.status-inactive {
+  background-color: #ffe4e6;
+  color: #be123c;
+}
+
+.btn-deactivate-drawer {
+  background-color: #fff1f2;
+  color: #e11d48;
+  border: 1px solid #fecdd3;
+  margin-top: 12px;
+}
+
+.btn-deactivate-drawer:hover {
+  background-color: #ffe4e6;
+  color: #be123c;
+}
+
+.btn-reactivate-drawer {
+  background-color: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+  margin-top: 12px;
+}
+
+.btn-reactivate-drawer:hover {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+
 
 
 

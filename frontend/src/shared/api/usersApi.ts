@@ -83,4 +83,14 @@ export const usersApi = {
     });
     return data;
   },
+
+  async updateUserStatus(id: string, status: 'active' | 'inactive'): Promise<UserDto> {
+    const { data } = await apiClient.patch<UserDto>(`/users/${id}/status`, { status });
+    return data;
+  },
+
+  async deactivateUser(id: string): Promise<UserDto> {
+    const { data } = await apiClient.delete<UserDto>(`/users/${id}`);
+    return data;
+  },
 };

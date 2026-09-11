@@ -10,11 +10,14 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  UserX,
+  UserCheck,
 } from 'lucide-react';
 import { useUsersManagement, type UserSortField } from '../hooks/useUsersManagement.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
 import { UserDetailDrawer } from './UserDetailDrawer.tsx';
 import { CreateUserModal } from './CreateUserModal.tsx';
+import { DeactivateUserModal } from './DeactivateUserModal.tsx';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
 
 export interface AdminUsersViewProps {
@@ -46,6 +49,7 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
 
   const [showKycFilterDropdown, setShowKycFilterDropdown] = useState<boolean>(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
+  const [deactivateModalUser, setDeactivateModalUser] = useState<UserDto | null>(null);
 
   const renderSortIndicator = (field: UserSortField) => {
     if (sortField !== field) {
@@ -353,9 +357,14 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
                         </div>
                       </td>
                       <td>
-                        <span className={`role-badge ${u.role}`}>
-                          {u.role === 'admin' ? 'Admin' : u.role === 'creator' ? 'Creador' : 'Sponsor'}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span className={`role-badge ${u.role}`}>
+                            {u.role === 'admin' ? 'Admin' : u.role === 'creator' ? 'Creador' : 'Sponsor'}
+                          </span>
+                          {u.status === 'inactive' && (
+                            <span className="user-status-pill-inactive">Inactivo</span>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <span style={{ fontWeight: 500, color: '#334155' }}>
@@ -366,16 +375,46 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
                         <KycStatusBadge status={u.kycStatus} />
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          className="btn-table-action"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenUserDetail(u);
-                          }}
-                        >
-                          Ver Ficha
-                        </button>
+                        <div className="table-actions-cluster">
+                          <button
+                            type="button"
+                            className="btn-table-action"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenUserDetail(u);
+                            }}
+                          >
+                            Ver Ficha
+                          </button>
+
+                          {u.status !== 'inactive' ? (
+                            <button
+                              type="button"
+                              className="btn-table-action-danger"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeactivateModalUser(u);
+                              }}
+                              title="Dar de baja usuario"
+                            >
+                              <UserX size={14} />
+                              <span>Baja</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn-table-action-success"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeactivateModalUser(u);
+                              }}
+                              title="Reactivar usuario"
+                            >
+                              <UserCheck size={14} />
+                              <span>Reactivar</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -436,6 +475,7 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
         onClose={() => setIsDetailModalOpen(false)}
         onNavigateToKyc={onNavigateToKyc}
         onUserUpdated={handleUserUpdated}
+        onDeactivateUser={(u: UserDto) => setDeactivateModalUser(u)}
       />
 
       {/* 6. Create User Modal */}
@@ -443,6 +483,16 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={handleUserCreated}
+      />
+
+      {/* 7. Deactivate / Reactivate User Modal with Process Simulator */}
+      <DeactivateUserModal
+        isOpen={Boolean(deactivateModalUser)}
+        user={deactivateModalUser}
+        onClose={() => setDeactivateModalUser(null)}
+        onSuccess={() => {
+          refresh();
+        }}
       />
     </div>
   );
