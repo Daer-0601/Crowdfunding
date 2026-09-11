@@ -5,29 +5,66 @@ import { Card, Button } from '../../../shared/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { homeRouteForRole } from '../utils/roleHome.ts';
 import { getApiErrorMessage } from '../utils/getApiErrorMessage.ts';
+import { validateEmail, validateLoginPassword } from '../utils/validateAuthFields.ts';
 
 export interface LoginPageProps {
   onNavigate?: (route: string) => void;
   onSuccess?: (route: string) => void;
 }
 
+interface LoginFieldErrors {
+  email?: string;
+  password?: string;
+}
+
 export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onSuccess }) => {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const validateField = (field: keyof LoginFieldErrors, value: string) => {
+    const message =
+      field === 'email' ? validateEmail(value) : validateLoginPassword(value);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (message) {
+        next[field] = message;
+      } else {
+        delete next[field];
+      }
+      return next;
+    });
+    return message;
+  };
+
+  const validateAll = (): boolean => {
+    const emailError = validateEmail(email);
+    const passwordError = validateLoginPassword(password);
+    setFieldErrors({
+      ...(emailError ? { email: emailError } : {}),
+      ...(passwordError ? { password: passwordError } : {}),
+    });
+    return !emailError && !passwordError;
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setFormError(null);
+
+    if (!validateAll()) {
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const user = await login({ email: email.trim(), password });
       const nextRoute = homeRouteForRole(user.role);
       onSuccess?.(nextRoute);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo iniciar sesión'));
+      setFormError(getApiErrorMessage(err, 'No se pudo iniciar sesión'));
     } finally {
       setIsSubmitting(false);
     }
@@ -44,36 +81,60 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onSuccess }) => {
           <p>Ingresa a tu cuenta para gestionar tus proyectos o aportes.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
+        <form onSubmit={handleSubmit} className="auth-form" noValidate>
+          <div className={`form-group ${fieldErrors.email ? 'has-error' : ''}`}>
             <label htmlFor="login-email">Correo Electrónico</label>
             <input
               id="login-email"
               type="email"
               placeholder="tu@correo.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  validateField('email', e.target.value);
+                }
+              }}
+              onBlur={() => validateField('email', email)}
               autoComplete="email"
-              required
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
               disabled={isSubmitting}
             />
+            {fieldErrors.email ? (
+              <span id="login-email-error" className="field-error">
+                {fieldErrors.email}
+              </span>
+            ) : null}
           </div>
 
-          <div className="form-group">
+          <div className={`form-group ${fieldErrors.password ? 'has-error' : ''}`}>
             <label htmlFor="login-password">Contraseña</label>
             <input
               id="login-password"
               type="password"
               placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) {
+                  validateField('password', e.target.value);
+                }
+              }}
+              onBlur={() => validateField('password', password)}
               autoComplete="current-password"
-              required
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
               disabled={isSubmitting}
             />
+            {fieldErrors.password ? (
+              <span id="login-password-error" className="field-error">
+                {fieldErrors.password}
+              </span>
+            ) : null}
           </div>
 
-          {error ? <p className="auth-error" role="alert">{error}</p> : null}
+          {formError ? <p className="auth-error" role="alert">{formError}</p> : null}
 
           <div className="form-footer-links">
             <button
