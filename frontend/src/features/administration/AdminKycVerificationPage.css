@@ -2147,28 +2147,67 @@
   .wizard-modal-card {
     width: 100%;
     margin: 12px;
-    max-height: 90vh;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
   }
-  
+
+  .wizard-modal-header {
+    padding: 16px 18px 12px 18px;
+  }
+
+  .modal-stepper-bar {
+    padding: 3px 6px;
+    gap: 4px;
+  }
+
+  .step-indicator-item {
+    padding: 4px 6px;
+  }
+
   .step-text-label {
     display: none;
   }
-  
+
+  .wizard-step-content {
+    padding: 16px 18px;
+    min-height: auto;
+    overflow-y: auto;
+  }
+
   .role-mini-tabs {
     grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .role-mini-tab {
+    padding: 8px 10px;
+    font-size: 0.82rem;
   }
 
   .clean-radio-row {
     grid-template-columns: 1fr;
+    gap: 8px;
   }
 
-  .generated-password-box {
-    flex-direction: column;
-    align-items: stretch;
+  .security-delivery-notice {
+    padding: 12px;
+    gap: 10px;
   }
 
-  .password-actions-group {
-    justify-content: flex-end;
+  .security-notice-icon-box {
+    width: 32px;
+    height: 32px;
+  }
+
+  .wizard-modal-footer {
+    padding: 14px 18px;
+  }
+
+  .wizard-modal-footer .action-btn {
+    padding: 9px 14px;
+    font-size: 0.85rem;
   }
 }
+
 
