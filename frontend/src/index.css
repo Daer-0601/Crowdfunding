@@ -552,6 +552,21 @@ body {
   gap: 6px;
 }
 
+.form-group.has-error input {
+  border-color: #b91c1c;
+}
+
+.form-group.has-error input:focus {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
+}
+
+.field-error {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
 .form-group label {
   font-size: 0.85rem;
   font-weight: 600;

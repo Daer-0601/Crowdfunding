@@ -4,10 +4,23 @@ import { Card, Button } from '../../../shared/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { homeRouteForRole } from '../utils/roleHome.ts';
 import { getApiErrorMessage } from '../utils/getApiErrorMessage.ts';
+import {
+  validateEmail,
+  validateFullName,
+  validatePassword,
+  validateRegisterRole,
+} from '../utils/validateAuthFields.ts';
 
 export interface RegisterPageProps {
   onNavigate?: (route: string) => void;
   onSuccess?: (route: string) => void;
+}
+
+interface RegisterFieldErrors {
+  fullName?: string;
+  email?: string;
+  role?: string;
+  password?: string;
 }
 
 export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) => {
@@ -16,15 +29,43 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'creator' | 'sponsor'>('sponsor');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const setFieldError = (field: keyof RegisterFieldErrors, message: string | null) => {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (message) {
+        next[field] = message;
+      } else {
+        delete next[field];
+      }
+      return next;
+    });
+  };
+
+  const validateAll = (): boolean => {
+    const nextErrors: RegisterFieldErrors = {};
+    const fullNameError = validateFullName(fullName);
+    const emailError = validateEmail(email);
+    const roleError = validateRegisterRole(role);
+    const passwordError = validatePassword(password);
+
+    if (fullNameError) nextErrors.fullName = fullNameError;
+    if (emailError) nextErrors.email = emailError;
+    if (roleError) nextErrors.role = roleError;
+    if (passwordError) nextErrors.password = passwordError;
+
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setFormError(null);
 
-    if (password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres');
+    if (!validateAll()) {
       return;
     }
 
@@ -39,7 +80,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
       const nextRoute = homeRouteForRole(user.role);
       onSuccess?.(nextRoute);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo crear la cuenta'));
+      setFormError(getApiErrorMessage(err, 'No se pudo crear la cuenta'));
     } finally {
       setIsSubmitting(false);
     }
@@ -54,42 +95,69 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
           <p>Crea tu cuenta como patrocinador o creador de iniciativas verdes.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
+        <form onSubmit={handleSubmit} className="auth-form" noValidate>
+          <div className={`form-group ${fieldErrors.fullName ? 'has-error' : ''}`}>
             <label htmlFor="reg-name">Nombre Completo o Empresa</label>
             <input
               id="reg-name"
               type="text"
               placeholder="Tu nombre"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                if (fieldErrors.fullName) {
+                  setFieldError('fullName', validateFullName(e.target.value));
+                }
+              }}
+              onBlur={() => setFieldError('fullName', validateFullName(fullName))}
               autoComplete="name"
-              required
+              aria-invalid={Boolean(fieldErrors.fullName)}
+              aria-describedby={fieldErrors.fullName ? 'reg-name-error' : undefined}
               disabled={isSubmitting}
             />
+            {fieldErrors.fullName ? (
+              <span id="reg-name-error" className="field-error">
+                {fieldErrors.fullName}
+              </span>
+            ) : null}
           </div>
 
-          <div className="form-group">
+          <div className={`form-group ${fieldErrors.email ? 'has-error' : ''}`}>
             <label htmlFor="reg-email">Correo Electrónico</label>
             <input
               id="reg-email"
               type="email"
               placeholder="tu@correo.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  setFieldError('email', validateEmail(e.target.value));
+                }
+              }}
+              onBlur={() => setFieldError('email', validateEmail(email))}
               autoComplete="email"
-              required
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? 'reg-email-error' : undefined}
               disabled={isSubmitting}
             />
+            {fieldErrors.email ? (
+              <span id="reg-email-error" className="field-error">
+                {fieldErrors.email}
+              </span>
+            ) : null}
           </div>
 
-          <div className="form-group">
+          <div className={`form-group ${fieldErrors.role ? 'has-error' : ''}`}>
             <label>Tipo de Perfil</label>
-            <div className="role-selector">
+            <div className="role-selector" role="group" aria-label="Tipo de perfil">
               <button
                 type="button"
                 className={`role-tab ${role === 'sponsor' ? 'active' : ''}`}
-                onClick={() => setRole('sponsor')}
+                onClick={() => {
+                  setRole('sponsor');
+                  setFieldError('role', validateRegisterRole('sponsor'));
+                }}
                 disabled={isSubmitting}
               >
                 💚 Patrocinador / Ciudadano
@@ -97,30 +165,47 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
               <button
                 type="button"
                 className={`role-tab ${role === 'creator' ? 'active' : ''}`}
-                onClick={() => setRole('creator')}
+                onClick={() => {
+                  setRole('creator');
+                  setFieldError('role', validateRegisterRole('creator'));
+                }}
                 disabled={isSubmitting}
               >
                 🌿 Creador de Proyectos
               </button>
             </div>
+            {fieldErrors.role ? (
+              <span className="field-error">{fieldErrors.role}</span>
+            ) : null}
           </div>
 
-          <div className="form-group">
+          <div className={`form-group ${fieldErrors.password ? 'has-error' : ''}`}>
             <label htmlFor="reg-password">Contraseña</label>
             <input
               id="reg-password"
               type="password"
               placeholder="Mínimo 8 caracteres"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) {
+                  setFieldError('password', validatePassword(e.target.value));
+                }
+              }}
+              onBlur={() => setFieldError('password', validatePassword(password))}
               autoComplete="new-password"
-              minLength={8}
-              required
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? 'reg-password-error' : undefined}
               disabled={isSubmitting}
             />
+            {fieldErrors.password ? (
+              <span id="reg-password-error" className="field-error">
+                {fieldErrors.password}
+              </span>
+            ) : null}
           </div>
 
-          {error ? <p className="auth-error" role="alert">{error}</p> : null}
+          {formError ? <p className="auth-error" role="alert">{formError}</p> : null}
 
           <Button type="submit" fullWidth size="lg" disabled={isSubmitting}>
             {isSubmitting ? 'Creando cuenta…' : 'Crear Cuenta'}
