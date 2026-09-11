@@ -1,0 +1,70 @@
+import { apiClient } from './apiClient.ts';
+
+export type CampaignCategory =
+  | 'social'
+  | 'ambiental'
+  | 'productivo'
+  | 'educacion'
+  | 'salud'
+  | 'cultura'
+  | 'otro';
+
+export type CampaignType = 'donation' | 'reward' | 'presale';
+
+export type FundingModel = 'flexible' | 'all_or_nothing';
+
+export interface CreateCampaignRequest {
+  title: string;
+  category: CampaignCategory;
+  campaignType: CampaignType;
+  fundingModel: FundingModel;
+  goalAmount: number;
+  organizationId?: string;
+  shortSummary?: string;
+  coverImageUrl?: string;
+  location?: string;
+  currency?: string;
+  startDate?: string;
+  endDate?: string;
+  problem?: string;
+  solution?: string;
+  beneficiaries?: string;
+  expectedImpact?: string;
+  impactIndicators?: string;
+}
+
+export interface CampaignResponse {
+  id: string;
+  ownerUserId: string;
+  organizationId: string | null;
+  category: string;
+  title: string;
+  slug: string;
+  location: string | null;
+  shortSummary: string | null;
+  coverImageUrl: string | null;
+  campaignType: string;
+  fundingModel: string;
+  goalAmount: number;
+  currentAmount: number;
+  currency: string;
+  startDate: string | null;
+  endDate: string | null;
+  status: string;
+  problem: string | null;
+  solution: string | null;
+  beneficiaries: string | null;
+  expectedImpact: string | null;
+  impactIndicators: string | null;
+  progressPercentage: number;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+}
+
+export const campaignsApi = {
+  async create(payload: CreateCampaignRequest): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>('/campaigns', payload);
+    return data;
+  },
+};
