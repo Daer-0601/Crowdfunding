@@ -1,4 +1,4 @@
-import type { CreateCampaignRequest } from '../../../shared/api/campaignsApi.ts';
+import type { CreateCampaignRequest, UpdateCampaignRequest } from '../../../shared/api/campaignsApi.ts';
 import { MIN_GOAL_AMOUNT, MAX_GOAL_AMOUNT, MIN_SHORT_SUMMARY_LENGTH, MIN_TITLE_LENGTH, MAX_TITLE_LENGTH } from './types.ts';
 import type { CampaignCreationDraft } from './types.ts';
 
@@ -72,4 +72,10 @@ export function buildCreateCampaignRequest(
   }
 
   return request;
+}
+
+export function buildUpdateCampaignRequest(
+  draft: CampaignCreationDraft,
+): UpdateCampaignRequest | null {
+  return buildCreateCampaignRequest(draft);
 }
