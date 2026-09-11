@@ -5,8 +5,6 @@ import {
   ArrowRight,
   Search,
   Filter,
-  ChevronLeft,
-  ChevronRight,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -17,6 +15,7 @@ import { KycStatusBadge } from './KycStatusBadge.tsx';
 import { UserDetailDrawer } from './UserDetailDrawer.tsx';
 import { CreateUserModal } from './CreateUserModal.tsx';
 import { DeactivateUserModal } from './DeactivateUserModal.tsx';
+import { DynamicPagination } from './DynamicPagination.tsx';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
 
 export interface AdminUsersViewProps {
@@ -395,46 +394,12 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
         </div>
       </div>
 
-      {/* 4. Sole Bottom Bar: Pagination */}
-      <div className="pagination-bottom-container">
-        <div className="pagination-wrapper">
-          <button
-            type="button"
-            className="page-btn nav-arrow"
-            disabled={currentPage <= 1}
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            title="Página anterior"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            type="button"
-            className={`page-btn ${currentPage === 1 ? 'active' : ''}`}
-            onClick={() => setCurrentPage(1)}
-          >
-            1
-          </button>
-          {paginationMeta.totalPages > 1 && (
-            <button
-              type="button"
-              className={`page-btn ${currentPage === 2 ? 'active' : ''}`}
-              onClick={() => setCurrentPage(2)}
-            >
-              2
-            </button>
-          )}
-          {paginationMeta.totalPages > 2 && <span className="page-dots">...</span>}
-          <button
-            type="button"
-            className="page-btn nav-arrow"
-            disabled={currentPage >= paginationMeta.totalPages}
-            onClick={() => setCurrentPage((p) => Math.min(paginationMeta.totalPages, p + 1))}
-            title="Página siguiente"
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
+      {/* 4. Sole Bottom Bar: Dynamic Pagination */}
+      <DynamicPagination
+        currentPage={currentPage}
+        totalPages={paginationMeta.totalPages}
+        onPageChange={(page) => setCurrentPage(page)}
+      />
 
       {/* 5. Sleek Slide-Over Detail Drawer */}
       <UserDetailDrawer

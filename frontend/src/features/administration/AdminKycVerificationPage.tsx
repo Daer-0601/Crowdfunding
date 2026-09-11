@@ -11,8 +11,6 @@ import {
   AlertTriangle,
   Search,
   Filter,
-  ChevronLeft,
-  ChevronRight,
   Bell,
   ArrowUpDown,
   ArrowUp,
@@ -28,6 +26,7 @@ import { KycStatusBadge } from './components/KycStatusBadge.tsx';
 import { KycDetailModal } from './components/KycDetailModal.tsx';
 import { AdminUsersView } from './components/AdminUsersView.tsx';
 import { AdminDashboardView } from './components/AdminDashboardView.tsx';
+import { DynamicPagination } from './components/DynamicPagination.tsx';
 import type { KycRowItem } from './types/admin.types.ts';
 import { useAuth } from '../auth/context/AuthContext.tsx';
 
@@ -267,11 +266,6 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
             <button type="button" className="notification-btn" title="Notificaciones">
               <Bell size={18} />
             </button>
-
-            <div className="admin-user-info">
-              <span className="admin-user-name">Ana Delgado</span>
-              <span className="admin-user-title">Administración</span>
-            </div>
           </div>
         </header>
 
@@ -490,45 +484,11 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
               </div>
 
               {/* Sole Bottom Pagination Bar */}
-              <div className="pagination-bottom-container">
-                <div className="pagination-wrapper">
-                  <button
-                    type="button"
-                    className="page-btn nav-arrow"
-                    disabled={currentPage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    title="Página anterior"
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`page-btn ${currentPage === 1 ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(1)}
-                  >
-                    1
-                  </button>
-                  {paginationMeta.totalPages > 1 && (
-                    <button
-                      type="button"
-                      className={`page-btn ${currentPage === 2 ? 'active' : ''}`}
-                      onClick={() => setCurrentPage(2)}
-                    >
-                      2
-                    </button>
-                  )}
-                  {paginationMeta.totalPages > 2 && <span className="page-dots">...</span>}
-                  <button
-                    type="button"
-                    className="page-btn nav-arrow"
-                    disabled={currentPage >= paginationMeta.totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(paginationMeta.totalPages, p + 1))}
-                    title="Página siguiente"
-                  >
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
+              <DynamicPagination
+                currentPage={currentPage}
+                totalPages={paginationMeta.totalPages}
+                onPageChange={(page) => setCurrentPage(page)}
+              />
             </>
           )}
 
