@@ -121,16 +121,15 @@ export function StepGeneralInfo({
               <Button
                 variant="primary"
                 onClick={onNext}
-                disabled
-                title="Los pasos 3 a 8 se habilitarán en una siguiente entrega"
+                disabled={!canContinue}
               >
                 Siguiente
               </Button>
             </div>
           </div>
-          {canContinue ? (
-            <p className="step-general-info__ready">Los siguientes pasos aún no están disponibles.</p>
-          ) : null}
+          {canContinue ? null : (
+            <p className="step-general-info__ready">Completa los campos obligatorios para continuar.</p>
+          )}
         </div>
       </div>
     </section>

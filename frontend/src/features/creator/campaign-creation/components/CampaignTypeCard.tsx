@@ -1,21 +1,20 @@
-import type { CampaignTypeValue } from '../types.ts';
 import './CampaignTypeCard.css';
 
-export interface CampaignTypeCardProps {
-  value: CampaignTypeValue;
+export interface CampaignTypeCardProps<T extends string> {
+  value: T;
   title: string;
   description: string;
   selected: boolean;
-  onSelect: (value: CampaignTypeValue) => void;
+  onSelect: (value: T) => void;
 }
 
-export function CampaignTypeCard({
+export function CampaignTypeCard<T extends string>({
   value,
   title,
   description,
   selected,
   onSelect,
-}: CampaignTypeCardProps) {
+}: CampaignTypeCardProps<T>) {
   return (
     <button
       type="button"

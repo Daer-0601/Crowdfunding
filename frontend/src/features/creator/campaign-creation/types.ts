@@ -1,5 +1,7 @@
 export type CampaignTypeValue = 'donation' | 'reward' | 'presale';
 
+export type FundingModelValue = 'flexible' | 'all_or_nothing';
+
 export type CampaignCategoryValue =
   | 'social'
   | 'ambiental'
@@ -18,6 +20,8 @@ export interface CampaignCreationDraft {
   location: string;
   shortSummary: string;
   coverImage: File | null;
+  fundingModel: FundingModelValue | null;
+  goalAmount: number | null;
 }
 
 export const CAMPAIGN_TYPE_OPTIONS: ReadonlyArray<{
@@ -69,7 +73,26 @@ export const WIZARD_NAV_ITEMS: ReadonlyArray<{
   { step: 8, id: 'review', label: 'Revisión' },
 ];
 
+export const FUNDING_MODEL_OPTIONS: ReadonlyArray<{
+  value: FundingModelValue;
+  title: string;
+  description: string;
+}> = [
+  {
+    value: 'flexible',
+    title: 'Flexible',
+    description: 'Recibes lo recaudado aunque no se alcance la meta.',
+  },
+  {
+    value: 'all_or_nothing',
+    title: 'Todo o nada',
+    description: 'Solo recibes los fondos si se alcanza la meta.',
+  },
+];
+
 export const SHORT_SUMMARY_MAX_LENGTH = 160;
+export const MIN_GOAL_AMOUNT = 10;
+export const MAX_GOAL_AMOUNT = 5_000_000;
 export const COVER_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const COVER_IMAGE_ACCEPT = 'image/jpeg,image/png';
 export const TOTAL_WIZARD_STEPS = 8;
