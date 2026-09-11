@@ -1,21 +1,48 @@
 import type { FC, FormEvent } from 'react';
 import { useState } from 'react';
 import { Card, Button } from '../../../shared/index.ts';
+import { useAuth } from '../context/AuthContext.tsx';
+import { homeRouteForRole } from '../utils/roleHome.ts';
+import { getApiErrorMessage } from '../utils/getApiErrorMessage.ts';
 
 export interface RegisterPageProps {
   onNavigate?: (route: string) => void;
-  onSuccess?: () => void;
+  onSuccess?: (route: string) => void;
 }
 
 export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) => {
-  const [name, setName] = useState('');
+  const { register } = useAuth();
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'creator' | 'sponsor'>('sponsor');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    onSuccess?.();
+    setError(null);
+
+    if (password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const user = await register({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+        role,
+      });
+      const nextRoute = homeRouteForRole(user.role);
+      onSuccess?.(nextRoute);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudo crear la cuenta'));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -34,9 +61,11 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
               id="reg-name"
               type="text"
               placeholder="Tu nombre"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              autoComplete="name"
               required
+              disabled={isSubmitting}
             />
           </div>
 
@@ -48,7 +77,9 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
               placeholder="tu@correo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
               required
+              disabled={isSubmitting}
             />
           </div>
 
@@ -59,6 +90,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
                 type="button"
                 className={`role-tab ${role === 'sponsor' ? 'active' : ''}`}
                 onClick={() => setRole('sponsor')}
+                disabled={isSubmitting}
               >
                 💚 Patrocinador / Ciudadano
               </button>
@@ -66,6 +98,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
                 type="button"
                 className={`role-tab ${role === 'creator' ? 'active' : ''}`}
                 onClick={() => setRole('creator')}
+                disabled={isSubmitting}
               >
                 🌿 Creador de Proyectos
               </button>
@@ -77,15 +110,20 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
             <input
               id="reg-password"
               type="password"
-              placeholder="••••••••"
+              placeholder="Mínimo 8 caracteres"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              minLength={8}
               required
+              disabled={isSubmitting}
             />
           </div>
 
-          <Button type="submit" fullWidth size="lg">
-            Crear Cuenta
+          {error ? <p className="auth-error" role="alert">{error}</p> : null}
+
+          <Button type="submit" fullWidth size="lg" disabled={isSubmitting}>
+            {isSubmitting ? 'Creando cuenta…' : 'Crear Cuenta'}
           </Button>
         </form>
 
@@ -95,6 +133,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
             type="button"
             className="link-btn highlight"
             onClick={() => onNavigate?.('login')}
+            disabled={isSubmitting}
           >
             Inicia sesión
           </button>

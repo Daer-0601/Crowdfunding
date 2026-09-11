@@ -4,20 +4,43 @@ export interface BaseEntity {
   updatedAt: string;
 }
 
-export type UserRole = 'guest' | 'creator' | 'sponsor' | 'admin';
+export type UserRole = 'admin' | 'creator' | 'sponsor';
+
+export type KycStatus =
+  | 'pending'
+  | 'verified'
+  | 'rejected'
+  | 'requires_documentation';
 
 export interface UserProfile extends BaseEntity {
-  name: string;
   email: string;
+  fullName: string;
+  phone: string | null;
   role: UserRole;
-  avatarUrl?: string;
+  kycStatus: KycStatus;
+  status: string;
+  avatarUrl: string | null;
+  documentId?: string | null;
+  documentType?: string | null;
+  organizationName?: string | null;
+  kycSubmittedAt?: string | null;
+  kycReviewedAt?: string | null;
+  kycRejectionReason?: string | null;
+  kycNotes?: string | null;
+  documentFrontUrl?: string | null;
+  documentBackUrl?: string | null;
 }
 
 export interface EcoProjectSummary extends BaseEntity {
   title: string;
   slug: string;
   description: string;
-  category: 'reforestacion' | 'energia-renovable' | 'conservacion' | 'reciclaje' | 'agricultura-sostenible';
+  category:
+    | 'reforestacion'
+    | 'energia-renovable'
+    | 'conservacion'
+    | 'reciclaje'
+    | 'agricultura-sostenible';
   targetAmount: number;
   currentAmount: number;
   backersCount: number;

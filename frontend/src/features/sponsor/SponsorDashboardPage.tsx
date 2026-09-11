@@ -1,15 +1,31 @@
 import type { FC } from 'react';
 import { Card, Button, formatCurrency } from '../../shared/index.ts';
+import { useAuth } from '../auth/context/AuthContext.tsx';
 
-export const SponsorDashboardPage: FC = () => {
+export interface SponsorDashboardPageProps {
+  onLogout?: () => void;
+}
+
+export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({ onLogout }) => {
+  const { user } = useAuth();
+
   return (
     <div className="feature-page dashboard-page">
       <div className="dashboard-header">
         <div>
           <h1 className="page-title">Panel de Patrocinador</h1>
-          <p className="page-subtitle">Revisa el impacto ecológico de tus aportes y los proyectos que apoyas.</p>
+          <p className="page-subtitle">
+            Hola {user?.fullName ?? 'patrocinador'}. Revisa el impacto ecológico de tus aportes y los proyectos que apoyas.
+          </p>
         </div>
-        <Button size="md" variant="primary">Descargar Certificado de Impacto</Button>
+        <div className="row-actions">
+          <Button size="md" variant="primary">Descargar Certificado de Impacto</Button>
+          {onLogout ? (
+            <Button size="md" variant="outline" onClick={onLogout}>
+              Cerrar sesión
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="dashboard-metrics">
