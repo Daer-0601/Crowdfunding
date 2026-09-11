@@ -1,8 +1,7 @@
 import type { FC } from 'react';
 import { useState, useEffect } from 'react';
 import {
-  UserX,
-  UserCheck,
+  Trash2,
   AlertTriangle,
   CheckCircle2,
   X,
@@ -30,8 +29,6 @@ export const DeactivateUserModal: FC<DeactivateUserModalProps> = ({
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const isDeactivating = user ? user.status !== 'inactive' : true;
-
   useEffect(() => {
     if (isOpen) {
       setIsProcessing(false);
@@ -48,34 +45,21 @@ export const DeactivateUserModal: FC<DeactivateUserModalProps> = ({
     setIsProcessing(true);
     setErrorMessage(null);
     setProgress(15);
-    setStatusMessage(
-      isDeactivating
-        ? 'Validando permisos y revocando sesiones activas...'
-        : 'Verificando cuenta y habilitando credenciales...'
-    );
+    setStatusMessage('Validando permisos y revocando accesos...');
 
     try {
       // Step 1: simulated quick session/permission validation
       await new Promise((res) => setTimeout(res, 400));
       setProgress(55);
-      setStatusMessage(
-        isDeactivating
-          ? 'Actualizando estado lógico en base de datos...'
-          : 'Reactivando accesos en base de datos...'
-      );
+      setStatusMessage('Actualizando estado en base de datos...');
 
-      // Step 2: actual API call
-      const targetStatus = isDeactivating ? 'inactive' : 'active';
-      const updatedUser = await usersApi.updateUserStatus(user.id, targetStatus);
+      // Step 2: actual API call (soft delete)
+      const updatedUser = await usersApi.updateUserStatus(user.id, 'inactive');
 
       // Step 3: finalize simulator
       setProgress(100);
       setIsSuccess(true);
-      setStatusMessage(
-        isDeactivating
-          ? '¡Usuario dado de baja exitosamente!'
-          : '¡Usuario reactivado exitosamente!'
-      );
+      setStatusMessage('¡Usuario eliminado exitosamente!');
 
       // Short delay to let user see 100% completion
       setTimeout(() => {
@@ -93,17 +77,13 @@ export const DeactivateUserModal: FC<DeactivateUserModalProps> = ({
     <div className="kyc-modal-overlay" onClick={() => !isProcessing && onClose()}>
       <div className="deactivate-modal-card" onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
-        <div className={`deactivate-modal-header ${isDeactivating ? 'header-danger' : 'header-success'}`}>
+        <div className="deactivate-modal-header header-danger">
           <div className="deactivate-header-icon-box">
-            {isDeactivating ? <UserX size={22} /> : <UserCheck size={22} />}
+            <Trash2 size={22} />
           </div>
           <div className="deactivate-header-title-wrap">
-            <h3 className="deactivate-modal-title">
-              {isDeactivating ? 'Dar de Baja Usuario' : 'Reactivar Usuario'}
-            </h3>
-            <span className="deactivate-modal-sub">
-              {isDeactivating ? 'Confirmación de baja' : 'Confirmación de reactivación'}
-            </span>
+            <h3 className="deactivate-modal-title">Eliminar Usuario</h3>
+            <span className="deactivate-modal-sub">Confirmación de borrado</span>
           </div>
           {!isProcessing && (
             <button
@@ -144,17 +124,11 @@ export const DeactivateUserModal: FC<DeactivateUserModalProps> = ({
           {!isProcessing ? (
             <div className="deactivate-warning-box">
               <div className="warning-icon-col">
-                {isDeactivating ? (
-                  <ShieldAlert size={20} className="text-rose" />
-                ) : (
-                  <CheckCircle2 size={20} className="text-emerald" />
-                )}
+                <ShieldAlert size={20} className="text-rose" />
               </div>
               <div className="warning-text-col">
                 <span className="warning-title">
-                  {isDeactivating
-                    ? `¿Confirmas que deseas dar de baja a ${user.fullName}?`
-                    : `¿Confirmas que deseas reactivar a ${user.fullName}?`}
+                  ¿Confirmas que deseas eliminar a {user.fullName}?
                 </span>
               </div>
             </div>
@@ -180,7 +154,7 @@ export const DeactivateUserModal: FC<DeactivateUserModalProps> = ({
 
               <div className="simulator-progress-track">
                 <div
-                  className={`simulator-progress-bar ${isDeactivating ? 'bar-rose' : 'bar-emerald'} ${isSuccess ? 'bar-done' : ''}`}
+                  className={`simulator-progress-bar bar-rose ${isSuccess ? 'bar-done' : ''}`}
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -207,20 +181,11 @@ export const DeactivateUserModal: FC<DeactivateUserModalProps> = ({
 
             <button
               type="button"
-              className={`action-btn ${isDeactivating ? 'btn-danger-confirm' : 'primary'}`}
+              className="action-btn btn-danger-confirm"
               onClick={handleConfirm}
             >
-              {isDeactivating ? (
-                <>
-                  <UserX size={16} />
-                  <span>Confirmar Baja</span>
-                </>
-              ) : (
-                <>
-                  <UserCheck size={16} />
-                  <span>Confirmar Reactivación</span>
-                </>
-              )}
+              <Trash2 size={16} />
+              <span>Eliminar Usuario</span>
             </button>
           </div>
         )}

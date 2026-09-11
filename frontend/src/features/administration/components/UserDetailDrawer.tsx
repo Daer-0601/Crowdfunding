@@ -16,8 +16,7 @@ import {
   Shield,
   FileCheck2,
   Clock,
-  UserX,
-  UserCheck,
+  Trash2,
 } from 'lucide-react';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
 import { usersApi, type KycStatusType } from '../../../shared/api/usersApi.ts';
@@ -375,37 +374,21 @@ export const UserDetailDrawer: FC<UserDetailDrawerProps> = ({
                 </div>
               )}
 
-              {/* Account Action */}
-              <div className="quick-actions-card account-status-action-card" style={{ marginTop: '20px' }}>
-                <div className="status-action-header">
-                  <span className="field-label">Estado de Cuenta</span>
-                  <span className={`account-status-pill ${user.status === 'inactive' ? 'status-inactive' : 'status-active'}`}>
-                    {user.status === 'inactive' ? 'Inactivo' : 'Activo'}
-                  </span>
-                </div>
-
-                {onDeactivateUser && (
+              {/* Delete Action */}
+              {onDeactivateUser && (
+                <div style={{ marginTop: '20px' }}>
                   <button
                     type="button"
-                    className={`drawer-action-btn ${user.status === 'inactive' ? 'btn-reactivate-drawer' : 'btn-deactivate-drawer'}`}
+                    className="drawer-action-btn btn-deactivate-drawer"
                     onClick={() => {
                       onDeactivateUser(user);
                     }}
                   >
-                    {user.status === 'inactive' ? (
-                      <>
-                        <UserCheck size={18} />
-                        <span>Reactivar Usuario</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserX size={18} />
-                        <span>Dar de Baja / Borrar</span>
-                      </>
-                    )}
+                    <Trash2 size={18} />
+                    <span>Borrar Usuario</span>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -28,6 +28,10 @@ export class FilterUsersHttpDto {
 
   @IsOptional()
   @IsString()
+  status?: string;
+
+  @IsOptional()
+  @IsString()
   search?: string;
 
   @IsOptional()

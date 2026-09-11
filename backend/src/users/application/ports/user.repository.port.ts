@@ -5,6 +5,7 @@ export const USER_REPOSITORY_PORT = Symbol('USER_REPOSITORY_PORT');
 export interface UserFilterCriteria {
   role?: string;
   kycStatus?: string;
+  status?: string;
   search?: string;
   page?: number;
   limit?: number;
