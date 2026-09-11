@@ -3,6 +3,8 @@ export * from './AdminKycVerificationPage.tsx';
 export * from './components/KycStatusBadge.tsx';
 export * from './components/KycDetailModal.tsx';
 export * from './components/UserDetailModal.tsx';
+export * from './components/UserDetailDrawer.tsx';
+export * from './components/CreateUserModal.tsx';
 export * from './components/AdminUsersView.tsx';
 export * from './components/AdminDashboardView.tsx';
 export * from './hooks/useKycVerification.ts';

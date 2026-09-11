@@ -245,121 +245,124 @@ export const AdminKycVerificationPage: FC = () => {
 
           {activeMenu === 'verificacion' && (
             <>
-              {/* Section Header Card */}
-              <div className="verification-card">
-                <div className="card-header-intro">
-                  <h1 className="card-title">Verificación de Identidad</h1>
-                  <p className="card-subtitle">
+              {/* 1. Header & Intro (OUTSIDE table card) */}
+              <div className="admin-section-header">
+                <div className="section-title-wrap">
+                  <h1 className="admin-page-title">Verificación de Identidad</h1>
+                  <p className="admin-page-subtitle">
                     Revisa documentos y confirma la identidad antes de habilitar campañas
                   </p>
                 </div>
+              </div>
 
-                {/* Top Unified Controls Bar: Search + Filter + Queue Pills */}
-                <div className="unified-top-toolbar">
-                  {/* Search Input & Status Filter */}
-                  <div className="search-filter-row">
-                    <div className="search-input-wrapper">
-                      <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="11" cy="11" r="8" />
-                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                      </svg>
-                      <input
-                        type="text"
-                        placeholder="Buscar..."
-                        value={searchQuery}
-                        onChange={(e) => {
-                          setSearchQuery(e.target.value);
-                          setCurrentPage(1);
-                        }}
-                        className="admin-search-input"
-                      />
-                    </div>
-
-                    <div className="filter-dropdown-wrapper">
-                      <button
-                        type="button"
-                        className={`filter-btn ${showFilterDropdown ? 'active' : ''}`}
-                        onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-                        title="Filtrar por estado"
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                        </svg>
-                      </button>
-
-                      {showFilterDropdown && (
-                        <div className="filter-menu">
-                          <button
-                            type="button"
-                            className={`filter-option ${selectedStatusFilter === 'all' ? 'active' : ''}`}
-                            onClick={() => {
-                              setSelectedStatusFilter('all');
-                              setShowFilterDropdown(false);
-                            }}
-                          >
-                            Todos los estados
-                          </button>
-                          <button
-                            type="button"
-                            className={`filter-option ${selectedStatusFilter === 'pending' ? 'active' : ''}`}
-                            onClick={() => {
-                              setSelectedStatusFilter('pending');
-                              setShowFilterDropdown(false);
-                            }}
-                          >
-                            Pendientes
-                          </button>
-                          <button
-                            type="button"
-                            className={`filter-option ${selectedStatusFilter === 'requires_documentation' ? 'active' : ''}`}
-                            onClick={() => {
-                              setSelectedStatusFilter('requires_documentation');
-                              setShowFilterDropdown(false);
-                            }}
-                          >
-                            Requiere Documentación
-                          </button>
-                          <button
-                            type="button"
-                            className={`filter-option ${selectedStatusFilter === 'verified' ? 'active' : ''}`}
-                            onClick={() => {
-                              setSelectedStatusFilter('verified');
-                              setShowFilterDropdown(false);
-                            }}
-                          >
-                            Verificados
-                          </button>
-                        </div>
-                      )}
-                    </div>
+              {/* 2. Unified Toolbar: Search + Status Filter + Queue Pills (OUTSIDE table card) */}
+              <div className="admin-outside-toolbar">
+                {/* Search Input & Status Filter */}
+                <div className="search-filter-cluster">
+                  <div className="search-input-wrapper">
+                    <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      placeholder="Buscar por nombre, CI o entidad..."
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCurrentPage(1);
+                      }}
+                      className="admin-search-input"
+                    />
                   </div>
 
-                  {/* Queue Pills */}
-                  <div className="queue-pill-group role-pills-row">
+                  <div className="filter-dropdown-wrapper">
                     <button
                       type="button"
-                      className={`queue-pill ${activeQueue === 'sponsor' ? 'active' : ''}`}
-                      onClick={() => {
-                        setActiveQueue('sponsor');
-                        setCurrentPage(1);
-                      }}
+                      className={`filter-btn ${showFilterDropdown ? 'active' : ''}`}
+                      onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                      title="Filtrar por estado"
                     >
-                      Cola KYC (Personas naturales) ({counts.kycCount})
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                      </svg>
+                      {selectedStatusFilter !== 'all' && <span className="filter-active-indicator" />}
                     </button>
-                    <button
-                      type="button"
-                      className={`queue-pill ${activeQueue === 'creator' ? 'active' : ''}`}
-                      onClick={() => {
-                        setActiveQueue('creator');
-                        setCurrentPage(1);
-                      }}
-                    >
-                      Cola KYB (Organizaciones/ONGs) ({counts.kybCount})
-                    </button>
+
+                    {showFilterDropdown && (
+                      <div className="filter-menu dropdown-portal-fixed">
+                        <button
+                          type="button"
+                          className={`filter-option ${selectedStatusFilter === 'all' ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedStatusFilter('all');
+                            setShowFilterDropdown(false);
+                          }}
+                        >
+                          Todos los estados
+                        </button>
+                        <button
+                          type="button"
+                          className={`filter-option ${selectedStatusFilter === 'pending' ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedStatusFilter('pending');
+                            setShowFilterDropdown(false);
+                          }}
+                        >
+                          Pendientes
+                        </button>
+                        <button
+                          type="button"
+                          className={`filter-option ${selectedStatusFilter === 'requires_documentation' ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedStatusFilter('requires_documentation');
+                            setShowFilterDropdown(false);
+                          }}
+                        >
+                          Requiere Documentación
+                        </button>
+                        <button
+                          type="button"
+                          className={`filter-option ${selectedStatusFilter === 'verified' ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedStatusFilter('verified');
+                            setShowFilterDropdown(false);
+                          }}
+                        >
+                          Verificados
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Verification Table */}
+                {/* Queue Pills */}
+                <div className="queue-pill-group role-pills-row">
+                  <button
+                    type="button"
+                    className={`queue-pill ${activeQueue === 'sponsor' ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveQueue('sponsor');
+                      setCurrentPage(1);
+                    }}
+                  >
+                    Cola KYC (Personas naturales) ({counts.kycCount})
+                  </button>
+                  <button
+                    type="button"
+                    className={`queue-pill ${activeQueue === 'creator' ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveQueue('creator');
+                      setCurrentPage(1);
+                    }}
+                  >
+                    Cola KYB (Organizaciones/ONGs) ({counts.kybCount})
+                  </button>
+                </div>
+              </div>
+
+              {/* 3. Table Card (Contains ONLY the Table) */}
+              <div className="admin-table-card">
                 <div className="verification-table-container">
                   <table className="verification-table">
                     <thead>

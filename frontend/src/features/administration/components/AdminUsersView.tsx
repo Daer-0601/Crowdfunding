@@ -2,7 +2,8 @@ import type { FC } from 'react';
 import { useState } from 'react';
 import { useUsersManagement, type UserSortField } from '../hooks/useUsersManagement.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
-import { UserDetailModal } from './UserDetailModal.tsx';
+import { UserDetailDrawer } from './UserDetailDrawer.tsx';
+import { CreateUserModal } from './CreateUserModal.tsx';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
 
 export interface AdminUsersViewProps {
@@ -29,9 +30,11 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
     isDetailModalOpen,
     setIsDetailModalOpen,
     handleOpenUserDetail,
+    refresh,
   } = useUsersManagement();
 
   const [showKycFilterDropdown, setShowKycFilterDropdown] = useState<boolean>(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
 
   const renderSortIndicator = (field: UserSortField) => {
     if (sortField !== field) {
@@ -40,163 +43,196 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
     return <span className="sort-icon-active">{sortDirection === 'asc' ? '▲' : '▼'}</span>;
   };
 
+  const handleUserCreated = (newUser: UserDto) => {
+    refresh();
+    handleOpenUserDetail(newUser);
+  };
+
+  const handleUserUpdated = () => {
+    refresh();
+  };
+
   return (
     <div className="admin-users-view">
-      {/* Top Title & Filters Card */}
-      <div className="verification-card">
-        <div className="card-header-intro">
-          <div className="card-header-top-row">
-            <div>
-              <h1 className="card-title">Gestión de Usuarios</h1>
-              <p className="card-subtitle">
-                Administra todos los usuarios registrados, roles de plataforma y estado de verificación
-              </p>
-            </div>
+      {/* 1. Header & Actions (OUTSIDE the table card) */}
+      <div className="admin-section-header">
+        <div className="section-title-wrap">
+          <h1 className="admin-page-title">Gestión de Usuarios</h1>
+          <p className="admin-page-subtitle">
+            Administra todos los usuarios registrados, roles de plataforma y estado de verificación
+          </p>
+        </div>
+
+        <div className="section-top-actions">
+          <button
+            type="button"
+            className="btn-create-user-primary"
+            onClick={() => setIsCreateModalOpen(true)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Nuevo Usuario</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-secondary-pill"
+            onClick={() => onNavigateToKyc()}
+          >
+            <span>Ir a Cola KYC</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. Unified Toolbar: Search + Filter Dropdown + Role Pills (OUTSIDE the table card) */}
+      <div className="admin-outside-toolbar">
+        {/* Search & Status Filter */}
+        <div className="search-filter-cluster">
+          <div className="search-input-wrapper">
+            <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Buscar por nombre, correo o CI..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="admin-search-input"
+            />
+          </div>
+
+          <div className="filter-dropdown-wrapper">
             <button
               type="button"
-              className="queue-pill active btn-quick-kyc"
-              onClick={() => onNavigateToKyc()}
+              className={`filter-btn ${showKycFilterDropdown ? 'active' : ''}`}
+              onClick={() => setShowKycFilterDropdown(!showKycFilterDropdown)}
+              title="Filtrar por estado KYC"
             >
-              <span>Ir a Cola KYC</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12h14M12 5l7 7-7 7" />
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
               </svg>
+              {selectedKycStatus !== 'all' && <span className="filter-active-indicator" />}
             </button>
+
+            {showKycFilterDropdown && (
+              <div className="filter-menu dropdown-portal-fixed">
+                <button
+                  type="button"
+                  className={`filter-option ${selectedKycStatus === 'all' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedKycStatus('all');
+                    setShowKycFilterDropdown(false);
+                  }}
+                >
+                  Todos los estados KYC
+                </button>
+                <button
+                  type="button"
+                  className={`filter-option ${selectedKycStatus === 'verified' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedKycStatus('verified');
+                    setShowKycFilterDropdown(false);
+                  }}
+                >
+                  Verificados
+                </button>
+                <button
+                  type="button"
+                  className={`filter-option ${selectedKycStatus === 'pending' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedKycStatus('pending');
+                    setShowKycFilterDropdown(false);
+                  }}
+                >
+                  Pendientes
+                </button>
+                <button
+                  type="button"
+                  className={`filter-option ${selectedKycStatus === 'requires_documentation' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedKycStatus('requires_documentation');
+                    setShowKycFilterDropdown(false);
+                  }}
+                >
+                  Requiere Documentación
+                </button>
+                <button
+                  type="button"
+                  className={`filter-option ${selectedKycStatus === 'rejected' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedKycStatus('rejected');
+                    setShowKycFilterDropdown(false);
+                  }}
+                >
+                  Rechazados
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Top Unified Controls Bar: Search + Filters + Role Pills */}
-        <div className="unified-top-toolbar">
-          {/* Search Input & KYC Filter */}
-          <div className="search-filter-row">
-            <div className="search-input-wrapper">
-              <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text"
-                placeholder="Buscar por nombre, correo o CI..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="admin-search-input"
-              />
-            </div>
-
-            <div className="filter-dropdown-wrapper">
-              <button
-                type="button"
-                className={`filter-btn ${showKycFilterDropdown ? 'active' : ''}`}
-                onClick={() => setShowKycFilterDropdown(!showKycFilterDropdown)}
-                title="Filtrar por estado KYC"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
-              </button>
-
-              {showKycFilterDropdown && (
-                <div className="filter-menu">
-                  <button
-                    type="button"
-                    className={`filter-option ${selectedKycStatus === 'all' ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedKycStatus('all');
-                      setShowKycFilterDropdown(false);
-                    }}
-                  >
-                    Todos los estados KYC
-                  </button>
-                  <button
-                    type="button"
-                    className={`filter-option ${selectedKycStatus === 'verified' ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedKycStatus('verified');
-                      setShowKycFilterDropdown(false);
-                    }}
-                  >
-                    Verificados
-                  </button>
-                  <button
-                    type="button"
-                    className={`filter-option ${selectedKycStatus === 'pending' ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedKycStatus('pending');
-                      setShowKycFilterDropdown(false);
-                    }}
-                  >
-                    Pendientes
-                  </button>
-                  <button
-                    type="button"
-                    className={`filter-option ${selectedKycStatus === 'requires_documentation' ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedKycStatus('requires_documentation');
-                      setShowKycFilterDropdown(false);
-                    }}
-                  >
-                    Requiere Documentación
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Role Filters */}
-          <div className="queue-pill-group role-pills-row">
-            <button
-              type="button"
-              className={`queue-pill ${selectedRole === 'all' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedRole('all');
-                setCurrentPage(1);
-              }}
-            >
-              Todos los Usuarios
-            </button>
-            <button
-              type="button"
-              className={`queue-pill ${selectedRole === 'creator' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedRole('creator');
-                setCurrentPage(1);
-              }}
-            >
-              Creadores (ONGs)
-            </button>
-            <button
-              type="button"
-              className={`queue-pill ${selectedRole === 'sponsor' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedRole('sponsor');
-                setCurrentPage(1);
-              }}
-            >
-              Sponsors / Donantes
-            </button>
-            <button
-              type="button"
-              className={`queue-pill ${selectedRole === 'admin' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedRole('admin');
-                setCurrentPage(1);
-              }}
-            >
-              Administradores
-            </button>
-          </div>
+        {/* Role Pills */}
+        <div className="queue-pill-group role-pills-row">
+          <button
+            type="button"
+            className={`queue-pill ${selectedRole === 'all' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedRole('all');
+              setCurrentPage(1);
+            }}
+          >
+            Todos los Usuarios
+          </button>
+          <button
+            type="button"
+            className={`queue-pill ${selectedRole === 'creator' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedRole('creator');
+              setCurrentPage(1);
+            }}
+          >
+            Creadores (ONGs)
+          </button>
+          <button
+            type="button"
+            className={`queue-pill ${selectedRole === 'sponsor' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedRole('sponsor');
+              setCurrentPage(1);
+            }}
+          >
+            Sponsors / Donantes
+          </button>
+          <button
+            type="button"
+            className={`queue-pill ${selectedRole === 'admin' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedRole('admin');
+              setCurrentPage(1);
+            }}
+          >
+            Administradores
+          </button>
         </div>
+      </div>
 
-        {/* Users Table with Clickable Sorting Columns */}
+      {/* 3. Clean Table Card (Holds ONLY the table) */}
+      <div className="admin-table-card">
         <div className="verification-table-container">
           <table className="verification-table">
             <thead>
               <tr>
                 <th
-                  style={{ width: '32%', cursor: 'pointer' }}
+                  style={{ width: '34%', cursor: 'pointer' }}
                   onClick={() => handleSort('name')}
                   className="th-sortable"
                   title="Ordenar por Nombre"
@@ -239,7 +275,7 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
                     {renderSortIndicator('kycStatus')}
                   </div>
                 </th>
-                <th style={{ width: '16%', textAlign: 'right' }}>Acciones</th>
+                <th style={{ width: '14%', textAlign: 'right' }}>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -258,41 +294,50 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
                   </td>
                 </tr>
               ) : (
-                users.map((u: UserDto) => (
-                  <tr key={u.id} className="verification-row" onClick={() => handleOpenUserDetail(u)}>
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <strong style={{ color: '#0f172a' }}>{u.organizationName || u.fullName}</strong>
-                        <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{u.email}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`role-badge ${u.role}`}>
-                        {u.role === 'admin' ? 'Admin' : u.role === 'creator' ? 'Creador' : 'Sponsor'}
-                      </span>
-                    </td>
-                    <td>
-                      <span style={{ fontWeight: 500, color: '#334155' }}>
-                        {u.documentId || (u.phone ? `CI ${u.phone.replace(/[^0-9]/g, '').slice(0, 8)} LP` : '—')}
-                      </span>
-                    </td>
-                    <td>
-                      <KycStatusBadge status={u.kycStatus} />
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button
-                        type="button"
-                        className="btn-table-action"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenUserDetail(u);
-                        }}
-                      >
-                        Ver Ficha
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                users.map((u: UserDto) => {
+                  const isRowSelected = selectedUser?.id === u.id && isDetailModalOpen;
+                  return (
+                    <tr
+                      key={u.id}
+                      className={`verification-row ${isRowSelected ? 'row-selected' : ''}`}
+                      onClick={() => handleOpenUserDetail(u)}
+                    >
+                      <td>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <strong style={{ color: '#0f172a', fontWeight: 600 }}>
+                            {u.organizationName || u.fullName}
+                          </strong>
+                          <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{u.email}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`role-badge ${u.role}`}>
+                          {u.role === 'admin' ? 'Admin' : u.role === 'creator' ? 'Creador' : 'Sponsor'}
+                        </span>
+                      </td>
+                      <td>
+                        <span style={{ fontWeight: 500, color: '#334155' }}>
+                          {u.documentId || (u.phone ? `CI ${u.phone.replace(/[^0-9]/g, '').slice(0, 8)} LP` : '—')}
+                        </span>
+                      </td>
+                      <td>
+                        <KycStatusBadge status={u.kycStatus} />
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button
+                          type="button"
+                          className="btn-table-action"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenUserDetail(u);
+                          }}
+                        >
+                          Ver Ficha
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -301,7 +346,7 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
         </div>
       </div>
 
-      {/* Sole Bottom Bar: Pagination */}
+      {/* 4. Sole Bottom Bar: Pagination */}
       <div className="pagination-bottom-container">
         <div className="pagination-wrapper">
           <button
@@ -340,12 +385,20 @@ export const AdminUsersView: FC<AdminUsersViewProps> = ({ onNavigateToKyc }) => 
         </div>
       </div>
 
-      {/* User Detail Modal */}
-      <UserDetailModal
+      {/* 5. Sleek Slide-Over Detail Drawer */}
+      <UserDetailDrawer
         isOpen={isDetailModalOpen}
         user={selectedUser}
         onClose={() => setIsDetailModalOpen(false)}
         onNavigateToKyc={onNavigateToKyc}
+        onUserUpdated={handleUserUpdated}
+      />
+
+      {/* 6. Create User Modal */}
+      <CreateUserModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSuccess={handleUserCreated}
       />
     </div>
   );
