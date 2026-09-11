@@ -1,4 +1,4 @@
-import type { FC, FormEvent } from 'react';
+import type { FC } from 'react';
 import { useState } from 'react';
 import {
   Sprout,
@@ -43,6 +43,26 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
 
   if (!isOpen) return null;
 
+  const resetForm = () => {
+    setCurrentStep(1);
+    setRole('sponsor');
+    setFullName('');
+    setOrganizationName('');
+    setEmail('');
+    setAvatarUrl('');
+    setDocumentType('CI');
+    setDocumentId('');
+    setPhone('');
+    setKycStatus('pending');
+    setErrorMessage(null);
+    setIsSubmitting(false);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
   const validateStep1 = (): boolean => {
     if (!fullName.trim()) {
       setErrorMessage('El nombre completo es obligatorio.');
@@ -77,24 +97,20 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
+      e.preventDefault();
       if (currentStep < 3) {
-        e.preventDefault();
         handleNext();
       }
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (currentStep < 3) {
-      handleNext();
-      return;
-    }
-
+  const handleCreateUser = async () => {
+    if (currentStep !== 3) return;
     if (!validateStep1()) {
       setCurrentStep(1);
       return;
     }
+    if (isSubmitting) return;
 
     setIsSubmitting(true);
     setErrorMessage(null);
@@ -113,6 +129,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
       };
 
       const newUser = await usersApi.createUser(payload);
+      resetForm();
       onSuccess(newUser);
       onClose();
     } catch (err: any) {
@@ -124,13 +141,13 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   };
 
   return (
-    <div className="kyc-modal-overlay" onClick={onClose}>
+    <div className="kyc-modal-overlay" onClick={handleClose}>
       <div className="kyc-modal-card wizard-modal-card" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="wizard-modal-header">
           <div className="wizard-header-title-row">
             <h2 className="modal-title-bold">Crear Usuario</h2>
-            <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar (Esc)">
+            <button type="button" className="kyc-modal-close-btn" onClick={handleClose} title="Cerrar (Esc)">
               <X size={18} />
             </button>
           </div>
@@ -179,7 +196,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
         </div>
 
         {/* Wizard Body Form */}
-        <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="wizard-modal-form">
+        <div onKeyDown={handleKeyDown} className="wizard-modal-form">
           {errorMessage && (
             <div className="form-error-banner">
               <AlertCircle size={16} />
@@ -380,7 +397,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               <button
                 type="button"
                 className="action-btn secondary"
-                onClick={onClose}
+                onClick={handleClose}
                 disabled={isSubmitting}
               >
                 Cancelar
@@ -398,8 +415,9 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               </button>
             ) : (
               <button
-                type="submit"
+                type="button"
                 className="action-btn primary btn-submit-create"
+                onClick={handleCreateUser}
                 disabled={isSubmitting}
               >
                 <UserPlus size={16} />
@@ -407,7 +425,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               </button>
             )}
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );
