@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   X,
   FileText,
@@ -12,6 +12,12 @@ import {
   Mail,
   Phone,
   UserCheck,
+  CheckCircle2,
+  FileCheck2,
+  Clock,
+  ExternalLink,
+  ZoomIn,
+  ArrowRight,
 } from 'lucide-react';
 import { Button } from '../../../shared/components/Button.tsx';
 import type { KycRowItem } from '../types/admin.types.ts';
@@ -36,10 +42,35 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
   onClose,
   onUpdateStatus,
 }) => {
+  const [activeTab, setActiveTab] = useState<'docs' | 'expediente' | 'dictamen'>('docs');
   const [actionMode, setActionMode] = useState<'none' | 'requires_docs' | 'reject'>('none');
   const [notesInput, setNotesInput] = useState<string>('');
   const [rejectionReasonInput, setRejectionReasonInput] = useState<string>('');
   const [zoomImage, setZoomImage] = useState<{ url: string; title: string } | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        if (zoomImage) {
+          setZoomImage(null);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose, zoomImage]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab('docs');
+      setActionMode('none');
+      setNotesInput('');
+      setRejectionReasonInput('');
+      setZoomImage(null);
+    }
+  }, [isOpen, item]);
 
   if (!isOpen || !item) return null;
 
@@ -47,325 +78,539 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
   const frontUrl = rawUser?.documentFrontUrl;
   const backUrl = rawUser?.documentBackUrl;
 
+  const initials = (rawUser?.organizationName || item.name)
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w: string) => w[0].toUpperCase())
+    .join('');
+
   const handleApprove = () => {
     onUpdateStatus(item.id, 'verified');
+    onClose();
   };
 
   const handleSendRequiresDocs = () => {
     if (!notesInput.trim()) return;
     onUpdateStatus(item.id, 'requires_documentation', notesInput.trim());
     setActionMode('none');
+    onClose();
   };
 
   const handleSendRejection = () => {
     if (!rejectionReasonInput.trim()) return;
     onUpdateStatus(item.id, 'rejected', undefined, rejectionReasonInput.trim());
     setActionMode('none');
+    onClose();
   };
 
   return (
     <>
-      <div className="kyc-modal-overlay" onClick={onClose}>
-        <div className="kyc-modal-card" style={{ maxWidth: '780px' }} onClick={(e) => e.stopPropagation()}>
+      <div className="slide-over-backdrop" onClick={onClose}>
+        <aside
+          className="slide-over-panel kyc-audit-panel"
+          onClick={(e) => e.stopPropagation()}
+          aria-label="Mesa de Auditoría KYC"
+        >
           {/* Header */}
-          <div className="kyc-modal-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '10px',
-                  backgroundColor: '#ecfdf5',
-                  color: '#044e42',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <ShieldCheck size={22} />
-              </div>
-              <div>
-                <h2>Mesa de Auditoría de Identidad</h2>
-                <p className="kyc-modal-sub">
-                  Comparación minuciosa de datos vs documentos escaneados
-                </p>
+          <div className="slide-over-header">
+            <div className="user-header-profile">
+              {rawUser?.avatarUrl ? (
+                <img
+                  src={rawUser.avatarUrl}
+                  alt={item.name}
+                  className="user-avatar-image"
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className="user-avatar-large audit-avatar-brand">
+                  <span>{initials || 'ID'}</span>
+                </div>
+              )}
+              <div className="user-header-info">
+                <div className="audit-header-title-row">
+                  <h2 className="user-header-name">{rawUser?.organizationName || item.name}</h2>
+                </div>
+                <div className="user-header-tags">
+                  <span className={`role-badge ${rawUser?.role || 'sponsor'}`}>
+                    {rawUser?.role === 'creator'
+                      ? 'Creador / ONG'
+                      : rawUser?.role === 'admin'
+                      ? 'Admin'
+                      : 'Sponsor / Donante'}
+                  </span>
+                  <KycStatusBadge status={item.status} />
+                  <span className="kyc-doc-ci-tag">{item.ciDocument}</span>
+                </div>
+                <span className="user-header-email">{item.email}</span>
               </div>
             </div>
-            <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar modal">
+
+            <button
+              type="button"
+              className="drawer-close-btn"
+              onClick={onClose}
+              title="Cerrar panel (Esc)"
+            >
               <X size={20} />
             </button>
           </div>
 
-          {/* Body */}
-          <div className="kyc-modal-body">
-            {/* Info Grid */}
-            <div className="kyc-info-grid">
-              <div className="kyc-info-block">
-                <span className="info-label">
-                  <UserCheck size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                  Nombre Completo / Titular
-                </span>
-                <span className="info-value">{item.name}</span>
-              </div>
+          {/* Navigation Tabs Bar */}
+          <div className="drawer-tabs-bar">
+            <button
+              type="button"
+              className={`drawer-tab-btn ${activeTab === 'docs' ? 'active' : ''}`}
+              onClick={() => setActiveTab('docs')}
+            >
+              <FileCheck2 size={16} />
+              <span>Documentos & Cotejo</span>
+              <span className="tab-pill-badge">{frontUrl || backUrl ? '2' : '1'}</span>
+            </button>
+            <button
+              type="button"
+              className={`drawer-tab-btn ${activeTab === 'expediente' ? 'active' : ''}`}
+              onClick={() => setActiveTab('expediente')}
+            >
+              <UserCheck size={16} />
+              <span>Expediente del Titular</span>
+            </button>
+            <button
+              type="button"
+              className={`drawer-tab-btn ${activeTab === 'dictamen' ? 'active' : ''}`}
+              onClick={() => setActiveTab('dictamen')}
+            >
+              <ShieldCheck size={16} />
+              <span>Dictamen & Acciones</span>
+            </button>
+          </div>
 
-              <div className="kyc-info-block">
-                <span className="info-label">
-                  <FileText size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                  Documento / Cédula / NIT
-                </span>
-                <span className="info-value" style={{ color: '#044e42', fontWeight: 700 }}>
-                  {item.ciDocument}
-                </span>
-              </div>
-
-              {rawUser?.organizationName && (
-                <div className="kyc-info-block">
-                  <span className="info-label">
-                    <Building2 size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                    Razón Social / Organización
-                  </span>
-                  <span className="info-value">{rawUser.organizationName}</span>
-                </div>
-              )}
-
-              <div className="kyc-info-block">
-                <span className="info-label">
-                  <Mail size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                  Correo Electrónico
-                </span>
-                <span className="info-value">{item.email}</span>
-              </div>
-
-              <div className="kyc-info-block">
-                <span className="info-label">
-                  <Phone size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                  Teléfono de Contacto
-                </span>
-                <span className="info-value">{item.phone || rawUser?.phone || 'No registrado'}</span>
-              </div>
-
-              <div className="kyc-info-block">
-                <span className="info-label">
-                  <Calendar size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                  Fecha de Envío
-                </span>
-                <span className="info-value">{item.submissionDate}</span>
-              </div>
-
-              <div className="kyc-info-block">
-                <span className="info-label">Estado de Verificación</span>
-                <KycStatusBadge status={item.status} />
-              </div>
-            </div>
-
-            {/* Previous Review Feedback */}
-            {rawUser?.kycNotes && (
-              <div style={{ backgroundColor: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '12px 16px', margin: '14px 0', color: '#9a3412', fontSize: '0.86rem' }}>
-                <strong>Observaciones previas:</strong> {rawUser.kycNotes}
-              </div>
-            )}
-            {rawUser?.kycRejectionReason && (
-              <div style={{ backgroundColor: '#fff1f2', border: '1px solid #fecdd3', borderRadius: '10px', padding: '12px 16px', margin: '14px 0', color: '#be123c', fontSize: '0.86rem' }}>
-                <strong>Motivo de rechazo previo:</strong> {rawUser.kycRejectionReason}
-              </div>
-            )}
-
-            {/* Document Scans Preview Section */}
-            <div className="kyc-docs-section" style={{ marginTop: '20px' }}>
-              <h4 style={{ fontSize: '0.94rem', fontWeight: 700, color: '#0f172a', margin: '0 0 12px 0' }}>
-                Documentos Digitales Presentados para Cotejo
-              </h4>
-
-              {frontUrl || backUrl ? (
-                <div style={{ display: 'grid', gridTemplateColumns: frontUrl && backUrl ? 'repeat(2, 1fr)' : '1fr', gap: '16px' }}>
-                  {frontUrl && (
-                    <div
-                      style={{
-                        border: '1.5px solid #e2e8f0',
-                        borderRadius: '12px',
-                        overflow: 'hidden',
-                        backgroundColor: '#f8fafc',
-                        cursor: 'pointer',
-                        transition: 'transform 0.18s ease',
-                      }}
-                      onClick={() => setZoomImage({ url: frontUrl, title: 'Anverso del Documento' })}
-                    >
-                      <div style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f1f5f9' }}>
-                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155' }}>
-                          Anverso (Frontal)
-                        </span>
-                        <span style={{ fontSize: '0.74rem', color: '#044e42', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Eye size={12} /> Ampliar
-                        </span>
-                      </div>
-                      <img
-                        src={frontUrl}
-                        alt="Anverso del Documento"
-                        style={{ width: '100%', height: '180px', objectFit: 'contain', backgroundColor: '#0f172a' }}
-                      />
-                    </div>
-                  )}
-
-                  {backUrl && (
-                    <div
-                      style={{
-                        border: '1.5px solid #e2e8f0',
-                        borderRadius: '12px',
-                        overflow: 'hidden',
-                        backgroundColor: '#f8fafc',
-                        cursor: 'pointer',
-                        transition: 'transform 0.18s ease',
-                      }}
-                      onClick={() => setZoomImage({ url: backUrl, title: 'Reverso del Documento' })}
-                    >
-                      <div style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f1f5f9' }}>
-                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155' }}>
-                          Reverso (Posterior)
-                        </span>
-                        <span style={{ fontSize: '0.74rem', color: '#044e42', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Eye size={12} /> Ampliar
-                        </span>
-                      </div>
-                      <img
-                        src={backUrl}
-                        alt="Reverso del Documento"
-                        style={{ width: '100%', height: '180px', objectFit: 'contain', backgroundColor: '#0f172a' }}
-                      />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="docs-preview-list">
-                  <div className="doc-item">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <FileText size={16} className="text-emerald" />
-                      <span>Cédula de Identidad Anverso y Reverso (Documento pre-cargado en BD)</span>
-                    </span>
-                    <span className="doc-tag">Registrado</span>
+          {/* Scrollable Body */}
+          <div className="slide-over-body">
+            {/* TAB 1: Document Scans / Previews */}
+            {activeTab === 'docs' && (
+              <div className="drawer-tab-content">
+                <div className="audit-section-hero">
+                  <div className="hero-text">
+                    <span className="detail-section-title">Cotejo de Documentos Oficiales</span>
+                    <p className="hero-desc">
+                      Haz clic en cualquier imagen para abrir el visualizador de alta resolución y cotejar sellos, firmas y fotografía del titular.
+                    </p>
                   </div>
                 </div>
-              )}
-            </div>
 
-            {/* Feedback Input when Requires Docs is clicked */}
-            {actionMode === 'requires_docs' && (
-              <div style={{ marginTop: '20px', padding: '16px', borderRadius: '12px', backgroundColor: '#fff7ed', border: '1.5px solid #fed7aa' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: '#ea580c', fontWeight: 700 }}>
-                  <AlertTriangle size={18} />
-                  <span>Especificar Documentos o Correcciones Requeridas</span>
+                {frontUrl || backUrl ? (
+                  <div className="audit-scans-grid">
+                    {/* Anverso */}
+                    {frontUrl ? (
+                      <div
+                        className="audit-scan-card"
+                        onClick={() => setZoomImage({ url: frontUrl, title: `Anverso - ${item.name} (${item.ciDocument})` })}
+                      >
+                        <div className="scan-card-header">
+                          <span className="scan-side-tag">Anverso (Frontal)</span>
+                          <span className="scan-zoom-pill">
+                            <ZoomIn size={13} />
+                            <span>Ampliar</span>
+                          </span>
+                        </div>
+                        <div className="scan-image-viewport">
+                          <img src={frontUrl} alt="Anverso del Documento de Identidad" />
+                          <div className="scan-hover-overlay">
+                            <Eye size={20} />
+                            <span>Ver en pantalla completa</span>
+                          </div>
+                        </div>
+                        <div className="scan-card-footer">
+                          <span className="scan-meta-txt">Documento: {item.ciDocument}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="audit-scan-card empty">
+                        <div className="scan-placeholder-box">
+                          <FileText size={32} className="text-muted" />
+                          <span>Sin foto de anverso</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Reverso */}
+                    {backUrl ? (
+                      <div
+                        className="audit-scan-card"
+                        onClick={() => setZoomImage({ url: backUrl, title: `Reverso - ${item.name} (${item.ciDocument})` })}
+                      >
+                        <div className="scan-card-header">
+                          <span className="scan-side-tag">Reverso (Posterior)</span>
+                          <span className="scan-zoom-pill">
+                            <ZoomIn size={13} />
+                            <span>Ampliar</span>
+                          </span>
+                        </div>
+                        <div className="scan-image-viewport">
+                          <img src={backUrl} alt="Reverso del Documento de Identidad" />
+                          <div className="scan-hover-overlay">
+                            <Eye size={20} />
+                            <span>Ver en pantalla completa</span>
+                          </div>
+                        </div>
+                        <div className="scan-card-footer">
+                          <span className="scan-meta-txt">Firma y código de control</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="audit-scan-card empty">
+                        <div className="scan-placeholder-box">
+                          <FileText size={32} className="text-muted" />
+                          <span>Sin foto de reverso</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="audit-empty-docs-card">
+                    <FileText size={36} className="text-emerald" />
+                    <h4>Documentación Digital Registrada</h4>
+                    <p>El usuario completó el registro con documento {item.ciDocument}. Las copias escaneadas están guardadas en el expediente.</p>
+                  </div>
+                )}
+
+                {/* Verification Checkpoint Advice */}
+                <div className="audit-verification-checklist">
+                  <div className="checklist-title">Puntos Clave de Control</div>
+                  <div className="checklist-items">
+                    <div className="checklist-row">
+                      <CheckCircle2 size={16} className="text-emerald" />
+                      <span>El nombre completo coincide exactamente con el titular del carnet.</span>
+                    </div>
+                    <div className="checklist-row">
+                      <CheckCircle2 size={16} className="text-emerald" />
+                      <span>El número de CI/NIT ({item.ciDocument}) es nítido y sin adulteraciones.</span>
+                    </div>
+                    <div className="checklist-row">
+                      <CheckCircle2 size={16} className="text-emerald" />
+                      <span>El documento se encuentra vigente y legible en ambas caras.</span>
+                    </div>
+                  </div>
                 </div>
-                <textarea
-                  rows={3}
-                  placeholder="Ej. La fotografía del anverso no es legible. Por favor adjunta una foto nítida de tu cédula de identidad."
-                  value={notesInput}
-                  onChange={(e) => setNotesInput(e.target.value)}
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #fdba74', fontSize: '0.88rem', boxSizing: 'border-box', fontFamily: 'inherit' }}
-                />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
-                  <Button variant="ghost" size="sm" onClick={() => setActionMode('none')}>
-                    Cancelar
-                  </Button>
-                  <Button variant="primary" size="sm" onClick={handleSendRequiresDocs} disabled={!notesInput.trim()}>
-                    Enviar Solicitud al Usuario
+
+                {/* Bottom Trigger to Jump to Dictamen */}
+                <div className="audit-tab-footer-action">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    className="w-full"
+                    onClick={() => setActiveTab('dictamen')}
+                  >
+                    <span>Emitir Resolución de Auditoría</span>
+                    <ArrowRight size={16} style={{ marginLeft: '8px' }} />
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* Rejection Input when Reject is clicked */}
-            {actionMode === 'reject' && (
-              <div style={{ marginTop: '20px', padding: '16px', borderRadius: '12px', backgroundColor: '#fff1f2', border: '1.5px solid #fecdd3' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: '#e11d48', fontWeight: 700 }}>
-                  <XCircle size={18} />
-                  <span>Indicar Motivo de Rechazo</span>
+            {/* TAB 2: Expediente y Datos */}
+            {activeTab === 'expediente' && (
+              <div className="drawer-tab-content">
+                <div className="detail-section-title">Datos del Titular y Registro</div>
+
+                <div className="detail-field-list">
+                  <div className="detail-field-item">
+                    <span className="field-label">
+                      <UserCheck size={14} />
+                      <span>Nombre Completo / Titular</span>
+                    </span>
+                    <span className="field-value highlight">{item.name}</span>
+                  </div>
+
+                  {rawUser?.organizationName && (
+                    <div className="detail-field-item">
+                      <span className="field-label">
+                        <Building2 size={14} />
+                        <span>Razón Social / Organización (KYB)</span>
+                      </span>
+                      <span className="field-value">{rawUser.organizationName}</span>
+                    </div>
+                  )}
+
+                  <div className="detail-field-item">
+                    <span className="field-label">
+                      <FileCheck2 size={14} />
+                      <span>Cédula de Identidad / NIT / Registro</span>
+                    </span>
+                    <span className="field-value highlight text-emerald-dark">
+                      {rawUser?.documentType || 'CI'}: {item.ciDocument}
+                    </span>
+                  </div>
+
+                  <div className="detail-field-item">
+                    <span className="field-label">
+                      <Mail size={14} />
+                      <span>Correo Electrónico Registrado</span>
+                    </span>
+                    <span className="field-value">{item.email}</span>
+                  </div>
+
+                  <div className="detail-field-item">
+                    <span className="field-label">
+                      <Phone size={14} />
+                      <span>Teléfono de Contacto</span>
+                    </span>
+                    <span className="field-value">{item.phone || rawUser?.phone || 'No registrado'}</span>
+                  </div>
+
+                  <div className="detail-field-item">
+                    <span className="field-label">
+                      <Clock size={14} />
+                      <span>Fecha de Envío de Documentación</span>
+                    </span>
+                    <span className="field-value">{item.submissionDate}</span>
+                  </div>
+
+                  {rawUser?.createdAt && (
+                    <div className="detail-field-item">
+                      <span className="field-label">
+                        <Calendar size={14} />
+                        <span>Fecha de Registro en Plataforma</span>
+                      </span>
+                      <span className="field-value">
+                        {new Date(rawUser.createdAt).toLocaleDateString('es-ES', {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <textarea
-                  rows={3}
-                  placeholder="Ej. El documento no coincide con el titular o se encuentra adulterado."
-                  value={rejectionReasonInput}
-                  onChange={(e) => setRejectionReasonInput(e.target.value)}
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #fda4af', fontSize: '0.88rem', boxSizing: 'border-box', fontFamily: 'inherit' }}
-                />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
-                  <Button variant="ghost" size="sm" onClick={() => setActionMode('none')}>
-                    Cancelar
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={handleSendRejection} disabled={!rejectionReasonInput.trim()} style={{ color: '#e11d48', borderColor: '#fecdd3' }}>
-                    Confirmar Rechazo
-                  </Button>
+
+                {/* Previous Review Feedback */}
+                {rawUser?.kycNotes && (
+                  <div className="audit-feedback-card warning">
+                    <div className="feedback-header">
+                      <AlertTriangle size={16} />
+                      <span>Observaciones Anteriores</span>
+                    </div>
+                    <p>{rawUser.kycNotes}</p>
+                  </div>
+                )}
+
+                {rawUser?.kycRejectionReason && (
+                  <div className="audit-feedback-card danger">
+                    <div className="feedback-header">
+                      <XCircle size={16} />
+                      <span>Motivo de Rechazo Anterior</span>
+                    </div>
+                    <p>{rawUser.kycRejectionReason}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: Dictamen & Acciones de Auditoría */}
+            {activeTab === 'dictamen' && (
+              <div className="drawer-tab-content">
+                <div className="detail-section-title">Resolución de Verificación</div>
+                <p className="actions-card-desc">
+                  Selecciona la resolución correspondiente para esta solicitud de identidad. El usuario recibirá la notificación de inmediato en su panel.
+                </p>
+
+                {/* Option 1: Approval Card */}
+                <div className={`audit-decision-card approve ${item.status === 'verified' ? 'is-current' : ''}`}>
+                  <div className="decision-header">
+                    <div className="decision-icon-badge approve">
+                      <ShieldCheck size={20} />
+                    </div>
+                    <div className="decision-title-block">
+                      <h4>Aprobar y Verificar Identidad</h4>
+                      <p>Habilita al usuario para publicar proyectos ambientales o realizar donaciones institucionales.</p>
+                    </div>
+                  </div>
+                  <div className="decision-action-wrap">
+                    <button
+                      type="button"
+                      className="audit-btn btn-approve-solid"
+                      disabled={item.status === 'verified'}
+                      onClick={handleApprove}
+                    >
+                      <CheckCircle2 size={16} />
+                      <span>{item.status === 'verified' ? 'Identidad ya Verificada' : 'Aprobar Documentación'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Option 2: Request More Docs Card */}
+                <div className={`audit-decision-card request-docs ${actionMode === 'requires_docs' ? 'is-active' : ''}`}>
+                  <div className="decision-header">
+                    <div className="decision-icon-badge request-docs">
+                      <AlertTriangle size={20} />
+                    </div>
+                    <div className="decision-title-block">
+                      <h4>Solicitar Corrección de Documentos</h4>
+                      <p>Envía observaciones específicas (ej. documento borroso, ilegible o incompleto).</p>
+                    </div>
+                  </div>
+
+                  {actionMode === 'requires_docs' ? (
+                    <div className="decision-interactive-form">
+                      <label className="form-input-label">Instrucciones para el usuario:</label>
+                      <textarea
+                        rows={3}
+                        className="audit-textarea warning"
+                        placeholder="Ej. La fotografía del anverso no es legible. Por favor adjunta una foto nítida de tu cédula de identidad."
+                        value={notesInput}
+                        onChange={(e) => setNotesInput(e.target.value)}
+                        autoFocus
+                      />
+                      <div className="form-actions-row">
+                        <Button variant="ghost" size="sm" onClick={() => setActionMode('none')}>
+                          Cancelar
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={handleSendRequiresDocs}
+                          disabled={!notesInput.trim()}
+                        >
+                          Enviar Solicitud
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="decision-action-wrap">
+                      <button
+                        type="button"
+                        className="audit-btn btn-request-outline"
+                        onClick={() => setActionMode('requires_docs')}
+                      >
+                        <AlertTriangle size={16} />
+                        <span>Solicitar Documentación Complementaria</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Option 3: Reject Card */}
+                <div className={`audit-decision-card reject ${actionMode === 'reject' ? 'is-active' : ''}`}>
+                  <div className="decision-header">
+                    <div className="decision-icon-badge reject">
+                      <XCircle size={20} />
+                    </div>
+                    <div className="decision-title-block">
+                      <h4>Rechazar Solicitud</h4>
+                      <p>Deniega la verificación en caso de documentación adulterada o suplantación.</p>
+                    </div>
+                  </div>
+
+                  {actionMode === 'reject' ? (
+                    <div className="decision-interactive-form">
+                      <label className="form-input-label">Motivo oficial de rechazo:</label>
+                      <textarea
+                        rows={3}
+                        className="audit-textarea danger"
+                        placeholder="Ej. El documento no coincide con el titular registrado o se encuentra vencido."
+                        value={rejectionReasonInput}
+                        onChange={(e) => setRejectionReasonInput(e.target.value)}
+                        autoFocus
+                      />
+                      <div className="form-actions-row">
+                        <Button variant="ghost" size="sm" onClick={() => setActionMode('none')}>
+                          Cancelar
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="btn-reject-confirm"
+                          onClick={handleSendRejection}
+                          disabled={!rejectionReasonInput.trim()}
+                        >
+                          Confirmar Rechazo
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="decision-action-wrap">
+                      <button
+                        type="button"
+                        className="audit-btn btn-reject-outline"
+                        onClick={() => setActionMode('reject')}
+                      >
+                        <XCircle size={16} />
+                        <span>Rechazar Verificación</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Footer */}
-          {actionMode === 'none' && (
-            <div className="kyc-modal-footer">
-              <div className="status-actions">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setActionMode('requires_docs')}
-                >
-                  <AlertTriangle size={14} style={{ display: 'inline', marginRight: '6px' }} />
-                  Requiere Documentación
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setActionMode('reject')}
-                  style={{ color: '#e11d48' }}
-                >
-                  <XCircle size={14} style={{ display: 'inline', marginRight: '6px' }} />
-                  Rechazar
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleApprove}
-                >
-                  <ShieldCheck size={14} style={{ display: 'inline', marginRight: '6px' }} />
-                  Aprobar y Verificar
-                </Button>
-              </div>
+          {/* Drawer Footer */}
+          <div className="slide-over-footer">
+            <div className="drawer-footer-left">
+              <span className="drawer-footer-id">Ref: {item.id.slice(0, 10)}...</span>
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Lightbox / Zoom Modal */}
-      {zoomImage && (
-        <div
-          className="kyc-modal-overlay"
-          style={{ zIndex: 10000, backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
-          onClick={() => setZoomImage(null)}
-        >
-          <div
-            style={{
-              position: 'relative',
-              maxWidth: '90vw',
-              maxHeight: '90vh',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#ffffff', marginBottom: '12px' }}>
-              <span style={{ fontWeight: 700, fontSize: '1.1rem' }}>{zoomImage.title}</span>
+            <div className="drawer-footer-actions">
               <button
                 type="button"
-                onClick={() => setZoomImage(null)}
-                style={{ background: 'none', border: 'none', color: '#ffffff', cursor: 'pointer' }}
+                className="action-btn secondary btn-close-drawer"
+                onClick={onClose}
               >
-                <X size={24} />
+                Cerrar
+              </button>
+              {item.status !== 'verified' && (
+                <button
+                  type="button"
+                  className="drawer-quick-approve-btn"
+                  onClick={handleApprove}
+                >
+                  <ShieldCheck size={16} />
+                  <span>Aprobar Ahora</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Lightbox / High-Res Zoom Modal */}
+      {zoomImage && (
+        <div
+          className="kyc-lightbox-backdrop"
+          onClick={() => setZoomImage(null)}
+        >
+          <div className="kyc-lightbox-container" onClick={(e) => e.stopPropagation()}>
+            <div className="kyc-lightbox-header">
+              <div className="lightbox-title-wrap">
+                <FileCheck2 size={18} className="text-emerald" />
+                <span className="lightbox-title">{zoomImage.title}</span>
+              </div>
+              <button
+                type="button"
+                className="kyc-lightbox-close"
+                onClick={() => setZoomImage(null)}
+                title="Cerrar visor (Esc)"
+              >
+                <X size={22} />
               </button>
             </div>
-            <img
-              src={zoomImage.url}
-              alt={zoomImage.title}
-              style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}
-            />
+            <div className="kyc-lightbox-body">
+              <img src={zoomImage.url} alt={zoomImage.title} className="lightbox-image" />
+            </div>
+            <div className="kyc-lightbox-footer">
+              <span>Usa el scroll o gestos táctiles para inspeccionar detalles del carnet</span>
+              <a
+                href={zoomImage.url}
+                target="_blank"
+                rel="noreferrer"
+                className="lightbox-open-external"
+              >
+                <span>Abrir archivo original</span>
+                <ExternalLink size={14} />
+              </a>
+            </div>
           </div>
         </div>
       )}
