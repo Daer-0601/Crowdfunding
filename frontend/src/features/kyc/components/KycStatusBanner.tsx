@@ -80,7 +80,7 @@ export const KycStatusBanner: FC<KycStatusBannerProps> = ({ onStartKyc }) => {
     );
   }
 
-  // Pending State
+  // Pending State (Active request in review)
   if (hasSubmitted) {
     return (
       <div className="kyc-dashboard-banner banner-pending">
@@ -95,10 +95,10 @@ export const KycStatusBanner: FC<KycStatusBannerProps> = ({ onStartKyc }) => {
             </p>
           </div>
         </div>
-        <button type="button" className="banner-btn-cta btn-emerald" onClick={onStartKyc}>
-          <span>Actualizar Documentos</span>
-          <ArrowRight size={14} style={{ display: 'inline', marginLeft: '6px' }} />
-        </button>
+        <div className="banner-status-tag pending">
+          <Clock size={14} />
+          <span>Revisión en curso</span>
+        </div>
       </div>
     );
   }
