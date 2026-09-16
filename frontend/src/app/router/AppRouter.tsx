@@ -45,9 +45,13 @@ export const AppRouter: FC = () => {
   const { user, isAuthenticated, isBootstrapping, logout, homeRoute } = useAuth();
   const [currentRoute, setCurrentRoute] = useState<string>('home');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('1');
+  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
 
   const navigate = useCallback(
     (route: string) => {
+      if (route !== 'creator-campaign-create') {
+        setEditingCampaignId(null);
+      }
       if (isProtectedRoute(route) && !canAccessRoute(route, user?.role)) {
         if (!user) {
           setCurrentRoute('login');
@@ -148,7 +152,14 @@ export const AppRouter: FC = () => {
       case 'creator':
         return (
           <CreatorDashboardPage
-            onCreateProject={() => navigate('creator-campaign-create')}
+            onCreateProject={() => {
+              setEditingCampaignId(null);
+              navigate('creator-campaign-create');
+            }}
+            onContinueCampaign={(campaignId) => {
+              setEditingCampaignId(campaignId);
+              setCurrentRoute('creator-campaign-create');
+            }}
             onNavigate={handleCreatorNavigate}
             onLogout={handleLogout}
           />
@@ -156,7 +167,12 @@ export const AppRouter: FC = () => {
       case 'creator-campaign-create':
         return (
           <CampaignCreationWizardPage
-            onExit={() => navigate('creator')}
+            key={editingCampaignId ?? 'new-campaign'}
+            campaignId={editingCampaignId}
+            onExit={() => {
+              setEditingCampaignId(null);
+              navigate('creator');
+            }}
             onNavigate={handleCreatorNavigate}
             onLogout={handleLogout}
           />

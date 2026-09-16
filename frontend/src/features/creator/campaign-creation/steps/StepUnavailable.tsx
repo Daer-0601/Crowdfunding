@@ -5,37 +5,40 @@ import './StepGeneralInfo.css';
 import './StepUnavailable.css';
 
 export interface StepUnavailableProps {
+  step: 4 | 6;
+  title: string;
+  message: string;
   onNext: () => void;
   onPrevious: () => void;
 }
 
-export function StepUnavailable({ onNext, onPrevious }: StepUnavailableProps) {
+export function StepUnavailable({
+  step,
+  title,
+  message,
+  onNext,
+  onPrevious,
+}: StepUnavailableProps) {
   return (
     <section className="step-general-info">
-      <CampaignStepProgress step={4} />
+      <CampaignStepProgress step={step} />
 
       <div className="step-general-info__layout">
-        <CampaignCreationNav currentStep={4} />
+        <CampaignCreationNav currentStep={step} />
 
         <div className="step-general-info__content">
           <header className="step-general-info__header">
-            <h1>Plan y presupuesto</h1>
-            <p>Este paso está pendiente.</p>
+            <h1>{title}</h1>
+            <p>No disponible en este MVP</p>
           </header>
 
-          <p className="step-unavailable__note">
-            El modelo actual de Campaign no tiene campos persistentes para plan o presupuesto.
-            Puedes continuar al financiamiento sin registrar datos aquí.
-          </p>
+          <p className="step-unavailable__note">{message}</p>
 
           <div className="step-general-info__actions">
             <Button variant="tertiary" onClick={onPrevious}>
               Atrás
             </Button>
             <div className="step-general-info__actions-right">
-              <Button variant="secondary" disabled>
-                Guardar progreso
-              </Button>
               <Button variant="primary" onClick={onNext}>
                 Siguiente
               </Button>

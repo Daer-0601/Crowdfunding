@@ -17,12 +17,14 @@ export interface StepFundingProps {
   draft: CampaignCreationDraft;
   onChange: (patch: Partial<CampaignCreationDraft>) => void;
   onPrevious: () => void;
+  onNext: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
   createdCampaignId: string | null;
   submitError: string | null;
   isDirty: boolean;
   saveFeedback: 'created' | 'updated' | null;
+  disableEdit?: boolean;
 }
 
 function parseGoalAmount(raw: string): number | null {
@@ -38,17 +40,22 @@ export function StepFunding({
   draft,
   onChange,
   onPrevious,
+  onNext,
   onSubmit,
   isSubmitting,
   createdCampaignId,
   submitError,
   isDirty,
   saveFeedback,
+  disableEdit = false,
 }: StepFundingProps) {
   const canContinue = canProceedStep5(draft);
   const alreadyCreated = createdCampaignId !== null;
   const canSubmit =
-    canCreateCampaign(draft) && !isSubmitting && (!alreadyCreated || isDirty);
+    !disableEdit &&
+    canCreateCampaign(draft) &&
+    !isSubmitting &&
+    (!alreadyCreated || isDirty);
   const goalAmountValue = draft.goalAmount === null ? '' : String(draft.goalAmount);
   const showGoalError =
     draft.goalAmount !== null &&
@@ -84,7 +91,11 @@ export function StepFunding({
                     title={option.title}
                     description={option.description}
                     selected={draft.fundingModel === option.value}
-                    onSelect={(value: FundingModelValue) => onChange({ fundingModel: value })}
+                    onSelect={(value: FundingModelValue) => {
+                      if (!disableEdit) {
+                        onChange({ fundingModel: value });
+                      }
+                    }}
                   />
                 ))}
               </div>
@@ -101,6 +112,7 @@ export function StepFunding({
               value={goalAmountValue}
               placeholder="Monto en BOB"
               helperText={`Mínimo ${MIN_GOAL_AMOUNT} BOB.`}
+              disabled={disableEdit}
               error={
                 showGoalError
                   ? `La meta debe estar entre ${MIN_GOAL_AMOUNT} y ${MAX_GOAL_AMOUNT} BOB.`
@@ -117,11 +129,8 @@ export function StepFunding({
               Atrás
             </Button>
             <div className="step-funding__actions-right">
-              <Button variant="secondary" disabled>
-                Guardar progreso
-              </Button>
               <Button
-                variant="primary"
+                variant="secondary"
                 onClick={onSubmit}
                 disabled={!canSubmit}
               >
@@ -130,6 +139,13 @@ export function StepFunding({
                   : alreadyCreated
                     ? 'Actualizar borrador'
                     : 'Guardar borrador'}
+              </Button>
+              <Button
+                variant="primary"
+                onClick={onNext}
+                disabled={!canContinue}
+              >
+                Siguiente
               </Button>
             </div>
           </div>
@@ -142,7 +158,7 @@ export function StepFunding({
           ) : saveFeedback === 'created' ? (
             <p className="step-funding__success">Campaña guardada como borrador.</p>
           ) : !canContinue ? (
-            <p className="step-funding__ready">Completa el modelo y la meta para guardar.</p>
+            <p className="step-funding__ready">Completa el modelo y la meta para continuar.</p>
           ) : alreadyCreated && !isDirty ? (
             <p className="step-funding__ready">No hay cambios pendientes por guardar.</p>
           ) : null}

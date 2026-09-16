@@ -2,3 +2,8 @@ export * from './create-campaign.use-case';
 export * from './update-campaign.use-case';
 export * from './get-campaign-by-id.use-case';
 export * from './get-campaigns.use-case';
+export * from './get-my-campaigns.use-case';
+export * from './get-pending-review-campaigns.use-case';
+export * from './submit-campaign-for-review.use-case';
+export * from './review-campaign.use-case';
+export * from './publish-campaign.use-case';

@@ -6,6 +6,11 @@ import { CreateCampaignUseCase } from './application/use-cases/create-campaign.u
 import { UpdateCampaignUseCase } from './application/use-cases/update-campaign.use-case';
 import { GetCampaignByIdUseCase } from './application/use-cases/get-campaign-by-id.use-case';
 import { GetCampaignsUseCase } from './application/use-cases/get-campaigns.use-case';
+import { GetMyCampaignsUseCase } from './application/use-cases/get-my-campaigns.use-case';
+import { GetPendingReviewCampaignsUseCase } from './application/use-cases/get-pending-review-campaigns.use-case';
+import { SubmitCampaignForReviewUseCase } from './application/use-cases/submit-campaign-for-review.use-case';
+import { ReviewCampaignUseCase } from './application/use-cases/review-campaign.use-case';
+import { PublishCampaignUseCase } from './application/use-cases/publish-campaign.use-case';
 import { CampaignController } from './infrastructure/controllers/campaign.controller';
 
 @Module({
@@ -20,6 +25,11 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     UpdateCampaignUseCase,
     GetCampaignByIdUseCase,
     GetCampaignsUseCase,
+    GetMyCampaignsUseCase,
+    GetPendingReviewCampaignsUseCase,
+    SubmitCampaignForReviewUseCase,
+    ReviewCampaignUseCase,
+    PublishCampaignUseCase,
   ],
   exports: [
     CAMPAIGN_REPOSITORY_PORT,
@@ -27,6 +37,11 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     UpdateCampaignUseCase,
     GetCampaignByIdUseCase,
     GetCampaignsUseCase,
+    GetMyCampaignsUseCase,
+    GetPendingReviewCampaignsUseCase,
+    SubmitCampaignForReviewUseCase,
+    ReviewCampaignUseCase,
+    PublishCampaignUseCase,
   ],
 })
 export class CampaignsModule {}

@@ -16,6 +16,12 @@ describe('Campaign Domain Entity', () => {
     shortSummary: 'Plantación comunitaria de especies autóctonas en la sierra.',
   };
 
+  function toPublished(campaign: Campaign): void {
+    campaign.submitForReview();
+    campaign.approve();
+    campaign.publish();
+  }
+
   it('should create a valid draft campaign', () => {
     const campaign = Campaign.create(baseCommand);
 
@@ -65,13 +71,54 @@ describe('Campaign Domain Entity', () => {
     expect(campaign.isEditable()).toBe(true);
   });
 
-  it('should reject updates when the campaign is not a draft', () => {
+  it('should allow updates when status is changes_requested', () => {
     const campaign = Campaign.create(baseCommand);
-    campaign.publish();
+    campaign.submitForReview();
+    campaign.requestChanges();
+
+    campaign.updateDetails({ title: 'Ajuste tras solicitud de cambios' });
+
+    expect(campaign.getTitle()).toBe('Ajuste tras solicitud de cambios');
+    expect(campaign.getStatus().getValue()).toBe('changes_requested');
+  });
+
+  it('should reject updates when the campaign is published', () => {
+    const campaign = Campaign.create(baseCommand);
+    toPublished(campaign);
 
     expect(() => {
       campaign.updateDetails({ title: 'No se puede editar publicada' });
     }).toThrow('No se puede editar una campaña en estado "published".');
+  });
+
+  it('should submit draft for review then approve and publish', () => {
+    const campaign = Campaign.create(baseCommand);
+
+    campaign.submitForReview();
+    expect(campaign.getStatus().isPendingReview()).toBe(true);
+
+    campaign.approve();
+    expect(campaign.getStatus().isApproved()).toBe(true);
+
+    campaign.publish();
+    expect(campaign.getStatus().isPublished()).toBe(true);
+    expect(campaign.getPublishedAt()).not.toBeNull();
+  });
+
+  it('should reject publish from draft', () => {
+    const campaign = Campaign.create(baseCommand);
+
+    expect(() => campaign.publish()).toThrow(
+      'Solo se pueden publicar campañas en estado approved.',
+    );
+  });
+
+  it('should reject approve from draft', () => {
+    const campaign = Campaign.create(baseCommand);
+
+    expect(() => campaign.approve()).toThrow(
+      'Solo se pueden aprobar campañas en pending_review.',
+    );
   });
 
   it('should accept funds and mark as completed when goal is reached', () => {
@@ -83,7 +130,7 @@ describe('Campaign Domain Entity', () => {
       shortSummary: 'Instalación de paneles solares fotovoltaicos en zona rural.',
     });
 
-    campaign.publish();
+    toPublished(campaign);
     expect(campaign.getStatus().isPublished()).toBe(true);
 
     campaign.addFunds(500);

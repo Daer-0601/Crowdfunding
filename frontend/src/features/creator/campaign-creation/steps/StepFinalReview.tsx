@@ -1,0 +1,193 @@
+import { Button } from '../../../../shared/index.ts';
+import { CampaignCreationNav } from '../components/CampaignCreationNav.tsx';
+import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
+import type { CampaignCreationDraft } from '../types.ts';
+import {
+  CAMPAIGN_CATEGORY_OPTIONS,
+  CAMPAIGN_TYPE_OPTIONS,
+  FUNDING_MODEL_OPTIONS,
+} from '../types.ts';
+import { canCreateCampaign } from '../state.ts';
+import './StepGeneralInfo.css';
+
+export interface StepFinalReviewProps {
+  draft: CampaignCreationDraft;
+  campaignStatus: string | null;
+  kycStatus?: string | null;
+  coverImageUrl?: string | null;
+  isSubmitting: boolean;
+  isDirty: boolean;
+  createdCampaignId: string | null;
+  submitError: string | null;
+  saveFeedback: 'created' | 'updated' | 'submitted' | null;
+  onPrevious: () => void;
+  onSaveDraft: () => void;
+  onSubmitReview: () => void;
+}
+
+function labelOf<T extends string>(
+  options: ReadonlyArray<{ value: T; title?: string; label?: string }>,
+  value: T | null,
+): string {
+  if (!value) return 'Sin definir';
+  const found = options.find((option) => option.value === value);
+  return found?.title ?? found?.label ?? value;
+}
+
+export function StepFinalReview({
+  draft,
+  campaignStatus,
+  kycStatus,
+  coverImageUrl,
+  isSubmitting,
+  isDirty,
+  createdCampaignId,
+  submitError,
+  saveFeedback,
+  onPrevious,
+  onSaveDraft,
+  onSubmitReview,
+}: StepFinalReviewProps) {
+  const canSubmit =
+    Boolean(createdCampaignId) &&
+    canCreateCampaign(draft) &&
+    !isSubmitting &&
+    (campaignStatus === 'draft' || campaignStatus === 'changes_requested');
+
+  const readOnlySubmitted =
+    campaignStatus === 'pending_review' ||
+    campaignStatus === 'approved' ||
+    campaignStatus === 'published' ||
+    campaignStatus === 'rejected';
+
+  return (
+    <section className="step-general-info">
+      <CampaignStepProgress step={8} />
+
+      <div className="step-general-info__layout">
+        <CampaignCreationNav currentStep={8} />
+
+        <div className="step-general-info__content">
+          <header className="step-general-info__header">
+            <h1>Revisión final</h1>
+            <p>Confirma la información antes de enviar tu campaña a revisión.</p>
+          </header>
+
+          <div className="step-general-info__form">
+            <section>
+              <h3>Tipo</h3>
+              <p className="meta-text">
+                {labelOf(CAMPAIGN_TYPE_OPTIONS, draft.campaignType)}
+              </p>
+            </section>
+
+            <section>
+              <h3>Información general</h3>
+              <p className="meta-text">
+                <strong>{draft.title || 'Sin título'}</strong>
+                <br />
+                Categoría: {labelOf(CAMPAIGN_CATEGORY_OPTIONS, draft.category)}
+                <br />
+                Ubicación: {draft.location || 'Sin definir'}
+                <br />
+                Resumen: {draft.shortSummary || 'Sin resumen'}
+              </p>
+              {coverImageUrl ? (
+                <img
+                  src={coverImageUrl}
+                  alt="Portada de la campaña"
+                  style={{ maxWidth: '100%', maxHeight: 180, objectFit: 'cover', borderRadius: 8 }}
+                />
+              ) : (
+                <p className="meta-text">Portada: sin imagen persistida (placeholder).</p>
+              )}
+            </section>
+
+            <section>
+              <h3>Historia e impacto</h3>
+              <p className="meta-text">Problema: {draft.problem || '—'}</p>
+              <p className="meta-text">Solución: {draft.solution || '—'}</p>
+              <p className="meta-text">Beneficiarios: {draft.beneficiaries || '—'}</p>
+              <p className="meta-text">Impacto esperado: {draft.expectedImpact || '—'}</p>
+              <p className="meta-text">Indicadores: {draft.impactIndicators || '—'}</p>
+            </section>
+
+            <section>
+              <h3>Plan y presupuesto</h3>
+              <p className="meta-text">
+                No hay información estructurada persistible en el modelo actual.
+              </p>
+            </section>
+
+            <section>
+              <h3>Financiamiento</h3>
+              <p className="meta-text">
+                Modelo: {labelOf(FUNDING_MODEL_OPTIONS, draft.fundingModel)}
+                <br />
+                Meta: {draft.goalAmount != null ? `${draft.goalAmount} BOB` : 'Sin definir'}
+              </p>
+            </section>
+
+            <section>
+              <h3>Recompensas</h3>
+              <p className="meta-text">No disponible en este MVP (sin soporte en schema).</p>
+            </section>
+
+            <section>
+              <h3>Verificación KYC</h3>
+              <p className="meta-text">Estado actual: {kycStatus ?? 'desconocido'}</p>
+            </section>
+
+            {campaignStatus ? (
+              <p className="meta-text">Estado de campaña: {campaignStatus}</p>
+            ) : null}
+          </div>
+
+          <div className="step-general-info__actions">
+            <Button variant="tertiary" onClick={onPrevious} disabled={isSubmitting}>
+              Atrás
+            </Button>
+            <div className="step-general-info__actions-right">
+              {!readOnlySubmitted ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    onClick={onSaveDraft}
+                    disabled={isSubmitting || (!!createdCampaignId && !isDirty)}
+                  >
+                    {isSubmitting ? 'Guardando…' : 'Guardar borrador'}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={onSubmitReview}
+                    disabled={!canSubmit || isDirty}
+                  >
+                    Enviar a revisión
+                  </Button>
+                </>
+              ) : (
+                <Button variant="primary" disabled>
+                  Enviada / no editable
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {submitError ? (
+            <p className="meta-text" role="alert">
+              {submitError}
+            </p>
+          ) : null}
+          {saveFeedback === 'submitted' ? (
+            <p className="meta-text">Campaña enviada a revisión.</p>
+          ) : saveFeedback === 'updated' || saveFeedback === 'created' ? (
+            <p className="meta-text">Borrador guardado.</p>
+          ) : null}
+          {isDirty && canSubmit ? (
+            <p className="meta-text">Guarda los cambios antes de enviar a revisión.</p>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -26,6 +26,7 @@ import { KycStatusBadge } from './components/KycStatusBadge.tsx';
 import { KycDetailModal } from './components/KycDetailModal.tsx';
 import { AdminUsersView } from './components/AdminUsersView.tsx';
 import { AdminDashboardView } from './components/AdminDashboardView.tsx';
+import { AdminCampaignReviewView } from './components/AdminCampaignReviewView.tsx';
 import { DynamicPagination } from './components/DynamicPagination.tsx';
 import type { KycRowItem } from './types/admin.types.ts';
 import { useAuth } from '../auth/context/useAuth.ts';
@@ -276,6 +277,8 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           {activeMenu === 'usuarios' && (
             <AdminUsersView onNavigateToKyc={() => setActiveMenu('verificacion')} />
           )}
+
+          {activeMenu === 'revision' && <AdminCampaignReviewView />}
 
           {activeMenu === 'verificacion' && (
             <>

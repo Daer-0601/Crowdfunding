@@ -57,7 +57,19 @@ export class CampaignStatus {
   }
 
   public isEditableByCreator(): boolean {
-    return this.value === 'draft';
+    return this.value === 'draft' || this.value === 'changes_requested';
+  }
+
+  public canSubmitForReview(): boolean {
+    return this.value === 'draft' || this.value === 'changes_requested';
+  }
+
+  public isPendingReview(): boolean {
+    return this.value === 'pending_review';
+  }
+
+  public isApproved(): boolean {
+    return this.value === 'approved';
   }
 
   public isPublished(): boolean {
