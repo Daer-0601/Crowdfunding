@@ -1,18 +1,48 @@
 import type { FC } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ClipboardCheck,
+  Filter,
+  Search,
+} from 'lucide-react';
 import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
 import { formatCurrency } from '../../../shared/index.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
-import { CampaignDetailView } from '../../campaigns/components/CampaignDetailView.tsx';
+import { CAMPAIGN_STATUS_LABELS } from '../../campaigns/campaignStatusLabels.ts';
+import { CAMPAIGN_CATEGORY_OPTIONS } from '../../creator/campaign-creation/types.ts';
+import { CampaignReviewDrawer } from './CampaignReviewDrawer.tsx';
+import './AdminCampaignReviewView.css';
+
+type SortDir = 'asc' | 'desc';
+
+function categoryLabel(value: string): string {
+  return CAMPAIGN_CATEGORY_OPTIONS.find((o) => o.value === value)?.label ?? value;
+}
+
+function shortenId(id: string): string {
+  if (id.length <= 10) return id;
+  return `${id.slice(0, 6)}…${id.slice(-4)}`;
+}
 
 export const AdminCampaignReviewView: FC = () => {
   const [items, setItems] = useState<CampaignResponse[]>([]);
   const [selected, setSelected] = useState<CampaignResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isOpening, setIsOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
-  const [isActing, setIsActing] = useState(false);
+  const [openError, setOpenError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
+
+  const loadPending = async () => {
+    const data = await campaignsApi.listPendingReview();
+    setItems(data);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -20,9 +50,7 @@ export const AdminCampaignReviewView: FC = () => {
     void (async () => {
       try {
         const data = await campaignsApi.listPendingReview();
-        if (cancelled) {
-          return;
-        }
+        if (cancelled) return;
         setItems(data);
         setError(null);
       } catch (err) {
@@ -41,160 +69,235 @@ export const AdminCampaignReviewView: FC = () => {
     };
   }, []);
 
-  const reloadPending = async () => {
-    const data = await campaignsApi.listPendingReview();
-    setItems(data);
-  };
+  const categoriesInQueue = useMemo(() => {
+    const set = new Set(items.map((i) => i.category).filter(Boolean));
+    return Array.from(set).sort();
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = items.filter((item) => {
+      const matchesSearch = !q || item.title.toLowerCase().includes(q);
+      const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter;
+      return matchesSearch && matchesCategory;
+    });
+
+    list.sort((a, b) => {
+      const aTime = new Date(a.updatedAt || a.createdAt).getTime();
+      const bTime = new Date(b.updatedAt || b.createdAt).getTime();
+      return sortDir === 'asc' ? aTime - bTime : bTime - aTime;
+    });
+
+    return list;
+  }, [items, searchQuery, categoryFilter, sortDir]);
 
   const openDetail = async (id: string) => {
-    setActionError(null);
-    setActionFeedback(null);
+    setOpenError(null);
+    setIsOpening(true);
     try {
       const full = await campaignsApi.getById(id);
       setSelected(full);
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'No se pudo cargar el detalle.'));
+      setOpenError(getApiErrorMessage(err, 'No se pudo cargar el detalle.'));
+    } finally {
+      setIsOpening(false);
     }
   };
 
-  const runAction = async (
-    action: 'approve' | 'reject' | 'requestChanges' | 'publish',
-    id: string,
-  ) => {
-    if (isActing) {
-      return;
-    }
-    setIsActing(true);
-    setActionError(null);
-    setActionFeedback(null);
-    try {
-      let updated: CampaignResponse;
-      if (action === 'approve') {
-        updated = await campaignsApi.approve(id);
-        setActionFeedback('Campaña aprobada.');
-      } else if (action === 'reject') {
-        updated = await campaignsApi.reject(id);
-        setActionFeedback('Campaña rechazada.');
-      } else if (action === 'requestChanges') {
-        updated = await campaignsApi.requestChanges(id);
-        setActionFeedback('Se solicitaron cambios al creador.');
-      } else {
-        updated = await campaignsApi.publish(id);
-        setActionFeedback('Campaña publicada.');
+  const handleQueueRefresh = () => {
+    void (async () => {
+      try {
+        await loadPending();
+      } catch (err) {
+        setError(getApiErrorMessage(err, 'No se pudo actualizar la cola.'));
       }
-      setSelected(updated);
-      await reloadPending();
-    } catch (err) {
-      setActionError(getApiErrorMessage(err, 'No se pudo completar la acción.'));
-    } finally {
-      setIsActing(false);
-    }
+    })();
+  };
+
+  const toggleSort = () => {
+    setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
   };
 
   return (
-    <div className="admin-users-view">
+    <div className="admin-users-view admin-campaign-review">
       <div className="admin-section-header">
         <div className="section-title-wrap">
           <h1 className="admin-page-title">Revisión de campañas</h1>
           <p className="admin-page-subtitle">
-            Cola de campañas en pending_review, ordenadas por antigüedad.
+            Campañas enviadas por los creadores pendientes de evaluación.
           </p>
         </div>
       </div>
 
-      {isLoading ? <p>Cargando…</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
-      {!isLoading && !error && items.length === 0 ? (
-        <p>No hay campañas pendientes de revisión.</p>
+      <div className="campaign-review-summary">
+        <article className="campaign-review-summary-card">
+          <div className="campaign-review-summary-icon">
+            <ClipboardCheck size={20} />
+          </div>
+          <div>
+            <span className="campaign-review-summary-label">Pendientes de revisión</span>
+            <strong className="campaign-review-summary-value">{items.length}</strong>
+          </div>
+        </article>
+      </div>
+
+      <div className="admin-outside-toolbar">
+        <div className="search-filter-cluster">
+          <div className="search-input-wrapper">
+            <Search size={18} className="search-icon" />
+            <input
+              type="text"
+              className="admin-search-input"
+              placeholder="Buscar por título…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="filter-dropdown-anchor">
+            <button
+              type="button"
+              className="btn-filter-trigger"
+              onClick={() => setShowCategoryDropdown((v) => !v)}
+            >
+              <Filter size={16} />
+              <span>
+                {categoryFilter === 'all' ? 'Todas las categorías' : categoryLabel(categoryFilter)}
+              </span>
+            </button>
+            {showCategoryDropdown ? (
+              <div className="filter-dropdown-menu">
+                <button
+                  type="button"
+                  className={`filter-option ${categoryFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => {
+                    setCategoryFilter('all');
+                    setShowCategoryDropdown(false);
+                  }}
+                >
+                  Todas las categorías
+                </button>
+                {categoriesInQueue.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`filter-option ${categoryFilter === cat ? 'active' : ''}`}
+                    onClick={() => {
+                      setCategoryFilter(cat);
+                      setShowCategoryDropdown(false);
+                    }}
+                  >
+                    {categoryLabel(cat)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <button type="button" className="btn-filter-trigger" onClick={toggleSort}>
+            {sortDir === 'asc' ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
+            <span>Fecha de actualización</span>
+            <ArrowUpDown size={14} className="sort-icon-idle" />
+          </button>
+        </div>
+      </div>
+
+      {isLoading ? <p className="campaign-review-state">Cargando cola de revisión…</p> : null}
+      {error ? (
+        <p className="campaign-review-state campaign-review-state--error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {openError ? (
+        <p className="campaign-review-state campaign-review-state--error" role="alert">
+          {openError}
+        </p>
       ) : null}
 
-      <div className="admin-table-card">
-        <div className="verification-table-container">
-          <table className="verification-table">
-            <thead>
-              <tr>
-                <th>Título</th>
-                <th>Categoría</th>
-                <th>Propietario</th>
-                <th>Meta</th>
-                <th>Creada</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.title}</td>
-                  <td>{item.category}</td>
-                  <td>
-                    <code style={{ fontSize: 12 }}>{item.ownerUserId}</code>
-                  </td>
-                  <td>{formatCurrency(item.goalAmount, item.currency || 'BOB')}</td>
-                  <td>{new Date(item.createdAt).toLocaleDateString('es-BO')}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn-table-action"
-                      onClick={() => void openDetail(item.id)}
-                    >
-                      Ver detalle
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {!isLoading && !error && items.length === 0 ? (
+        <div className="campaign-review-empty">
+          <ClipboardCheck size={28} />
+          <h3>No hay campañas pendientes de revisión.</h3>
+          <p>Cuando un creador envíe una campaña, aparecerá en esta cola.</p>
         </div>
-      </div>
+      ) : null}
+
+      {!isLoading && !error && items.length > 0 ? (
+        <div className="admin-table-card">
+          <div className="verification-table-container">
+            <table className="verification-table">
+              <thead>
+                <tr>
+                  <th>Campaña</th>
+                  <th>Categoría</th>
+                  <th>Propietario</th>
+                  <th>Actualizado</th>
+                  <th>Meta</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="campaign-review-table-empty">
+                      Ninguna campaña coincide con los filtros.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredItems.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <div className="campaign-review-title-cell">
+                          <strong>{item.title}</strong>
+                          {item.shortSummary ? (
+                            <span className="campaign-review-title-sub">{item.shortSummary}</span>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td>{categoryLabel(item.category)}</td>
+                      <td>
+                        <code className="campaign-owner-id" title={item.ownerUserId}>
+                          {shortenId(item.ownerUserId)}
+                        </code>
+                      </td>
+                      <td>
+                        {new Date(item.updatedAt || item.createdAt).toLocaleDateString('es-BO')}
+                      </td>
+                      <td>{formatCurrency(item.goalAmount, item.currency || 'BOB')}</td>
+                      <td>
+                        <span className={`campaign-status-badge status-${item.status}`}>
+                          {CAMPAIGN_STATUS_LABELS[item.status] ?? item.status}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn-table-action"
+                          disabled={isOpening}
+                          onClick={() => void openDetail(item.id)}
+                        >
+                          Revisar
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="table-card-accent-footer" />
+        </div>
+      ) : null}
 
       {selected ? (
-        <div style={{ marginTop: 16 }}>
-          <p className="meta-text">
-            Limitación: motivos/comentarios de revisión no se persisten (schema sin historial).
-          </p>
-          {actionFeedback ? <p>{actionFeedback}</p> : null}
-          {actionError ? <p role="alert">{actionError}</p> : null}
-          <CampaignDetailView campaign={selected} variant="panel" />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-            {selected.status === 'pending_review' ? (
-              <>
-                <button
-                  type="button"
-                  disabled={isActing}
-                  onClick={() => void runAction('approve', selected.id)}
-                >
-                  Aprobar
-                </button>
-                <button
-                  type="button"
-                  disabled={isActing}
-                  onClick={() => void runAction('requestChanges', selected.id)}
-                >
-                  Solicitar cambios
-                </button>
-                <button
-                  type="button"
-                  disabled={isActing}
-                  onClick={() => void runAction('reject', selected.id)}
-                >
-                  Rechazar
-                </button>
-              </>
-            ) : null}
-            {selected.status === 'approved' ? (
-              <button
-                type="button"
-                disabled={isActing}
-                onClick={() => void runAction('publish', selected.id)}
-              >
-                Publicar
-              </button>
-            ) : null}
-            <button type="button" disabled={isActing} onClick={() => setSelected(null)}>
-              Cerrar detalle
-            </button>
-          </div>
-        </div>
+        <CampaignReviewDrawer
+          key={selected.id}
+          campaign={selected}
+          onClose={() => setSelected(null)}
+          onCampaignUpdated={setSelected}
+          onQueueShouldRefresh={handleQueueRefresh}
+        />
       ) : null}
     </div>
   );

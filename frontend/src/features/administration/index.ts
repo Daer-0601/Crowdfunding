@@ -8,6 +8,7 @@ export * from './components/CreateUserModal.tsx';
 export * from './components/AdminUsersView.tsx';
 export * from './components/AdminDashboardView.tsx';
 export * from './components/AdminCampaignReviewView.tsx';
+export * from './components/CampaignReviewDrawer.tsx';
 export * from './hooks/useKycVerification.ts';
 export * from './hooks/useUsersManagement.ts';
 export * from './types/admin.types.ts';
