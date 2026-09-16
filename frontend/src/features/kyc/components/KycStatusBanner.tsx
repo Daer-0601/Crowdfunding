@@ -89,14 +89,14 @@ export const KycStatusBanner: FC<KycStatusBannerProps> = ({ onStartKyc }) => {
             <Clock size={24} />
           </div>
           <div>
-            <h4 className="banner-title">Expediente en Proceso de Auditoría</h4>
+            <h4 className="banner-title">Tus documentos están en proceso de verificación</h4>
             <p className="banner-desc">
-              Tus documentos están en cola de revisión. Puedes actualizar tus datos o fotos en cualquier momento.
+              Hemos recibido tu expediente y nuestro equipo lo está revisando minuciosamente. Te notificaremos en cuanto finalice la auditoría.
             </p>
           </div>
         </div>
         <button type="button" className="banner-btn-cta btn-emerald" onClick={onStartKyc}>
-          <span>Actualizar / Subir Documentos</span>
+          <span>Actualizar Documentos</span>
           <ArrowRight size={14} style={{ display: 'inline', marginLeft: '6px' }} />
         </button>
       </div>
