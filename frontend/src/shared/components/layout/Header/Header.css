@@ -79,6 +79,12 @@
   white-space: nowrap;
 }
 
+.brotar-header__link.is-disabled,
+.brotar-header__link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .brotar-header__link:hover,
 .brotar-header__link.is-active {
   color: var(--brotar-green-institutional);

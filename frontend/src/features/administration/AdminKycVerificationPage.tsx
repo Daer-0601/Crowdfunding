@@ -33,9 +33,13 @@ import { useAuth } from '../auth/context/useAuth.ts';
 
 export interface AdminKycVerificationPageProps {
   onLogout?: () => void;
+  initialMenu?: string;
 }
 
-export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ onLogout }) => {
+export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
+  onLogout,
+  initialMenu,
+}) => {
   const { user } = useAuth();
   const {
     activeQueue,
@@ -55,7 +59,7 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
     handleUpdateStatus,
   } = useKycVerification();
 
-  const [activeMenu, setActiveMenu] = useState<string>('usuarios');
+  const [activeMenu, setActiveMenu] = useState<string>(initialMenu ?? 'usuarios');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState<boolean>(false);
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
@@ -495,7 +499,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
             </>
           )}
 
-          {activeMenu !== 'panel' && activeMenu !== 'usuarios' && activeMenu !== 'verificacion' && (
+          {activeMenu !== 'panel' &&
+            activeMenu !== 'usuarios' &&
+            activeMenu !== 'verificacion' &&
+            activeMenu !== 'revision' && (
             <div className="verification-card" style={{ padding: '48px', textAlign: 'center' }}>
               <h2>Módulo en Preparación</h2>
               <p style={{ color: '#64748b', marginTop: '8px' }}>
