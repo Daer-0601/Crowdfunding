@@ -44,6 +44,7 @@ export function CampaignCreationWizardPage({
   const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(campaignId);
   const [campaignStatus, setCampaignStatus] = useState<string | null>(null);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
+  const [coverCleared, setCoverCleared] = useState(false);
   const [isLoadingCampaign, setIsLoadingCampaign] = useState(Boolean(campaignId));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -69,6 +70,7 @@ export function CampaignCreationWizardPage({
         setCreatedCampaignId(campaign.id);
         setCampaignStatus(campaign.status);
         setCoverImageUrl(campaign.coverImageUrl);
+        setCoverCleared(false);
         setIsDirty(false);
         setLoadError(null);
         setCurrentStep(
@@ -92,6 +94,9 @@ export function CampaignCreationWizardPage({
 
   const patchDraft = useCallback((patch: Partial<CampaignCreationDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
+    if (patch.coverImage) {
+      setCoverCleared(false);
+    }
     setIsDirty(true);
     setSaveFeedback(null);
   }, []);
@@ -114,8 +119,23 @@ export function CampaignCreationWizardPage({
       return createdCampaignId;
     }
 
+    let nextCoverUrl = coverImageUrl;
+    const newCoverFile = draft.coverImage;
+    if (newCoverFile) {
+      nextCoverUrl = await campaignsApi.uploadCoverImage(newCoverFile);
+      setCoverImageUrl(nextCoverUrl);
+      setCoverCleared(false);
+      setDraft((previous) => ({ ...previous, coverImage: null }));
+    }
+
+    const coverOptions = newCoverFile
+      ? { coverImageUrl: nextCoverUrl as string }
+      : coverCleared
+        ? { coverImageUrl: null, clearCover: true as const }
+        : {};
+
     if (createdCampaignId) {
-      const payload = buildUpdateCampaignRequest(draft);
+      const payload = buildUpdateCampaignRequest(draft, coverOptions);
       if (!payload) {
         setSubmitError('Revisa la información ingresada.');
         return null;
@@ -124,12 +144,13 @@ export function CampaignCreationWizardPage({
       setCreatedCampaignId(updated.id);
       setCampaignStatus(updated.status);
       setCoverImageUrl(updated.coverImageUrl);
+      setCoverCleared(false);
       setSaveFeedback('updated');
       setIsDirty(false);
       return updated.id;
     }
 
-    const payload = buildCreateCampaignRequest(draft);
+    const payload = buildCreateCampaignRequest(draft, coverOptions);
     if (!payload) {
       setSubmitError('Revisa la información ingresada.');
       return null;
@@ -138,6 +159,7 @@ export function CampaignCreationWizardPage({
     setCreatedCampaignId(created.id);
     setCampaignStatus(created.status);
     setCoverImageUrl(created.coverImageUrl);
+    setCoverCleared(false);
     setSaveFeedback('created');
     setIsDirty(false);
     return created.id;
@@ -229,7 +251,14 @@ export function CampaignCreationWizardPage({
         return (
           <StepGeneralInfo
             draft={draft}
+            existingCoverImageUrl={coverCleared ? null : coverImageUrl}
             onChange={patchDraft}
+            onClearExistingCover={() => {
+              setCoverImageUrl(null);
+              setCoverCleared(true);
+              setIsDirty(true);
+              setSaveFeedback(null);
+            }}
             onPrevious={() => setCurrentStep(1)}
             onNext={() => setCurrentStep(3)}
           />

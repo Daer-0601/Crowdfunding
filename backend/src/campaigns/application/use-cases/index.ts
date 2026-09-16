@@ -7,3 +7,4 @@ export * from './get-pending-review-campaigns.use-case';
 export * from './submit-campaign-for-review.use-case';
 export * from './review-campaign.use-case';
 export * from './publish-campaign.use-case';
+export * from './upload-campaign-cover.use-case';

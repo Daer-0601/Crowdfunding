@@ -17,14 +17,18 @@ import './StepGeneralInfo.css';
 
 export interface StepGeneralInfoProps {
   draft: CampaignCreationDraft;
+  existingCoverImageUrl?: string | null;
   onChange: (patch: Partial<CampaignCreationDraft>) => void;
+  onClearExistingCover?: () => void;
   onNext: () => void;
   onPrevious: () => void;
 }
 
 export function StepGeneralInfo({
   draft,
+  existingCoverImageUrl = null,
   onChange,
+  onClearExistingCover,
   onNext,
   onPrevious,
 }: StepGeneralInfoProps) {
@@ -130,7 +134,9 @@ export function StepGeneralInfo({
 
             <CoverImageField
               file={draft.coverImage}
+              existingUrl={existingCoverImageUrl}
               onChange={(file) => onChange({ coverImage: file })}
+              onClearExisting={onClearExistingCover}
             />
           </div>
 

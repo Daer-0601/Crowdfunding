@@ -10,6 +10,7 @@ import { GetPendingReviewCampaignsUseCase } from '../../application/use-cases/ge
 import { SubmitCampaignForReviewUseCase } from '../../application/use-cases/submit-campaign-for-review.use-case';
 import { ReviewCampaignUseCase } from '../../application/use-cases/review-campaign.use-case';
 import { PublishCampaignUseCase } from '../../application/use-cases/publish-campaign.use-case';
+import { UploadCampaignCoverUseCase } from '../../application/use-cases/upload-campaign-cover.use-case';
 import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 
@@ -24,6 +25,7 @@ describe('CampaignController', () => {
   let submitCampaignForReviewUseCase: { execute: jest.Mock };
   let reviewCampaignUseCase: { execute: jest.Mock };
   let publishCampaignUseCase: { execute: jest.Mock };
+  let uploadCampaignCoverUseCase: { execute: jest.Mock };
 
   const httpDto = {
     title: 'Bosque nativo del valle',
@@ -63,6 +65,9 @@ describe('CampaignController', () => {
     publishCampaignUseCase = {
       execute: jest.fn().mockResolvedValue({ id: 'campaign-1', status: 'published' }),
     };
+    uploadCampaignCoverUseCase = {
+      execute: jest.fn().mockResolvedValue({ publicPath: '/uploads/campaign-covers/x.jpg' }),
+    };
 
     controller = new CampaignController(
       createCampaignUseCase as unknown as CreateCampaignUseCase,
@@ -74,6 +79,7 @@ describe('CampaignController', () => {
       submitCampaignForReviewUseCase as unknown as SubmitCampaignForReviewUseCase,
       reviewCampaignUseCase as unknown as ReviewCampaignUseCase,
       publishCampaignUseCase as unknown as PublishCampaignUseCase,
+      uploadCampaignCoverUseCase as unknown as UploadCampaignCoverUseCase,
     );
   });
 

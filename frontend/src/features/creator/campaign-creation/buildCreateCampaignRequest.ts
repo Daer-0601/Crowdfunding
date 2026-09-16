@@ -7,8 +7,16 @@ function optionalText(value: string): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+export interface BuildCampaignRequestOptions {
+  /** Persistable cover URL after a successful upload. */
+  coverImageUrl?: string | null;
+  /** Send empty coverImageUrl to clear a previously stored image. */
+  clearCover?: boolean;
+}
+
 export function buildCreateCampaignRequest(
   draft: CampaignCreationDraft,
+  options: BuildCampaignRequestOptions = {},
 ): CreateCampaignRequest | null {
   if (
     draft.campaignType === null ||
@@ -46,6 +54,12 @@ export function buildCreateCampaignRequest(
     request.shortSummary = shortSummary;
   }
 
+  if (options.coverImageUrl) {
+    request.coverImageUrl = options.coverImageUrl;
+  } else if (options.clearCover) {
+    request.coverImageUrl = '';
+  }
+
   const problem = optionalText(draft.problem);
   if (problem) {
     request.problem = problem;
@@ -76,6 +90,7 @@ export function buildCreateCampaignRequest(
 
 export function buildUpdateCampaignRequest(
   draft: CampaignCreationDraft,
+  options: BuildCampaignRequestOptions = {},
 ): UpdateCampaignRequest | null {
-  return buildCreateCampaignRequest(draft);
+  return buildCreateCampaignRequest(draft, options);
 }

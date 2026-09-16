@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   ForbiddenException,
@@ -9,10 +10,16 @@ import {
   Patch,
   Post,
   Query,
+  Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import type { Request } from 'express';
 import { CreateCampaignUseCase } from '../../application/use-cases/create-campaign.use-case';
 import { UpdateCampaignUseCase } from '../../application/use-cases/update-campaign.use-case';
 import { GetCampaignByIdUseCase } from '../../application/use-cases/get-campaign-by-id.use-case';
@@ -22,6 +29,7 @@ import { GetPendingReviewCampaignsUseCase } from '../../application/use-cases/ge
 import { SubmitCampaignForReviewUseCase } from '../../application/use-cases/submit-campaign-for-review.use-case';
 import { ReviewCampaignUseCase } from '../../application/use-cases/review-campaign.use-case';
 import { PublishCampaignUseCase } from '../../application/use-cases/publish-campaign.use-case';
+import { UploadCampaignCoverUseCase } from '../../application/use-cases/upload-campaign-cover.use-case';
 import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
 import type { UpdateCampaignCommand } from '../../application/dto/update-campaign.dto';
 import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
@@ -33,6 +41,8 @@ import { OptionalJwtAuthGuard } from '../../../users/infrastructure/guards/optio
 import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
 import { Roles } from '../../../users/infrastructure/decorators/roles.decorator';
 import { CurrentUser } from '../../../users/infrastructure/decorators/current-user.decorator';
+
+const COVER_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 @Controller('campaigns')
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
@@ -47,6 +57,7 @@ export class CampaignController {
     private readonly submitCampaignForReviewUseCase: SubmitCampaignForReviewUseCase,
     private readonly reviewCampaignUseCase: ReviewCampaignUseCase,
     private readonly publishCampaignUseCase: PublishCampaignUseCase,
+    private readonly uploadCampaignCoverUseCase: UploadCampaignCoverUseCase,
   ) {}
 
   @Post()
@@ -62,6 +73,46 @@ export class CampaignController {
       ownerUserId: userId,
     };
     return this.createCampaignUseCase.execute(command);
+  }
+
+  @Post('cover-image')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: COVER_UPLOAD_MAX_BYTES },
+      fileFilter: (_req, file, callback) => {
+        if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png') {
+          callback(null, true);
+          return;
+        }
+        callback(
+          new BadRequestException('Solo se aceptan imágenes JPG o PNG.') as unknown as Error,
+          false,
+        );
+      },
+    }),
+  )
+  public async uploadCoverImage(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Req() req: Request,
+  ): Promise<{ url: string }> {
+    if (!file) {
+      throw new BadRequestException('Debes enviar una imagen en el campo "file".');
+    }
+
+    const stored = await this.uploadCampaignCoverUseCase.execute({
+      buffer: file.buffer,
+      mimeType: file.mimetype,
+      originalName: file.originalname,
+      size: file.size,
+    });
+
+    const host = req.get('host') ?? 'localhost';
+    const protocol = req.protocol || 'http';
+    return { url: `${protocol}://${host}${stored.publicPath}` };
   }
 
   @Get()

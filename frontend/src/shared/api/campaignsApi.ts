@@ -149,4 +149,11 @@ export const campaignsApi = {
     const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/publish`);
     return data;
   },
+
+  async uploadCoverImage(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await apiClient.post<{ url: string }>('/campaigns/cover-image', formData);
+    return data.url;
+  },
 };
