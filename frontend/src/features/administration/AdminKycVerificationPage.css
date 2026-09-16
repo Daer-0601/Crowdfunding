@@ -3057,10 +3057,10 @@
   margin: 0;
 }
 
-/* Verification Checklist */
+/* Verification Checklist (Informational Blue) */
 .audit-verification-checklist {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 20px;
@@ -3069,10 +3069,12 @@
 .checklist-title {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #64748b;
+  color: #0369a1;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 10px;
+  display: flex;
+  align-items: center;
 }
 
 .checklist-items {
@@ -3086,12 +3088,42 @@
   align-items: flex-start;
   gap: 8px;
   font-size: 0.85rem;
-  color: #334155;
+  color: #0c4a6e;
   line-height: 1.4;
+}
+
+.text-info-blue {
+  color: #0284c7;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .audit-tab-footer-action {
   margin-top: 10px;
+}
+
+.btn-emitir-resolucion {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #059669;
+  color: #ffffff;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.btn-emitir-resolucion:hover {
+  background-color: #047857;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.2);
 }
 
 /* Expediente Feedback Cards */

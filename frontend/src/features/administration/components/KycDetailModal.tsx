@@ -18,6 +18,7 @@ import {
   ExternalLink,
   ZoomIn,
   ArrowRight,
+  Info,
 } from 'lucide-react';
 import { Button } from '../../../shared/components/Button.tsx';
 import type { KycRowItem } from '../types/admin.types.ts';
@@ -279,34 +280,36 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
 
                 {/* Verification Checkpoint Advice */}
                 <div className="audit-verification-checklist">
-                  <div className="checklist-title">Puntos Clave de Control</div>
+                  <div className="checklist-title">
+                    <Info size={14} style={{ display: 'inline', marginRight: '6px' }} />
+                    Puntos Clave de Control e Información
+                  </div>
                   <div className="checklist-items">
                     <div className="checklist-row">
-                      <CheckCircle2 size={16} className="text-emerald" />
-                      <span>El nombre completo coincide exactamente con el titular del carnet.</span>
+                      <Info size={16} className="text-info-blue" />
+                      <span>El nombre completo debe coincidir exactamente con el titular del carnet.</span>
                     </div>
                     <div className="checklist-row">
-                      <CheckCircle2 size={16} className="text-emerald" />
-                      <span>El número de CI/NIT ({item.ciDocument}) es nítido y sin adulteraciones.</span>
+                      <Info size={16} className="text-info-blue" />
+                      <span>El número de CI/NIT ({item.ciDocument}) debe ser nítido y sin adulteraciones.</span>
                     </div>
                     <div className="checklist-row">
-                      <CheckCircle2 size={16} className="text-emerald" />
-                      <span>El documento se encuentra vigente y legible en ambas caras.</span>
+                      <Info size={16} className="text-info-blue" />
+                      <span>El documento debe encontrarse vigente y legible en ambas caras.</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Bottom Trigger to Jump to Dictamen */}
                 <div className="audit-tab-footer-action">
-                  <Button
-                    variant="primary"
-                    size="md"
-                    className="w-full"
+                  <button
+                    type="button"
+                    className="btn-emitir-resolucion"
                     onClick={() => setActiveTab('dictamen')}
                   >
                     <span>Emitir Resolución de Auditoría</span>
-                    <ArrowRight size={16} style={{ marginLeft: '8px' }} />
-                  </Button>
+                    <ArrowRight size={16} />
+                  </button>
                 </div>
               </div>
             )}
@@ -548,29 +551,14 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
           </div>
 
           {/* Drawer Footer */}
-          <div className="slide-over-footer">
-            <div className="drawer-footer-left">
-              <span className="drawer-footer-id">Ref: {item.id.slice(0, 10)}...</span>
-            </div>
-            <div className="drawer-footer-actions">
-              <button
-                type="button"
-                className="action-btn secondary btn-close-drawer"
-                onClick={onClose}
-              >
-                Cerrar
-              </button>
-              {item.status !== 'verified' && (
-                <button
-                  type="button"
-                  className="drawer-quick-approve-btn"
-                  onClick={handleApprove}
-                >
-                  <ShieldCheck size={16} />
-                  <span>Aprobar Ahora</span>
-                </button>
-              )}
-            </div>
+          <div className="slide-over-footer" style={{ justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="action-btn secondary btn-close-drawer"
+              onClick={onClose}
+            >
+              Cerrar Panel
+            </button>
           </div>
         </aside>
       </div>
