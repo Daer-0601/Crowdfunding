@@ -6,28 +6,23 @@ import { useAuth } from '../auth/context/useAuth.ts';
 import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
 import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
 import { getApiErrorMessage } from '../auth/utils/getApiErrorMessage.ts';
+import {
+  CampaignDetailView,
+} from '../campaigns/components/CampaignDetailView.tsx';
+import { CAMPAIGN_STATUS_LABELS } from '../campaigns/campaignStatusLabels.ts';
 
 export interface CreatorDashboardPageProps {
   onCreateProject?: () => void;
   onContinueCampaign?: (campaignId: string) => void;
+  onViewCampaign?: (campaignId: string) => void;
   onNavigate?: (itemId: string) => void;
   onLogout?: () => void;
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: 'Borrador',
-  pending_review: 'En revisión',
-  approved: 'Aprobada',
-  changes_requested: 'Cambios solicitados',
-  rejected: 'Rechazada',
-  published: 'Publicada',
-  completed: 'Completada',
-  cancelled: 'Cancelada',
-};
-
 export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
   onCreateProject,
   onContinueCampaign,
+  onViewCampaign,
   onNavigate,
   onLogout,
 }) => {
@@ -37,6 +32,8 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<CampaignResponse | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +60,19 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
       cancelled = true;
     };
   }, []);
+
+  const openDetail = async (campaignId: string) => {
+    setDetailLoading(true);
+    setDetailError(null);
+    try {
+      const full = await campaignsApi.getById(campaignId);
+      setSelectedDetail(full);
+    } catch (err) {
+      setDetailError(getApiErrorMessage(err, 'No se pudo cargar el detalle.'));
+    } finally {
+      setDetailLoading(false);
+    }
+  };
 
   const canContinue = (status: string) =>
     status === 'draft' || status === 'changes_requested';
@@ -102,65 +112,92 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
           ) : null}
 
           {!isLoading &&
-            campaigns.map((campaign) => (
-              <Card key={campaign.id} padding="lg" className="project-row-card">
-                <div className="project-row">
-                  <div>
-                    <h4>{campaign.title}</h4>
-                    <p className="meta-text">
-                      {campaign.category} · Estado:{' '}
-                      {STATUS_LABELS[campaign.status] ?? campaign.status}
-                      {' · '}
-                      Meta: {formatCurrency(campaign.goalAmount)} · Recaudado:{' '}
-                      {formatCurrency(campaign.currentAmount)}
-                      {campaign.updatedAt
-                        ? ` · Actualizado: ${new Date(campaign.updatedAt).toLocaleDateString('es-BO')}`
-                        : ''}
-                    </p>
-                  </div>
-                  <div className="row-actions">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setSelectedDetail(campaign)}
-                    >
-                      Ver detalle
-                    </Button>
-                    {canContinue(campaign.status) ? (
+            campaigns.map((campaign) => {
+              const currency = campaign.currency || 'BOB';
+              return (
+                <Card key={campaign.id} padding="lg" className="project-row-card">
+                  <div className="project-row">
+                    <div>
+                      <h4>{campaign.title}</h4>
+                      <p className="meta-text">
+                        {campaign.category} · Estado:{' '}
+                        {CAMPAIGN_STATUS_LABELS[campaign.status] ?? campaign.status}
+                        {' · '}
+                        Meta: {formatCurrency(campaign.goalAmount, currency)} · Recaudado:{' '}
+                        {formatCurrency(campaign.currentAmount, currency)}
+                        {campaign.updatedAt
+                          ? ` · Actualizado: ${new Date(campaign.updatedAt).toLocaleDateString('es-BO')}`
+                          : ''}
+                      </p>
+                    </div>
+                    <div className="row-actions">
                       <Button
                         size="sm"
-                        variant="secondary"
-                        onClick={() => onContinueCampaign?.(campaign.id)}
+                        variant="outline"
+                        onClick={() => void openDetail(campaign.id)}
                       >
-                        Continuar creación
+                        Ver
                       </Button>
-                    ) : null}
-                    {campaign.status === 'pending_review' ? (
-                      <Button size="sm" variant="outline" disabled>
-                        En revisión
-                      </Button>
-                    ) : null}
+                      {canContinue(campaign.status) ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => onContinueCampaign?.(campaign.id)}
+                        >
+                          {campaign.status === 'changes_requested'
+                            ? 'Corregir'
+                            : 'Continuar creación'}
+                        </Button>
+                      ) : null}
+                      {campaign.status === 'pending_review' ? (
+                        <Button size="sm" variant="outline" disabled>
+                          En revisión
+                        </Button>
+                      ) : null}
+                      {campaign.status === 'published' ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => onViewCampaign?.(campaign.id)}
+                        >
+                          Ver publicada
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              </Card>
-            ))}
+                </Card>
+              );
+            })}
         </div>
 
+        {detailLoading ? <p className="meta-text">Cargando detalle…</p> : null}
+        {detailError ? (
+          <p className="meta-text" role="alert">
+            {detailError}
+          </p>
+        ) : null}
         {selectedDetail ? (
-          <Card padding="lg">
-            <div className="dashboard-header">
-              <div>
-                <h3>{selectedDetail.title}</h3>
-                <p className="meta-text">
-                  Estado: {STATUS_LABELS[selectedDetail.status] ?? selectedDetail.status}
-                </p>
-                <p className="meta-text">{selectedDetail.shortSummary}</p>
-              </div>
-              <Button size="sm" variant="tertiary" onClick={() => setSelectedDetail(null)}>
-                Cerrar
-              </Button>
-            </div>
-          </Card>
+          <CampaignDetailView
+            campaign={selectedDetail}
+            variant="panel"
+            onBack={() => setSelectedDetail(null)}
+            onPrimaryAction={
+              canContinue(selectedDetail.status)
+                ? () => onContinueCampaign?.(selectedDetail.id)
+                : selectedDetail.status === 'published'
+                  ? () => onViewCampaign?.(selectedDetail.id)
+                  : undefined
+            }
+            primaryActionLabel={
+              canContinue(selectedDetail.status)
+                ? selectedDetail.status === 'changes_requested'
+                  ? 'Corregir en wizard'
+                  : 'Continuar creación'
+                : selectedDetail.status === 'published'
+                  ? 'Abrir vista pública'
+                  : undefined
+            }
+          />
         ) : null}
 
         <KycSubmissionWizard

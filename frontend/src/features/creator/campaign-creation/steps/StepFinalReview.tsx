@@ -49,10 +49,11 @@ export function StepFinalReview({
   onSubmitReview,
 }: StepFinalReviewProps) {
   const canSubmit =
-    Boolean(createdCampaignId) &&
     canCreateCampaign(draft) &&
     !isSubmitting &&
-    (campaignStatus === 'draft' || campaignStatus === 'changes_requested');
+    (campaignStatus === 'draft' ||
+      campaignStatus === 'changes_requested' ||
+      campaignStatus === null);
 
   const readOnlySubmitted =
     campaignStatus === 'pending_review' ||
@@ -160,9 +161,9 @@ export function StepFinalReview({
                   <Button
                     variant="primary"
                     onClick={onSubmitReview}
-                    disabled={!canSubmit || isDirty}
+                    disabled={!canSubmit}
                   >
-                    Enviar a revisión
+                    {isDirty ? 'Guardar y enviar a revisión' : 'Enviar a revisión'}
                   </Button>
                 </>
               ) : (
@@ -182,9 +183,6 @@ export function StepFinalReview({
             <p className="meta-text">Campaña enviada a revisión.</p>
           ) : saveFeedback === 'updated' || saveFeedback === 'created' ? (
             <p className="meta-text">Borrador guardado.</p>
-          ) : null}
-          {isDirty && canSubmit ? (
-            <p className="meta-text">Guarda los cambios antes de enviar a revisión.</p>
           ) : null}
         </div>
       </div>

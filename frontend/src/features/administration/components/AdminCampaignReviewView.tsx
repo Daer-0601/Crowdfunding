@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
 import { formatCurrency } from '../../../shared/index.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { CampaignDetailView } from '../../campaigns/components/CampaignDetailView.tsx';
 
 export const AdminCampaignReviewView: FC = () => {
   const [items, setItems] = useState<CampaignResponse[]>([]);
@@ -10,6 +11,7 @@ export const AdminCampaignReviewView: FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
 
   useEffect(() => {
@@ -40,12 +42,18 @@ export const AdminCampaignReviewView: FC = () => {
   }, []);
 
   const reloadPending = async () => {
+    const data = await campaignsApi.listPendingReview();
+    setItems(data);
+  };
+
+  const openDetail = async (id: string) => {
+    setActionError(null);
+    setActionFeedback(null);
     try {
-      const data = await campaignsApi.listPendingReview();
-      setItems(data);
-      setError(null);
+      const full = await campaignsApi.getById(id);
+      setSelected(full);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo cargar la cola de revisión.'));
+      setActionError(getApiErrorMessage(err, 'No se pudo cargar el detalle.'));
     }
   };
 
@@ -53,18 +61,26 @@ export const AdminCampaignReviewView: FC = () => {
     action: 'approve' | 'reject' | 'requestChanges' | 'publish',
     id: string,
   ) => {
+    if (isActing) {
+      return;
+    }
     setIsActing(true);
     setActionError(null);
+    setActionFeedback(null);
     try {
       let updated: CampaignResponse;
       if (action === 'approve') {
         updated = await campaignsApi.approve(id);
+        setActionFeedback('Campaña aprobada.');
       } else if (action === 'reject') {
         updated = await campaignsApi.reject(id);
+        setActionFeedback('Campaña rechazada.');
       } else if (action === 'requestChanges') {
         updated = await campaignsApi.requestChanges(id);
+        setActionFeedback('Se solicitaron cambios al creador.');
       } else {
         updated = await campaignsApi.publish(id);
+        setActionFeedback('Campaña publicada.');
       }
       setSelected(updated);
       await reloadPending();
@@ -99,6 +115,7 @@ export const AdminCampaignReviewView: FC = () => {
               <tr>
                 <th>Título</th>
                 <th>Categoría</th>
+                <th>Propietario</th>
                 <th>Meta</th>
                 <th>Creada</th>
                 <th>Acciones</th>
@@ -109,13 +126,16 @@ export const AdminCampaignReviewView: FC = () => {
                 <tr key={item.id}>
                   <td>{item.title}</td>
                   <td>{item.category}</td>
-                  <td>{formatCurrency(item.goalAmount)}</td>
+                  <td>
+                    <code style={{ fontSize: 12 }}>{item.ownerUserId}</code>
+                  </td>
+                  <td>{formatCurrency(item.goalAmount, item.currency || 'BOB')}</td>
                   <td>{new Date(item.createdAt).toLocaleDateString('es-BO')}</td>
                   <td>
                     <button
                       type="button"
                       className="btn-table-action"
-                      onClick={() => setSelected(item)}
+                      onClick={() => void openDetail(item.id)}
                     >
                       Ver detalle
                     </button>
@@ -128,23 +148,14 @@ export const AdminCampaignReviewView: FC = () => {
       </div>
 
       {selected ? (
-        <div className="admin-table-card" style={{ marginTop: 16, padding: 16 }}>
-          <h3>{selected.title}</h3>
-          <p>Estado actual: {selected.status}</p>
-          <p>{selected.shortSummary}</p>
-          <p>
-            Ubicación: {selected.location || '—'} · Tipo: {selected.campaignType} · Modelo:{' '}
-            {selected.fundingModel}
-          </p>
-          <p>Problema: {selected.problem || '—'}</p>
-          <p>Solución: {selected.solution || '—'}</p>
-          <p>Impacto: {selected.expectedImpact || '—'}</p>
+        <div style={{ marginTop: 16 }}>
           <p className="meta-text">
-            Limitación: motivos/comentarios de revisión no se persisten (schema sin
-            historial de campañas).
+            Limitación: motivos/comentarios de revisión no se persisten (schema sin historial).
           </p>
+          {actionFeedback ? <p>{actionFeedback}</p> : null}
           {actionError ? <p role="alert">{actionError}</p> : null}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <CampaignDetailView campaign={selected} variant="panel" />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
             {selected.status === 'pending_review' ? (
               <>
                 <button
@@ -179,6 +190,9 @@ export const AdminCampaignReviewView: FC = () => {
                 Publicar
               </button>
             ) : null}
+            <button type="button" disabled={isActing} onClick={() => setSelected(null)}>
+              Cerrar detalle
+            </button>
           </div>
         </div>
       ) : null}

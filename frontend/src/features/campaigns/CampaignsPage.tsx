@@ -4,7 +4,11 @@ import { Card, Button, formatCurrency } from '../../shared/index.ts';
 import { campaignsApi, type CampaignResponse } from '../../shared/api/campaignsApi.ts';
 import { getApiErrorMessage } from '../auth/utils/getApiErrorMessage.ts';
 
-export const CampaignsPage: FC = () => {
+export interface CampaignsPageProps {
+  onSelectCampaign?: (campaignId: string) => void;
+}
+
+export const CampaignsPage: FC<CampaignsPageProps> = ({ onSelectCampaign }) => {
   const [campaigns, setCampaigns] = useState<CampaignResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,33 +55,41 @@ export const CampaignsPage: FC = () => {
       ) : null}
 
       <div className="campaigns-grid">
-        {campaigns.map((campaign) => (
-          <Card key={campaign.id} padding="lg" className="campaign-card">
-            {campaign.coverImageUrl ? (
-              <img
-                src={campaign.coverImageUrl}
-                alt=""
-                style={{ width: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 8 }}
-              />
-            ) : (
-              <div className="campaign-tag">Sin portada</div>
-            )}
-            <div className="campaign-tag">{campaign.category}</div>
-            <h3>{campaign.title}</h3>
-            <p>{campaign.shortSummary || 'Campaña publicada en Brotar.'}</p>
-            <div className="campaign-meta">
-              <span>
-                Meta: <strong>{formatCurrency(campaign.goalAmount)}</strong>
-              </span>
-              <span>
-                Recaudado: <strong>{formatCurrency(campaign.currentAmount)}</strong>
-              </span>
-            </div>
-            <Button size="md" variant="secondary">
-              Ver campaña
-            </Button>
-          </Card>
-        ))}
+        {campaigns.map((campaign) => {
+          const currency = campaign.currency || 'BOB';
+          return (
+            <Card key={campaign.id} padding="lg" className="campaign-card">
+              {campaign.coverImageUrl ? (
+                <img
+                  src={campaign.coverImageUrl}
+                  alt=""
+                  style={{ width: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 8 }}
+                />
+              ) : (
+                <div className="campaign-tag">Sin portada</div>
+              )}
+              <div className="campaign-tag">{campaign.category}</div>
+              <h3>{campaign.title}</h3>
+              <p>{campaign.shortSummary || 'Campaña publicada en Brotar.'}</p>
+              <div className="campaign-meta">
+                <span>
+                  Meta: <strong>{formatCurrency(campaign.goalAmount, currency)}</strong>
+                </span>
+                <span>
+                  Recaudado:{' '}
+                  <strong>{formatCurrency(campaign.currentAmount, currency)}</strong>
+                </span>
+              </div>
+              <Button
+                size="md"
+                variant="secondary"
+                onClick={() => onSelectCampaign?.(campaign.id)}
+              >
+                Ver campaña
+              </Button>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

@@ -109,18 +109,48 @@ export function CampaignCreationWizardPage({
     campaignStatus === 'draft' ||
     campaignStatus === 'changes_requested';
 
-  const handleSaveCampaign = async () => {
+  const persistDraftIfNeeded = async (): Promise<string | null> => {
+    if (createdCampaignId && !isDirty) {
+      return createdCampaignId;
+    }
+
+    if (createdCampaignId) {
+      const payload = buildUpdateCampaignRequest(draft);
+      if (!payload) {
+        setSubmitError('Revisa la información ingresada.');
+        return null;
+      }
+      const updated = await campaignsApi.update(createdCampaignId, payload);
+      setCreatedCampaignId(updated.id);
+      setCampaignStatus(updated.status);
+      setCoverImageUrl(updated.coverImageUrl);
+      setSaveFeedback('updated');
+      setIsDirty(false);
+      return updated.id;
+    }
+
+    const payload = buildCreateCampaignRequest(draft);
+    if (!payload) {
+      setSubmitError('Revisa la información ingresada.');
+      return null;
+    }
+    const created = await campaignsApi.create(payload);
+    setCreatedCampaignId(created.id);
+    setCampaignStatus(created.status);
+    setCoverImageUrl(created.coverImageUrl);
+    setSaveFeedback('created');
+    setIsDirty(false);
+    return created.id;
+  };
+
+  const handleSaveCampaign = async (): Promise<string | null> => {
     if (!isEditableStatus) {
       setSubmitError('Esta campaña ya no se puede editar como borrador.');
-      return;
+      return null;
     }
 
     if (submitLockRef.current || isSubmitting) {
-      return;
-    }
-
-    if (createdCampaignId && !isDirty) {
-      return;
+      return null;
     }
 
     submitLockRef.current = true;
@@ -128,32 +158,10 @@ export function CampaignCreationWizardPage({
     setSubmitError(null);
 
     try {
-      if (createdCampaignId) {
-        const payload = buildUpdateCampaignRequest(draft);
-        if (!payload) {
-          setSubmitError('Revisa la información ingresada.');
-          return;
-        }
-        const updated = await campaignsApi.update(createdCampaignId, payload);
-        setCreatedCampaignId(updated.id);
-        setCampaignStatus(updated.status);
-        setCoverImageUrl(updated.coverImageUrl);
-        setSaveFeedback('updated');
-      } else {
-        const payload = buildCreateCampaignRequest(draft);
-        if (!payload) {
-          setSubmitError('Revisa la información ingresada.');
-          return;
-        }
-        const created = await campaignsApi.create(payload);
-        setCreatedCampaignId(created.id);
-        setCampaignStatus(created.status);
-        setCoverImageUrl(created.coverImageUrl);
-        setSaveFeedback('created');
-      }
-      setIsDirty(false);
+      return await persistDraftIfNeeded();
     } catch (error) {
       setSubmitError(mapCampaignCreateError(error));
+      return null;
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
@@ -161,12 +169,8 @@ export function CampaignCreationWizardPage({
   };
 
   const handleSubmitReview = async () => {
-    if (!createdCampaignId || !isEditableStatus) {
-      setSubmitError('Guarda el borrador antes de enviar a revisión.');
-      return;
-    }
-    if (isDirty) {
-      setSubmitError('Guarda los cambios antes de enviar a revisión.');
+    if (!isEditableStatus) {
+      setSubmitError('Esta campaña ya no se puede enviar a revisión.');
       return;
     }
     if (submitLockRef.current || isSubmitting) {
@@ -178,7 +182,13 @@ export function CampaignCreationWizardPage({
     setSubmitError(null);
 
     try {
-      const submitted = await campaignsApi.submitReview(createdCampaignId);
+      const campaignId = await persistDraftIfNeeded();
+      if (!campaignId) {
+        return;
+      }
+
+      const submitted = await campaignsApi.submitReview(campaignId);
+      setCreatedCampaignId(submitted.id);
       setCampaignStatus(submitted.status);
       setSaveFeedback('submitted');
       setIsDirty(false);

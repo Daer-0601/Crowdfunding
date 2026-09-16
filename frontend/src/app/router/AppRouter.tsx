@@ -44,8 +44,9 @@ function resolveAccessibleRoute(
 export const AppRouter: FC = () => {
   const { user, isAuthenticated, isBootstrapping, logout, homeRoute } = useAuth();
   const [currentRoute, setCurrentRoute] = useState<string>('home');
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('1');
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
+  const [detailBackRoute, setDetailBackRoute] = useState<string>('explore-projects');
 
   const navigate = useCallback(
     (route: string) => {
@@ -80,9 +81,14 @@ export const AppRouter: FC = () => {
     setCurrentRoute('home');
   };
 
-  const handleSelectProject = (projectId: string) => {
-    setSelectedProjectId(projectId);
-    navigate('project-detail');
+  const openCampaignDetail = (campaignId: string, backRoute: string) => {
+    setSelectedCampaignId(campaignId);
+    setDetailBackRoute(backRoute);
+    setCurrentRoute('project-detail');
+  };
+
+  const handleSelectCampaign = (campaignId: string) => {
+    openCampaignDetail(campaignId, 'explore-projects');
   };
 
   const handleCreatorNavigate = (itemId: string) => {
@@ -112,12 +118,12 @@ export const AppRouter: FC = () => {
       case 'home':
         return <HomePage onNavigate={navigate} />;
       case 'explore-projects':
-        return <ExploreProjectsPage onSelectProject={handleSelectProject} />;
+        return <ExploreProjectsPage onSelectProject={handleSelectCampaign} />;
       case 'project-detail':
         return (
           <ProjectDetailPage
-            projectId={selectedProjectId}
-            onBack={() => navigate('explore-projects')}
+            campaignId={selectedCampaignId}
+            onBack={() => navigate(detailBackRoute)}
             onSponsor={() => navigate(isAuthenticated ? 'sponsor' : 'login')}
           />
         );
@@ -148,7 +154,11 @@ export const AppRouter: FC = () => {
       case 'recover-password':
         return <RecoverPasswordPage onNavigate={navigate} />;
       case 'campaigns':
-        return <CampaignsPage />;
+        return (
+          <CampaignsPage
+            onSelectCampaign={(campaignId) => openCampaignDetail(campaignId, 'campaigns')}
+          />
+        );
       case 'creator':
         return (
           <CreatorDashboardPage
@@ -160,6 +170,7 @@ export const AppRouter: FC = () => {
               setEditingCampaignId(campaignId);
               setCurrentRoute('creator-campaign-create');
             }}
+            onViewCampaign={(campaignId) => openCampaignDetail(campaignId, 'creator')}
             onNavigate={handleCreatorNavigate}
             onLogout={handleLogout}
           />
