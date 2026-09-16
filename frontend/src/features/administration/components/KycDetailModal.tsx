@@ -12,7 +12,6 @@ import {
   Mail,
   Phone,
   UserCheck,
-  CheckCircle2,
   FileCheck2,
   Clock,
   ExternalLink,
@@ -37,6 +36,13 @@ export interface KycDetailModalProps {
   ) => void;
 }
 
+interface ConfirmDialogState {
+  type: 'approve' | 'requires_docs' | 'reject';
+  title: string;
+  message: string;
+  confirmLabel: string;
+}
+
 export const KycDetailModal: FC<KycDetailModalProps> = ({
   isOpen,
   item,
@@ -48,11 +54,14 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
   const [notesInput, setNotesInput] = useState<string>('');
   const [rejectionReasonInput, setRejectionReasonInput] = useState<string>('');
   const [zoomImage, setZoomImage] = useState<{ url: string; title: string } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
-        if (zoomImage) {
+        if (confirmDialog) {
+          setConfirmDialog(null);
+        } else if (zoomImage) {
           setZoomImage(null);
         } else {
           onClose();
@@ -61,7 +70,7 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, zoomImage]);
+  }, [isOpen, onClose, zoomImage, confirmDialog]);
 
   useEffect(() => {
     if (isOpen) {
@@ -70,6 +79,7 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
       setNotesInput('');
       setRejectionReasonInput('');
       setZoomImage(null);
+      setConfirmDialog(null);
     }
   }, [isOpen, item]);
 
@@ -86,22 +96,49 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
     .map((w: string) => w[0].toUpperCase())
     .join('');
 
-  const handleApprove = () => {
-    onUpdateStatus(item.id, 'verified');
-    onClose();
+  const handleRequestApprove = () => {
+    setConfirmDialog({
+      type: 'approve',
+      title: '¿Confirmar Aprobación de Identidad?',
+      message: `¿Estás seguro de verificar y habilitar la cuenta de "${item.name}"? Se le enviará un correo institucional de confirmación.`,
+      confirmLabel: 'Sí, Aprobar y Verificar',
+    });
   };
 
-  const handleSendRequiresDocs = () => {
+  const handleRequestRequiresDocs = () => {
     if (!notesInput.trim()) return;
-    onUpdateStatus(item.id, 'requires_documentation', notesInput.trim());
-    setActionMode('none');
-    onClose();
+    setConfirmDialog({
+      type: 'requires_docs',
+      title: '¿Solicitar Corrección de Documentos?',
+      message: `¿Estás seguro de solicitar documentación complementaria a "${item.name}"? Se le notificará con las observaciones registradas.`,
+      confirmLabel: 'Sí, Enviar Observaciones',
+    });
   };
 
-  const handleSendRejection = () => {
+  const handleRequestRejection = () => {
     if (!rejectionReasonInput.trim()) return;
-    onUpdateStatus(item.id, 'rejected', undefined, rejectionReasonInput.trim());
-    setActionMode('none');
+    setConfirmDialog({
+      type: 'reject',
+      title: '¿Confirmar Rechazo de Solicitud?',
+      message: `¿Estás seguro de rechazar la solicitud de "${item.name}"? Se le enviará un correo con el motivo oficial de rechazo.`,
+      confirmLabel: 'Sí, Confirmar Rechazo',
+    });
+  };
+
+  const handleExecuteConfirmedAction = () => {
+    if (!confirmDialog) return;
+
+    if (confirmDialog.type === 'approve') {
+      onUpdateStatus(item.id, 'verified');
+    } else if (confirmDialog.type === 'requires_docs') {
+      onUpdateStatus(item.id, 'requires_documentation', notesInput.trim());
+      setActionMode('none');
+    } else if (confirmDialog.type === 'reject') {
+      onUpdateStatus(item.id, 'rejected', undefined, rejectionReasonInput.trim());
+      setActionMode('none');
+    }
+
+    setConfirmDialog(null);
     onClose();
   };
 
@@ -436,9 +473,9 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
                       type="button"
                       className="audit-btn btn-approve-solid"
                       disabled={item.status === 'verified'}
-                      onClick={handleApprove}
+                      onClick={handleRequestApprove}
                     >
-                      <CheckCircle2 size={16} />
+                      <ShieldCheck size={16} />
                       <span>{item.status === 'verified' ? 'Identidad ya Verificada' : 'Aprobar Documentación'}</span>
                     </button>
                   </div>
@@ -474,10 +511,10 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
                         <Button
                           variant="primary"
                           size="sm"
-                          onClick={handleSendRequiresDocs}
+                          onClick={handleRequestRequiresDocs}
                           disabled={!notesInput.trim()}
                         >
-                          Enviar Solicitud
+                          Continuar &rarr;
                         </Button>
                       </div>
                     </div>
@@ -526,10 +563,10 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
                           variant="outline"
                           size="sm"
                           className="btn-reject-confirm"
-                          onClick={handleSendRejection}
+                          onClick={handleRequestRejection}
                           disabled={!rejectionReasonInput.trim()}
                         >
-                          Confirmar Rechazo
+                          Continuar &rarr;
                         </Button>
                       </div>
                     </div>
@@ -562,6 +599,48 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
           </div>
         </aside>
       </div>
+
+      {/* Confirmation Dialog Modal */}
+      {confirmDialog && (
+        <div
+          className="kyc-confirm-dialog-backdrop"
+          onClick={() => setConfirmDialog(null)}
+        >
+          <div
+            className="kyc-confirm-dialog-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="confirm-header-row">
+              <div className={`confirm-icon-box ${confirmDialog.type}`}>
+                {confirmDialog.type === 'approve' && <ShieldCheck size={24} />}
+                {confirmDialog.type === 'requires_docs' && <AlertTriangle size={24} />}
+                {confirmDialog.type === 'reject' && <XCircle size={24} />}
+              </div>
+              <div className="confirm-title-wrap">
+                <h3 className="confirm-title">{confirmDialog.title}</h3>
+                <p className="confirm-message">{confirmDialog.message}</p>
+              </div>
+            </div>
+
+            <div className="confirm-actions-row">
+              <button
+                type="button"
+                className="confirm-btn cancel"
+                onClick={() => setConfirmDialog(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className={`confirm-btn submit ${confirmDialog.type}`}
+                onClick={handleExecuteConfirmedAction}
+              >
+                {confirmDialog.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Lightbox / High-Res Zoom Modal */}
       {zoomImage && (

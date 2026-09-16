@@ -21,8 +21,11 @@ import { SubmitKycUseCase } from './application/use-cases/submit-kyc.use-case';
 import { AuthController } from './infrastructure/controllers/auth.controller';
 import { UserController } from './infrastructure/controllers/user.controller';
 
+import { NotificationsModule } from '../notifications/notifications.module';
+
 @Module({
   imports: [
+    NotificationsModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'brotar-secret-key-green-crowdfunding-2026',
