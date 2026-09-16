@@ -4,6 +4,7 @@ import type { UserRepositoryPort } from '../ports/user.repository.port';
 import type { SubmitKycDto } from '../dto/submit-kyc.dto';
 import type { UserResponseDto } from '../dto/user-response.dto';
 import { UserDtoMapper } from '../mappers/user-dto.mapper';
+import { FileSignatureValidator } from '../../../shared/utils/file-signature-validator.util';
 
 @Injectable()
 export class SubmitKycUseCase {
@@ -18,13 +19,21 @@ export class SubmitKycUseCase {
       throw new NotFoundException(`Usuario con ID "${userId}" no encontrado.`);
     }
 
+    // Validar firma binaria y anti-inyección del anverso
+    FileSignatureValidator.validateImageDataUrl(dto.documentFrontUrl, 'Anverso del documento (Frontal)');
+
+    // Validar firma binaria y anti-inyección del reverso (si se envió)
+    if (dto.documentBackUrl) {
+      FileSignatureValidator.validateImageDataUrl(dto.documentBackUrl, 'Reverso del documento (Posterior)');
+    }
+
     user.submitKyc({
-      documentId: dto.documentId,
-      documentType: dto.documentType,
-      organizationName: dto.organizationName,
-      phone: dto.phone,
-      documentFrontUrl: dto.documentFrontUrl,
-      documentBackUrl: dto.documentBackUrl,
+      documentId: dto.documentId.trim().toUpperCase(),
+      documentType: dto.documentType.trim().toUpperCase(),
+      organizationName: dto.organizationName?.trim() || null,
+      phone: dto.phone?.trim() || null,
+      documentFrontUrl: dto.documentFrontUrl.trim(),
+      documentBackUrl: dto.documentBackUrl?.trim() || null,
     });
 
     const updatedUser = await this.userRepository.update(user);
