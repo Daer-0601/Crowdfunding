@@ -36,6 +36,45 @@ const BOLIVIA_DEPARTMENTS = [
   { code: 'EXT', name: 'Extranjero' },
 ];
 
+function compressImage(file: File, maxWidth = 1400, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (readerEvent) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth || height > maxWidth) {
+          if (width > height) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          } else {
+            width = Math.round((width * maxWidth) / height);
+            height = maxWidth;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(readerEvent.target?.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve(dataUrl);
+      };
+      img.onerror = () => resolve(readerEvent.target?.result as string);
+      img.src = readerEvent.target?.result as string;
+    };
+    reader.onerror = (err) => reject(err);
+    reader.readAsDataURL(file);
+  });
+}
+
 export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
   isOpen,
   onClose,
@@ -64,7 +103,7 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
 
   if (!isOpen) return null;
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     file: File,
     setter: (val: string | null) => void,
   ) => {
@@ -72,17 +111,14 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
       setErrorMsg('Por favor selecciona un archivo de imagen válido (JPG, PNG, WEBP).');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMsg('La imagen no debe superar los 10MB.');
-      return;
-    }
 
-    setErrorMsg(null);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setter(e.target?.result as string);
-    };
-    reader.readAsDataURL(file);
+    try {
+      setErrorMsg(null);
+      const compressedDataUrl = await compressImage(file);
+      setter(compressedDataUrl);
+    } catch {
+      setErrorMsg('No se pudo procesar la imagen seleccionada.');
+    }
   };
 
   const handleFileChange = (
