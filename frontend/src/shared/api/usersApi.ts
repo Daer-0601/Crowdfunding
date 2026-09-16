@@ -57,6 +57,15 @@ export interface CreateUserPayload {
   kycStatus?: KycStatusType;
 }
 
+export interface SubmitKycPayload {
+  documentId: string;
+  documentType: string;
+  organizationName?: string;
+  phone?: string;
+  documentFrontUrl: string;
+  documentBackUrl?: string;
+}
+
 export const usersApi = {
   async getUsers(params?: UserFilterParams): Promise<PaginatedUsersResponse> {
     const { data } = await apiClient.get<PaginatedUsersResponse>('/users', {
@@ -72,6 +81,11 @@ export const usersApi = {
 
   async createUser(payload: CreateUserPayload): Promise<UserDto> {
     const { data } = await apiClient.post<UserDto>('/users', payload);
+    return data;
+  },
+
+  async submitKyc(payload: SubmitKycPayload): Promise<UserDto> {
+    const { data } = await apiClient.post<UserDto>('/users/me/kyc', payload);
     return data;
   },
 

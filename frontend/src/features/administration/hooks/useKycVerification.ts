@@ -206,14 +206,32 @@ export function useKycVerification() {
     };
   }, [requestUsers, applyFallbackItems]);
 
-  const handleUpdateStatus = async (id: string, newStatus: KycStatusType) => {
+  const handleUpdateStatus = async (
+    id: string,
+    newStatus: KycStatusType,
+    notes?: string,
+    reason?: string,
+  ) => {
     try {
-      await usersApi.updateKycStatus(id, newStatus);
+      await usersApi.updateKycStatus(id, newStatus, notes, reason);
     } catch {
       // Local optimistic update
     }
     setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item)),
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status: newStatus,
+              rawUser: {
+                ...item.rawUser,
+                kycStatus: newStatus,
+                kycNotes: notes || item.rawUser.kycNotes,
+                kycRejectionReason: reason || item.rawUser.kycRejectionReason,
+              },
+            }
+          : item,
+      ),
     );
     setIsModalOpen(false);
   };

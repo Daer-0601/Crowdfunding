@@ -1,6 +1,9 @@
 import type { FC } from 'react';
+import { useState } from 'react';
 import { Card, Button, formatCurrency } from '../../shared/index.ts';
 import { useAuth } from '../auth/context/AuthContext.tsx';
+import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
+import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
 
 export interface SponsorDashboardPageProps {
   onLogout?: () => void;
@@ -8,6 +11,7 @@ export interface SponsorDashboardPageProps {
 
 export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({ onLogout }) => {
   const { user } = useAuth();
+  const [isKycWizardOpen, setIsKycWizardOpen] = useState<boolean>(false);
 
   return (
     <div className="feature-page dashboard-page">
@@ -27,6 +31,9 @@ export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({ onLogout }
           ) : null}
         </div>
       </div>
+
+      {/* KYC Status & Submission Banner */}
+      <KycStatusBanner onStartKyc={() => setIsKycWizardOpen(true)} />
 
       <div className="dashboard-metrics">
         <Card padding="md" variant="flat">
@@ -57,6 +64,12 @@ export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({ onLogout }
           </div>
         </Card>
       </div>
+
+      {/* KYC Wizard Modal */}
+      <KycSubmissionWizard
+        isOpen={isKycWizardOpen}
+        onClose={() => setIsKycWizardOpen(false)}
+      />
     </div>
   );
 };

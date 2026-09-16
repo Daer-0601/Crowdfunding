@@ -17,6 +17,7 @@ import { GetUserByIdUseCase } from './application/use-cases/get-user-by-id.use-c
 import { GetUsersUseCase } from './application/use-cases/get-users.use-case';
 import { UpdateKycStatusUseCase } from './application/use-cases/update-kyc-status.use-case';
 import { UpdateUserStatusUseCase } from './application/use-cases/update-user-status.use-case';
+import { SubmitKycUseCase } from './application/use-cases/submit-kyc.use-case';
 import { AuthController } from './infrastructure/controllers/auth.controller';
 import { UserController } from './infrastructure/controllers/user.controller';
 
@@ -52,6 +53,7 @@ import { UserController } from './infrastructure/controllers/user.controller';
     GetUsersUseCase,
     UpdateKycStatusUseCase,
     UpdateUserStatusUseCase,
+    SubmitKycUseCase,
   ],
   exports: [
     USER_REPOSITORY_PORT,

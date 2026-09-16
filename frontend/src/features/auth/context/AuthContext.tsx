@@ -24,6 +24,7 @@ export interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<UserProfile>;
   register: (payload: RegisterPayload) => Promise<UserProfile>;
   logout: () => void;
+  refreshUser: () => Promise<UserProfile | null>;
   homeRoute: string;
 }
 
@@ -47,15 +48,17 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     if (!token) {
       setUser(null);
       setIsBootstrapping(false);
-      return;
+      return null;
     }
 
     try {
       const me = await authApi.getMe();
       setUser(me);
+      return me;
     } catch {
       authApi.logout();
       setUser(null);
+      return null;
     } finally {
       setIsBootstrapping(false);
     }
@@ -87,6 +90,10 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     return registeredUser;
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    return hydrateSession();
+  }, [hydrateSession]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -95,9 +102,10 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       login,
       register,
       logout,
+      refreshUser,
       homeRoute: user ? homeRouteForRole(user.role) : 'home',
     }),
-    [user, isBootstrapping, login, register, logout],
+    [user, isBootstrapping, login, register, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

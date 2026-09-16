@@ -1,6 +1,9 @@
 import type { FC } from 'react';
+import { useState } from 'react';
 import { Card, Button, DashboardLayout, formatCurrency } from '../../shared/index.ts';
 import { useAuth } from '../auth/context/AuthContext.tsx';
+import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
+import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
 
 export interface CreatorDashboardPageProps {
   onCreateProject?: () => void;
@@ -14,6 +17,7 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
   onLogout,
 }) => {
   const { user } = useAuth();
+  const [isKycWizardOpen, setIsKycWizardOpen] = useState<boolean>(false);
 
   return (
     <DashboardLayout
@@ -35,6 +39,9 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
             + Crear Nuevo Proyecto
           </Button>
         </div>
+
+        {/* KYC Status & Submission Banner */}
+        <KycStatusBanner onStartKyc={() => setIsKycWizardOpen(true)} />
 
         <div className="dashboard-metrics">
           <Card padding="md" variant="flat">
@@ -72,6 +79,12 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
             </div>
           </Card>
         </div>
+
+        {/* KYC Wizard Modal */}
+        <KycSubmissionWizard
+          isOpen={isKycWizardOpen}
+          onClose={() => setIsKycWizardOpen(false)}
+        />
       </div>
     </DashboardLayout>
   );

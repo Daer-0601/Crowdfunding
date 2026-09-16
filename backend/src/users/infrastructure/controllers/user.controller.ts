@@ -18,9 +18,11 @@ import { GetUsersUseCase } from '../../application/use-cases/get-users.use-case'
 import { UpdateKycStatusUseCase } from '../../application/use-cases/update-kyc-status.use-case';
 import { CreateUserUseCase } from '../../application/use-cases/create-user.use-case';
 import { UpdateUserStatusUseCase } from '../../application/use-cases/update-user-status.use-case';
+import { SubmitKycUseCase } from '../../application/use-cases/submit-kyc.use-case';
 import { UpdateKycHttpDto, FilterUsersHttpDto } from './dto/update-kyc.http-dto';
 import { CreateUserHttpDto } from './dto/create-user.http-dto';
 import { UpdateUserStatusHttpDto } from './dto/update-user-status.http-dto';
+import { SubmitKycHttpDto } from './dto/submit-kyc.http-dto';
 import { UserResponseDto } from '../../application/dto/user-response.dto';
 import { PaginatedUsersResponseDto } from '../../application/dto/update-kyc.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
@@ -37,12 +39,23 @@ export class UserController {
     private readonly updateKycStatusUseCase: UpdateKycStatusUseCase,
     private readonly createUserUseCase: CreateUserUseCase,
     private readonly updateUserStatusUseCase: UpdateUserStatusUseCase,
+    private readonly submitKycUseCase: SubmitKycUseCase,
   ) {}
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
   public async getProfile(@CurrentUser('id') userId: string): Promise<UserResponseDto> {
     return this.getUserByIdUseCase.execute(userId);
+  }
+
+  @Post('me/kyc')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  public async submitMyKyc(
+    @CurrentUser('id') userId: string,
+    @Body() dto: SubmitKycHttpDto,
+  ): Promise<UserResponseDto> {
+    return this.submitKycUseCase.execute(userId, dto);
   }
 
   @Get()
