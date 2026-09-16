@@ -32,6 +32,7 @@ export interface DashboardLayoutProps {
   activeItem?: string;
   userName?: string;
   onNavigate?: (itemId: string) => void;
+  onLogout?: () => void;
   showAdminSidebar?: boolean;
   className?: string;
 }
@@ -42,6 +43,7 @@ export function DashboardLayout({
   activeItem,
   userName,
   onNavigate,
+  onLogout,
   showAdminSidebar = variant === 'admin',
   className = '',
 }: DashboardLayoutProps) {
@@ -52,6 +54,8 @@ export function DashboardLayout({
         activeItem={activeItem}
         userName={userName}
         onNavigate={onNavigate}
+        isAuthenticated
+        onLogout={onLogout}
       />
       <div className="brotar-dashboard-layout__body">
         {showAdminSidebar ? (

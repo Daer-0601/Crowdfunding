@@ -1,16 +1,39 @@
 import type { FC } from 'react';
+import { useState } from 'react';
 import { Card, Button, formatCurrency } from '../../shared/index.ts';
+import { useAuth } from '../auth/context/useAuth.ts';
+import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
+import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
 
-export const SponsorDashboardPage: FC = () => {
+export interface SponsorDashboardPageProps {
+  onLogout?: () => void;
+}
+
+export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({ onLogout }) => {
+  const { user } = useAuth();
+  const [isKycWizardOpen, setIsKycWizardOpen] = useState<boolean>(false);
+
   return (
     <div className="feature-page dashboard-page">
       <div className="dashboard-header">
         <div>
           <h1 className="page-title">Panel de Patrocinador</h1>
-          <p className="page-subtitle">Revisa el impacto ecológico de tus aportes y los proyectos que apoyas.</p>
+          <p className="page-subtitle">
+            Hola {user?.fullName ?? 'patrocinador'}. Revisa el impacto ecológico de tus aportes y los proyectos que apoyas.
+          </p>
         </div>
-        <Button size="md" variant="primary">Descargar Certificado de Impacto</Button>
+        <div className="row-actions">
+          <Button size="md" variant="primary">Descargar Certificado de Impacto</Button>
+          {onLogout ? (
+            <Button size="md" variant="outline" onClick={onLogout}>
+              Cerrar sesión
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      {/* KYC Status & Submission Banner */}
+      <KycStatusBanner onStartKyc={() => setIsKycWizardOpen(true)} />
 
       <div className="dashboard-metrics">
         <Card padding="md" variant="flat">
@@ -41,6 +64,12 @@ export const SponsorDashboardPage: FC = () => {
           </div>
         </Card>
       </div>
+
+      {/* KYC Wizard Modal */}
+      <KycSubmissionWizard
+        isOpen={isKycWizardOpen}
+        onClose={() => setIsKycWizardOpen(false)}
+      />
     </div>
   );
 };

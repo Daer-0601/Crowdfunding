@@ -9,6 +9,7 @@ export interface UpdateKycDto {
 export interface FilterUsersDto {
   role?: string;
   kycStatus?: string;
+  status?: string;
   search?: string;
   page?: number;
   limit?: number;

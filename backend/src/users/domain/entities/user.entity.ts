@@ -160,17 +160,56 @@ export class User {
     return this.props.updatedAt;
   }
 
+  public submitKyc(data: {
+    documentId: string;
+    documentType: string;
+    organizationName?: string | null;
+    documentFrontUrl: string;
+    documentBackUrl?: string | null;
+    phone?: string | null;
+  }): void {
+    this.props.documentId = data.documentId.trim();
+    this.props.documentType = data.documentType.trim();
+    if (data.organizationName !== undefined) {
+      this.props.organizationName = data.organizationName ? data.organizationName.trim() : null;
+    }
+    this.props.documentFrontUrl = data.documentFrontUrl;
+    this.props.documentBackUrl = data.documentBackUrl || null;
+    if (data.phone) {
+      this.props.phone = data.phone.trim();
+    }
+    this.props.kycStatus = KycStatus.PENDING;
+    this.props.kycSubmittedAt = new Date();
+    this.props.kycReviewedAt = null;
+    this.props.kycRejectionReason = null;
+    this.props.updatedAt = new Date();
+  }
+
   public updateKycStatus(newStatus: KycStatus, notes?: string, reason?: string): void {
     this.props.kycStatus = newStatus;
     this.props.kycReviewedAt = new Date();
-    if (notes) this.props.kycNotes = notes;
-    if (reason) this.props.kycRejectionReason = reason;
+    if (notes !== undefined) this.props.kycNotes = notes;
+    if (reason !== undefined) this.props.kycRejectionReason = reason;
     this.props.updatedAt = new Date();
   }
 
   public changeRole(newRole: UserRole): void {
     this.props.role = newRole;
     this.props.updatedAt = new Date();
+  }
+
+  public deactivate(): void {
+    this.props.status = 'inactive';
+    this.props.updatedAt = new Date();
+  }
+
+  public activate(): void {
+    this.props.status = 'active';
+    this.props.updatedAt = new Date();
+  }
+
+  public isActive(): boolean {
+    return this.props.status === 'active';
   }
 
   public updateProfile(data: { fullName?: string; phone?: string; avatarUrl?: string }): void {

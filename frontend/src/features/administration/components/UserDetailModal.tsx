@@ -1,4 +1,17 @@
 import type { FC } from 'react';
+import {
+  X,
+  CheckCircle2,
+  AlertCircle,
+  ArrowRight,
+  User as UserIcon,
+  Mail,
+  Building2,
+  Shield,
+  FileCheck2,
+  Calendar,
+  Clock,
+} from 'lucide-react';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
 
@@ -25,25 +38,34 @@ export const UserDetailModal: FC<UserDetailModalProps> = ({
             <h2>Detalles del Usuario</h2>
             <p className="kyc-modal-sub">Información general de cuenta y estado en la plataforma</p>
           </div>
-          <button className="kyc-modal-close-btn" onClick={onClose}>
-            ✕
+          <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar modal">
+            <X size={20} />
           </button>
         </div>
 
         <div className="kyc-modal-body">
           <div className="kyc-info-grid">
             <div className="kyc-info-block">
-              <span className="info-label">Nombre Completo</span>
+              <span className="info-label">
+                <UserIcon size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                Nombre Completo
+              </span>
               <span className="info-value">{user.fullName}</span>
             </div>
 
             <div className="kyc-info-block">
-              <span className="info-label">Correo Electrónico</span>
+              <span className="info-label">
+                <Mail size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                Correo Electrónico
+              </span>
               <span className="info-value">{user.email}</span>
             </div>
 
             <div className="kyc-info-block">
-              <span className="info-label">Rol del Usuario</span>
+              <span className="info-label">
+                <Shield size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                Rol del Usuario
+              </span>
               <span className="info-value role-tag">
                 {user.role === 'admin' ? 'Administrador' : user.role === 'creator' ? 'Creador' : 'Sponsor / Donante'}
               </span>
@@ -51,11 +73,24 @@ export const UserDetailModal: FC<UserDetailModalProps> = ({
 
             <div className="kyc-info-block">
               <span className="info-label">Estado de Cuenta</span>
-              <span className="info-value">{user.status === 'active' ? '🟢 Activo' : '🔴 Suspendido'}</span>
+              <span className="info-value">
+                {user.status === 'active' ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#16a34a' }}>
+                    <CheckCircle2 size={15} /> Activo
+                  </span>
+                ) : (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#dc2626' }}>
+                    <AlertCircle size={15} /> Suspendido
+                  </span>
+                )}
+              </span>
             </div>
 
             <div className="kyc-info-block">
-              <span className="info-label">Documento de Identidad / NIT</span>
+              <span className="info-label">
+                <FileCheck2 size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                Documento de Identidad / NIT
+              </span>
               <span className="info-value">{user.documentId || 'No registrado'}</span>
             </div>
 
@@ -68,13 +103,19 @@ export const UserDetailModal: FC<UserDetailModalProps> = ({
 
             {user.organizationName && (
               <div className="kyc-info-block" style={{ gridColumn: 'span 2' }}>
-                <span className="info-label">Organización / Entidad (KYB)</span>
+                <span className="info-label">
+                  <Building2 size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                  Organización / Entidad (KYB)
+                </span>
                 <span className="info-value">{user.organizationName}</span>
               </div>
             )}
 
             <div className="kyc-info-block">
-              <span className="info-label">Fecha de Registro</span>
+              <span className="info-label">
+                <Calendar size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                Fecha de Registro
+              </span>
               <span className="info-value">
                 {new Date(user.createdAt).toLocaleDateString('es-ES', {
                   day: 'numeric',
@@ -86,7 +127,10 @@ export const UserDetailModal: FC<UserDetailModalProps> = ({
 
             {user.kycSubmittedAt && (
               <div className="kyc-info-block">
-                <span className="info-label">Último Envío KYC</span>
+                <span className="info-label">
+                  <Clock size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                  Último Envío KYC
+                </span>
                 <span className="info-value">
                   {new Date(user.kycSubmittedAt).toLocaleDateString('es-ES', {
                     day: 'numeric',
@@ -114,12 +158,14 @@ export const UserDetailModal: FC<UserDetailModalProps> = ({
             <button
               type="button"
               className="action-btn primary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               onClick={() => {
                 onClose();
                 onNavigateToKyc(user);
               }}
             >
-              Auditar Verificación KYC
+              <span>Auditar Verificación KYC</span>
+              <ArrowRight size={16} />
             </button>
           )}
         </div>

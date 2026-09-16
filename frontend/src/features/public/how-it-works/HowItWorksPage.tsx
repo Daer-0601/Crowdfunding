@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { FileCheck, Sprout, TrendingUp } from 'lucide-react';
 import { Card } from '../../../shared/index.ts';
 
 export const HowItWorksPage: FC = () => {
@@ -7,19 +8,19 @@ export const HowItWorksPage: FC = () => {
       num: '01',
       title: 'Propuesta y Verificación Ecológica',
       description: 'Los creadores envían sus proyectos con metas claras de impacto ambiental. Nuestro comité valida la viabilidad y sostenibilidad.',
-      icon: '📋',
+      icon: <FileCheck size={28} color="#059669" />,
     },
     {
       num: '02',
       title: 'Campaña de Crowdfunding Verde',
       description: 'La comunidad y empresas patrocinadoras aportan fondos mediante microdonaciones, recompensas o patrocinio corporativo.',
-      icon: '🌱',
+      icon: <Sprout size={28} color="#059669" />,
     },
     {
       num: '03',
       title: 'Ejecución y Monitoreo de Impacto',
       description: 'Los fondos se liberan por hitos verificados y se publican reportes abiertos de métricas ambientales.',
-      icon: '📈',
+      icon: <TrendingUp size={28} color="#059669" />,
     },
   ];
 
@@ -34,7 +35,9 @@ export const HowItWorksPage: FC = () => {
         {steps.map((step) => (
           <Card key={step.num} padding="lg" className="step-card">
             <span className="step-num">{step.num}</span>
-            <div className="step-icon">{step.icon}</div>
+            <div className="step-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px' }}>
+              {step.icon}
+            </div>
             <h3 className="step-title">{step.title}</h3>
             <p className="step-desc">{step.description}</p>
           </Card>

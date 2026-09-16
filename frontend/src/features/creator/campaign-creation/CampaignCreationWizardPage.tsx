@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { DashboardLayout } from '../../../shared/index.ts';
 import { campaignsApi } from '../../../shared/api/index.ts';
+import { useAuth } from '../../auth/context/useAuth.ts';
 import { StepCampaignType } from './steps/StepCampaignType.tsx';
 import { StepGeneralInfo } from './steps/StepGeneralInfo.tsx';
 import { StepStoryImpact } from './steps/StepStoryImpact.tsx';
@@ -22,12 +23,15 @@ import './CampaignCreationWizardPage.css';
 export interface CampaignCreationWizardPageProps {
   onExit: () => void;
   onNavigate?: (itemId: string) => void;
+  onLogout?: () => void;
 }
 
 export function CampaignCreationWizardPage({
   onExit,
   onNavigate,
+  onLogout,
 }: CampaignCreationWizardPageProps) {
+  const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [draft, setDraft] = useState<CampaignCreationDraft>(INITIAL_CAMPAIGN_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -155,8 +159,9 @@ export function CampaignCreationWizardPage({
     <DashboardLayout
       variant="creator"
       activeItem="my-projects"
-      userName="Creador"
+      userName={user?.fullName ?? 'Creador'}
       onNavigate={handleHeaderNavigate}
+      onLogout={onLogout}
     >
       <div className="campaign-creation-wizard">{renderCurrentStep()}</div>
     </DashboardLayout>

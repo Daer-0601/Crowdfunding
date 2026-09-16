@@ -1,0 +1,36 @@
+import type { UserRole } from '../../../shared/types/index.ts';
+
+export function homeRouteForRole(role: UserRole | string): string {
+  switch (role) {
+    case 'admin':
+      return 'administration';
+    case 'creator':
+      return 'creator';
+    case 'sponsor':
+      return 'sponsor';
+    default:
+      return 'home';
+  }
+}
+
+export const PROTECTED_ROUTE_ROLES: Record<string, UserRole[]> = {
+  creator: ['creator'],
+  'creator-campaign-create': ['creator'],
+  sponsor: ['sponsor'],
+  administration: ['admin'],
+};
+
+export function isProtectedRoute(route: string): boolean {
+  return Object.prototype.hasOwnProperty.call(PROTECTED_ROUTE_ROLES, route);
+}
+
+export function canAccessRoute(route: string, role: UserRole | null | undefined): boolean {
+  const allowed = PROTECTED_ROUTE_ROLES[route];
+  if (!allowed) {
+    return true;
+  }
+  if (!role) {
+    return false;
+  }
+  return allowed.includes(role);
+}

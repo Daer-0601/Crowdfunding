@@ -1,9 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
+  Post,
   Query,
   UseGuards,
   UsePipes,
@@ -12,7 +16,13 @@ import {
 import { GetUserByIdUseCase } from '../../application/use-cases/get-user-by-id.use-case';
 import { GetUsersUseCase } from '../../application/use-cases/get-users.use-case';
 import { UpdateKycStatusUseCase } from '../../application/use-cases/update-kyc-status.use-case';
+import { CreateUserUseCase } from '../../application/use-cases/create-user.use-case';
+import { UpdateUserStatusUseCase } from '../../application/use-cases/update-user-status.use-case';
+import { SubmitKycUseCase } from '../../application/use-cases/submit-kyc.use-case';
 import { UpdateKycHttpDto, FilterUsersHttpDto } from './dto/update-kyc.http-dto';
+import { CreateUserHttpDto } from './dto/create-user.http-dto';
+import { UpdateUserStatusHttpDto } from './dto/update-user-status.http-dto';
+import { SubmitKycHttpDto } from './dto/submit-kyc.http-dto';
 import { UserResponseDto } from '../../application/dto/user-response.dto';
 import { PaginatedUsersResponseDto } from '../../application/dto/update-kyc.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
@@ -27,6 +37,9 @@ export class UserController {
     private readonly getUserByIdUseCase: GetUserByIdUseCase,
     private readonly getUsersUseCase: GetUsersUseCase,
     private readonly updateKycStatusUseCase: UpdateKycStatusUseCase,
+    private readonly createUserUseCase: CreateUserUseCase,
+    private readonly updateUserStatusUseCase: UpdateUserStatusUseCase,
+    private readonly submitKycUseCase: SubmitKycUseCase,
   ) {}
 
   @Get('me')
@@ -35,11 +48,29 @@ export class UserController {
     return this.getUserByIdUseCase.execute(userId);
   }
 
+  @Post('me/kyc')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  public async submitMyKyc(
+    @CurrentUser('id') userId: string,
+    @Body() dto: SubmitKycHttpDto,
+  ): Promise<UserResponseDto> {
+    return this.submitKycUseCase.execute(userId, dto);
+  }
+
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   public async findAll(@Query() query: FilterUsersHttpDto): Promise<PaginatedUsersResponseDto> {
     return this.getUsersUseCase.execute(query);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async create(@Body() dto: CreateUserHttpDto): Promise<UserResponseDto> {
+    return this.createUserUseCase.execute(dto);
   }
 
   @Get(':id')
@@ -56,5 +87,22 @@ export class UserController {
     @Body() dto: UpdateKycHttpDto,
   ): Promise<UserResponseDto> {
     return this.updateKycStatusUseCase.execute(id, dto);
+  }
+
+  @Patch(':id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserStatusHttpDto,
+  ): Promise<UserResponseDto> {
+    return this.updateUserStatusUseCase.execute(id, dto);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async deactivate(@Param('id') id: string): Promise<UserResponseDto> {
+    return this.updateUserStatusUseCase.execute(id, { status: 'inactive' });
   }
 }

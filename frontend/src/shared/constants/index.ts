@@ -2,15 +2,15 @@ export const APP_CONFIG = {
   name: 'Brotar',
   tagline: 'Crowdfunding Verde para el Futuro del Planeta',
   version: '1.0.0',
-  defaultCurrency: 'EUR',
+  defaultCurrency: 'BOB',
 } as const;
 
 export const PROJECT_CATEGORIES = [
-  { id: 'reforestacion', label: 'Reforestación', icon: '🌲' },
-  { id: 'energia-renovable', label: 'Energía Renovable', icon: '☀️' },
-  { id: 'conservacion', label: 'Conservación', icon: '🐾' },
-  { id: 'reciclaje', label: 'Economía Circular', icon: '♻️' },
-  { id: 'agricultura-sostenible', label: 'Agricultura Sostenible', icon: '🌱' },
+  { id: 'reforestacion', label: 'Reforestación', iconKey: 'TreePine' },
+  { id: 'energia-renovable', label: 'Energía Renovable', iconKey: 'Sun' },
+  { id: 'conservacion', label: 'Conservación', iconKey: 'ShieldCheck' },
+  { id: 'reciclaje', label: 'Economía Circular', iconKey: 'Recycle' },
+  { id: 'agricultura-sostenible', label: 'Agricultura Sostenible', iconKey: 'Sprout' },
 ] as const;
 
 export const APP_ROUTES = {

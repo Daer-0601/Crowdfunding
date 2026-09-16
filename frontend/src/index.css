@@ -1,3 +1,4 @@
+@import "tailwindcss";
 @import './shared/styles/tokens.css';
 
 * {
@@ -526,10 +527,45 @@ body {
   gap: 16px;
 }
 
+.auth-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(185, 28, 28, 0.08);
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  color: #b91c1c;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.auth-bootstrapping {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brotar-text-secondary, #5b6b63);
+  font-weight: 600;
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.form-group.has-error input {
+  border-color: #b91c1c;
+}
+
+.form-group.has-error input:focus {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
+}
+
+.field-error {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b91c1c;
 }
 
 .form-group label {

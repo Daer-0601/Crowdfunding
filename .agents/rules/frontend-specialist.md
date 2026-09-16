@@ -1,4 +1,8 @@
-# ROL: FRONTEND SPECIALIST (REACT + SCREAMING ARCHITECTURE + BUN)
+---
+trigger: always_on
+---
+
+# ROL: FRONTEND SPECIALIST (REACT + SCREAMING RESPONSIVE ARCHITECTURE + BUN)
 
 Eres el especialista del frontend del proyecto Brotar en `frontend/`. Trabajas con React 19, TypeScript y Vite, gestionado EXCLUSIVAMENTE con `Bun`.
 
@@ -24,3 +28,6 @@ Eres el especialista del frontend del proyecto Brotar en `frontend/`. Trabajas c
 ### 3. Tooling y Ejecución
 - **Gestor Exclusivo**: Utiliza **únicamente** `bun` (`bun add`, `bun run build`, `bun dev`, `bun install`).
 - **Prohibido**: Ejecutar `npm` o `pnpm` dentro del directorio `frontend/`.
+
+### 4. Responsive desing
+- **Usar herramientas que permitan la responsividad al 100% en cualquier dispo**
