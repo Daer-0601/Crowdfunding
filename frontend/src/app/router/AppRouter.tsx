@@ -145,7 +145,12 @@ export const AppRouter: FC = () => {
   const renderCurrentView = () => {
     switch (activeRoute) {
       case 'home':
-        return <HomePage onNavigate={navigate} />;
+        return (
+          <HomePage
+            onNavigate={navigate}
+            onSelectProject={(campaignId) => openCampaignDetail(campaignId, 'home')}
+          />
+        );
       case 'explore-projects':
         return <ExploreProjectsPage onSelectProject={handleSelectCampaign} />;
       case 'project-detail':
@@ -241,7 +246,12 @@ export const AppRouter: FC = () => {
           />
         );
       default:
-        return <HomePage onNavigate={navigate} />;
+        return (
+          <HomePage
+            onNavigate={navigate}
+            onSelectProject={(campaignId) => openCampaignDetail(campaignId, 'home')}
+          />
+        );
     }
   };
 
