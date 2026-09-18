@@ -11,6 +11,7 @@ import { JwtStrategy } from './infrastructure/adapters/jwt.strategy';
 import { JwtAuthGuard } from './infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from './infrastructure/guards/roles.guard';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
+import { CreateUserUseCase } from './application/use-cases/create-user.use-case';
 import { LoginUserUseCase } from './application/use-cases/login-user.use-case';
 import { GetUserByIdUseCase } from './application/use-cases/get-user-by-id.use-case';
 import { GetUsersUseCase } from './application/use-cases/get-users.use-case';
@@ -44,6 +45,7 @@ import { UserController } from './infrastructure/controllers/user.controller';
     JwtAuthGuard,
     RolesGuard,
     RegisterUserUseCase,
+    CreateUserUseCase,
     LoginUserUseCase,
     GetUserByIdUseCase,
     GetUsersUseCase,

@@ -2,8 +2,11 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
+  Post,
   Query,
   UseGuards,
   UsePipes,
@@ -12,7 +15,9 @@ import {
 import { GetUserByIdUseCase } from '../../application/use-cases/get-user-by-id.use-case';
 import { GetUsersUseCase } from '../../application/use-cases/get-users.use-case';
 import { UpdateKycStatusUseCase } from '../../application/use-cases/update-kyc-status.use-case';
+import { CreateUserUseCase } from '../../application/use-cases/create-user.use-case';
 import { UpdateKycHttpDto, FilterUsersHttpDto } from './dto/update-kyc.http-dto';
+import { CreateUserHttpDto } from './dto/create-user.http-dto';
 import { UserResponseDto } from '../../application/dto/user-response.dto';
 import { PaginatedUsersResponseDto } from '../../application/dto/update-kyc.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
@@ -27,6 +32,7 @@ export class UserController {
     private readonly getUserByIdUseCase: GetUserByIdUseCase,
     private readonly getUsersUseCase: GetUsersUseCase,
     private readonly updateKycStatusUseCase: UpdateKycStatusUseCase,
+    private readonly createUserUseCase: CreateUserUseCase,
   ) {}
 
   @Get('me')
@@ -40,6 +46,14 @@ export class UserController {
   @Roles('admin')
   public async findAll(@Query() query: FilterUsersHttpDto): Promise<PaginatedUsersResponseDto> {
     return this.getUsersUseCase.execute(query);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async create(@Body() dto: CreateUserHttpDto): Promise<UserResponseDto> {
+    return this.createUserUseCase.execute(dto);
   }
 
   @Get(':id')

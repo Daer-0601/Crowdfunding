@@ -44,6 +44,19 @@ export interface UserFilterParams {
   limit?: number;
 }
 
+export interface CreateUserPayload {
+  email: string;
+  password: string;
+  fullName: string;
+  role?: 'admin' | 'creator' | 'sponsor';
+  phone?: string;
+  avatarUrl?: string;
+  documentId?: string;
+  documentType?: string;
+  organizationName?: string;
+  kycStatus?: KycStatusType;
+}
+
 export const usersApi = {
   async getUsers(params?: UserFilterParams): Promise<PaginatedUsersResponse> {
     const { data } = await apiClient.get<PaginatedUsersResponse>('/users', {
@@ -57,9 +70,16 @@ export const usersApi = {
     return data;
   },
 
-  async updateKycStatus(id: string, kycStatus: KycStatusType): Promise<UserDto> {
+  async createUser(payload: CreateUserPayload): Promise<UserDto> {
+    const { data } = await apiClient.post<UserDto>('/users', payload);
+    return data;
+  },
+
+  async updateKycStatus(id: string, kycStatus: KycStatusType, notes?: string, reason?: string): Promise<UserDto> {
     const { data } = await apiClient.patch<UserDto>(`/users/${id}/kyc-status`, {
       kycStatus,
+      notes,
+      rejectionReason: reason,
     });
     return data;
   },

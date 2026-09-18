@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { Sprout, Handshake, BarChart3 } from 'lucide-react';
 import { Card, Button } from '../../../shared/index.ts';
 
 export interface ForCreatorsPageProps {
@@ -16,15 +17,24 @@ export const ForCreatorsPage: FC<ForCreatorsPageProps> = ({ onStartCampaign }) =
       <div className="creators-content">
         <div className="creators-grid">
           <Card padding="lg">
-            <h3>🌱 Asesoría Especializada</h3>
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sprout size={20} color="#059669" />
+              <span>Asesoría Especializada</span>
+            </h3>
             <p>Te guiamos en la formulación técnica y financiera de tu propuesta ambiental.</p>
           </Card>
           <Card padding="lg">
-            <h3>🤝 Acceso a Red de Patrocinadores</h3>
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Handshake size={20} color="#059669" />
+              <span>Acceso a Red de Patrocinadores</span>
+            </h3>
             <p>Conecta con empresas de impacto B-Corp e inversores con criterios ESG.</p>
           </Card>
           <Card padding="lg">
-            <h3>📊 Dashboard de Gestión</h3>
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <BarChart3 size={20} color="#059669" />
+              <span>Dashboard de Gestión</span>
+            </h3>
             <p>Herramientas para monitorear aportes, comunicarte con tus patrocinadores y gestionar hitos.</p>
           </Card>
         </div>

@@ -69,6 +69,8 @@ export class PrismaUserRepository implements UserRepositoryPort {
       where.OR = [
         { email: { contains: term, mode: 'insensitive' } },
         { full_name: { contains: term, mode: 'insensitive' } },
+        { document_id: { contains: term, mode: 'insensitive' } },
+        { organization_name: { contains: term, mode: 'insensitive' } },
       ];
     }
 

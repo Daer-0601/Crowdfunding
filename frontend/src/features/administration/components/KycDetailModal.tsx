@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { X, FileText } from 'lucide-react';
 import { Button } from '../../../shared/components/Button.tsx';
 import type { KycRowItem } from '../types/admin.types.ts';
 import type { KycStatusType } from '../../../shared/api/usersApi.ts';
@@ -27,8 +28,8 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
             <h2>Auditoría de Identidad</h2>
             <p className="kyc-modal-sub">Expediente de verificación para validación de campañas</p>
           </div>
-          <button className="kyc-modal-close-btn" onClick={onClose}>
-            ✕
+          <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar modal">
+            <X size={20} />
           </button>
         </div>
 
@@ -64,11 +65,17 @@ export const KycDetailModal: FC<KycDetailModalProps> = ({
             <h4>Documentación Digital Presentada</h4>
             <div className="docs-preview-list">
               <div className="doc-item">
-                <span>📄 Cédula de Identidad Anverso y Reverso.pdf</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <FileText size={16} className="text-emerald" />
+                  <span>Cédula de Identidad Anverso y Reverso.pdf</span>
+                </span>
                 <span className="doc-tag">Válido</span>
               </div>
               <div className="doc-item">
-                <span>📄 Certificado de Residencia / NIT Bolivia.pdf</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <FileText size={16} className="text-emerald" />
+                  <span>Certificado de Residencia / NIT Bolivia.pdf</span>
+                </span>
                 <span className="doc-tag">Válido</span>
               </div>
             </div>
