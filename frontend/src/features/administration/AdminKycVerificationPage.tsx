@@ -27,9 +27,25 @@ import { KycDetailModal } from './components/KycDetailModal.tsx';
 import { AdminUsersView } from './components/AdminUsersView.tsx';
 import { AdminDashboardView } from './components/AdminDashboardView.tsx';
 import { AdminCampaignReviewView } from './components/AdminCampaignReviewView.tsx';
+import { AdminFinanceView } from './components/finance/AdminFinanceView.tsx';
+import { AdminReconciliationView } from './components/finance/AdminReconciliationView.tsx';
+import { AdminDisbursementsView } from './components/finance/AdminDisbursementsView.tsx';
+import { AdminDisputesView } from './components/finance/AdminDisputesView.tsx';
 import { DynamicPagination } from './components/DynamicPagination.tsx';
 import type { KycRowItem } from './types/admin.types.ts';
 import { useAuth } from '../auth/context/useAuth.ts';
+
+/** Secciones del panel que ya tienen vista propia; el resto muestra el aviso de "en preparacion". */
+const IMPLEMENTED_ADMIN_MENUS = new Set([
+  'panel',
+  'usuarios',
+  'verificacion',
+  'revision',
+  'finanzas',
+  'conciliacion',
+  'desembolsos',
+  'disputas',
+]);
 
 export interface AdminKycVerificationPageProps {
   onLogout?: () => void;
@@ -284,6 +300,15 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
 
           {activeMenu === 'revision' && <AdminCampaignReviewView />}
 
+          {/* Modulo de finanzas */}
+          {activeMenu === 'finanzas' && <AdminFinanceView />}
+
+          {activeMenu === 'conciliacion' && <AdminReconciliationView />}
+
+          {activeMenu === 'desembolsos' && <AdminDisbursementsView />}
+
+          {activeMenu === 'disputas' && <AdminDisputesView />}
+
           {activeMenu === 'verificacion' && (
             <>
               {/* 1. Header & Intro (OUTSIDE table card) */}
@@ -499,10 +524,7 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
             </>
           )}
 
-          {activeMenu !== 'panel' &&
-            activeMenu !== 'usuarios' &&
-            activeMenu !== 'verificacion' &&
-            activeMenu !== 'revision' && (
+          {!IMPLEMENTED_ADMIN_MENUS.has(activeMenu) && (
             <div className="verification-card" style={{ padding: '48px', textAlign: 'center' }}>
               <h2>Módulo en Preparación</h2>
               <p style={{ color: '#64748b', marginTop: '8px' }}>
