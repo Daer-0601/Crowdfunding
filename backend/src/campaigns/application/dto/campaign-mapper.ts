@@ -29,6 +29,8 @@ export function toCampaignResponseDto(campaign: Campaign): CampaignResponseDto {
     beneficiaries: campaign.getBeneficiaries(),
     expectedImpact: campaign.getExpectedImpact(),
     impactIndicators: campaign.getImpactIndicators(),
+    reviewNotes: campaign.getReviewNotes(),
+    reviewRejectionReason: campaign.getReviewRejectionReason(),
     progressPercentage: campaign.getProgressPercentage(),
     createdAt: campaign.getCreatedAt().toISOString(),
     updatedAt: campaign.getUpdatedAt().toISOString(),

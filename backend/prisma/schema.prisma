@@ -30,10 +30,13 @@ model Campaign {
   beneficiaries     String?
   expected_impact   String?
   impact_indicators String?
+  review_notes              String?
+  review_rejection_reason   String?
   created_at        DateTime          @default(now()) @db.Timestamptz(6)
   updated_at        DateTime          @default(now()) @db.Timestamptz(6)
   published_at      DateTime?         @db.Timestamptz(6)
   campaign_media    campaign_media[]
+  campaign_reviews  campaign_reviews[]
   organizations     organizations?    @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users             users             @relation(fields: [owner_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   contributions     contributions[]
@@ -43,6 +46,22 @@ model Campaign {
   @@index([category], map: "idx_campaigns_category")
   @@index([status], map: "idx_campaigns_status")
   @@map("campaigns")
+}
+
+model campaign_reviews {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id      String                 @db.Uuid
+  reviewer_user_id String                 @db.Uuid
+  action           campaign_review_action
+  reason           String?
+  section_notes    Json?
+  created_at       DateTime               @default(now()) @db.Timestamptz(6)
+  campaigns        Campaign               @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reviewer         users                  @relation("campaign_reviewer", fields: [reviewer_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([campaign_id], map: "idx_campaign_reviews_campaign_id")
+  @@index([created_at], map: "idx_campaign_reviews_created_at")
+  @@map("campaign_reviews")
 }
 
 model campaign_media {
@@ -109,6 +128,7 @@ model users {
   created_at            DateTime                @default(now()) @db.Timestamptz(6)
   updated_at            DateTime                @default(now()) @db.Timestamptz(6)
   campaigns             Campaign[]
+  campaign_reviews      campaign_reviews[]          @relation("campaign_reviewer")
   organization_members  organization_members[]
   password_reset_tokens password_reset_tokens[]
 
@@ -143,6 +163,12 @@ enum campaign_status {
   published
   completed
   cancelled
+}
+
+enum campaign_review_action {
+  approved
+  rejected
+  changes_requested
 }
 
 enum campaign_type {

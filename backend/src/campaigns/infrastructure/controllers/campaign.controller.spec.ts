@@ -11,6 +11,7 @@ import { SubmitCampaignForReviewUseCase } from '../../application/use-cases/subm
 import { ReviewCampaignUseCase } from '../../application/use-cases/review-campaign.use-case';
 import { PublishCampaignUseCase } from '../../application/use-cases/publish-campaign.use-case';
 import { UploadCampaignCoverUseCase } from '../../application/use-cases/upload-campaign-cover.use-case';
+import { GetCampaignReviewsUseCase } from '../../application/use-cases/get-campaign-reviews.use-case';
 import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 
@@ -26,6 +27,7 @@ describe('CampaignController', () => {
   let reviewCampaignUseCase: { execute: jest.Mock };
   let publishCampaignUseCase: { execute: jest.Mock };
   let uploadCampaignCoverUseCase: { execute: jest.Mock };
+  let getCampaignReviewsUseCase: { execute: jest.Mock };
 
   const httpDto = {
     title: 'Bosque nativo del valle',
@@ -68,6 +70,9 @@ describe('CampaignController', () => {
     uploadCampaignCoverUseCase = {
       execute: jest.fn().mockResolvedValue({ publicPath: '/uploads/campaign-covers/x.jpg' }),
     };
+    getCampaignReviewsUseCase = {
+      execute: jest.fn().mockResolvedValue([]),
+    };
 
     controller = new CampaignController(
       createCampaignUseCase as unknown as CreateCampaignUseCase,
@@ -80,6 +85,7 @@ describe('CampaignController', () => {
       reviewCampaignUseCase as unknown as ReviewCampaignUseCase,
       publishCampaignUseCase as unknown as PublishCampaignUseCase,
       uploadCampaignCoverUseCase as unknown as UploadCampaignCoverUseCase,
+      getCampaignReviewsUseCase as unknown as GetCampaignReviewsUseCase,
     );
   });
 
@@ -174,17 +180,38 @@ describe('CampaignController', () => {
   });
 
   it('delegates admin review actions', async () => {
-    await controller.approve('campaign-1');
-    await controller.reject('campaign-1');
-    await controller.requestChanges('campaign-1');
+    const adminId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    await controller.approve('campaign-1', adminId, {});
+    await controller.reject('campaign-1', adminId, {
+      rejectionReason: 'Falta documentación legal del proyecto.',
+    });
+    await controller.requestChanges('campaign-1', adminId, {
+      sectionNotes: { funding: 'Ajusta la meta de financiamiento.' },
+    });
     await controller.publish('campaign-1');
 
-    expect(reviewCampaignUseCase.execute).toHaveBeenCalledWith('campaign-1', 'approve');
-    expect(reviewCampaignUseCase.execute).toHaveBeenCalledWith('campaign-1', 'reject');
-    expect(reviewCampaignUseCase.execute).toHaveBeenCalledWith(
-      'campaign-1',
-      'request_changes',
-    );
+    expect(reviewCampaignUseCase.execute).toHaveBeenCalledWith({
+      campaignId: 'campaign-1',
+      reviewerUserId: adminId,
+      action: 'approve',
+      notes: undefined,
+      sectionNotes: undefined,
+    });
+    expect(reviewCampaignUseCase.execute).toHaveBeenCalledWith({
+      campaignId: 'campaign-1',
+      reviewerUserId: adminId,
+      action: 'reject',
+      rejectionReason: 'Falta documentación legal del proyecto.',
+      notes: undefined,
+      sectionNotes: undefined,
+    });
+    expect(reviewCampaignUseCase.execute).toHaveBeenCalledWith({
+      campaignId: 'campaign-1',
+      reviewerUserId: adminId,
+      action: 'request_changes',
+      notes: undefined,
+      sectionNotes: { funding: 'Ajusta la meta de financiamiento.' },
+    });
     expect(publishCampaignUseCase.execute).toHaveBeenCalledWith('campaign-1');
   });
 });

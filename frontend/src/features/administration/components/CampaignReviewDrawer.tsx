@@ -1,9 +1,8 @@
-import type { FC, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  History,
   ImageOff,
   MapPin,
   ShieldCheck,
@@ -11,11 +10,16 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import type { FC, ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   campaignsApi,
   type CampaignResponse,
+  type CampaignReviewHistoryItem,
+  type CampaignReviewSectionNotes,
   type CampaignStatus,
 } from '../../../shared/api/campaignsApi.ts';
+import { Button } from '../../../shared/components/Button.tsx';
 import { formatCurrency, formatPercentage } from '../../../shared/index.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { CAMPAIGN_STATUS_LABELS } from '../../campaigns/campaignStatusLabels.ts';
@@ -33,6 +37,7 @@ export interface CampaignReviewDrawerProps {
 }
 
 type ReviewAction = 'approve' | 'requestChanges' | 'reject' | 'publish';
+type ActionMode = 'none' | 'requestChanges' | 'reject';
 
 interface ConfirmState {
   action: ReviewAction;
@@ -40,6 +45,42 @@ interface ConfirmState {
   message: string;
   confirmLabel: string;
   tone: 'approve' | 'requires_docs' | 'reject' | 'publish';
+  notes?: string;
+  rejectionReason?: string;
+  sectionNotes?: CampaignReviewSectionNotes;
+}
+
+const SECTION_NOTE_FIELDS: Array<{ key: keyof CampaignReviewSectionNotes; label: string }> = [
+  { key: 'cover', label: 'Portada' },
+  { key: 'generalInfo', label: 'Información general' },
+  { key: 'storyImpact', label: 'Historia e impacto' },
+  { key: 'funding', label: 'Financiamiento' },
+  { key: 'other', label: 'Otras observaciones' },
+];
+
+const REVIEW_ACTION_LABELS: Record<CampaignReviewHistoryItem['action'], string> = {
+  approved: 'Aprobada',
+  rejected: 'Rechazada',
+  changes_requested: 'Cambios solicitados',
+};
+
+function emptySectionNotes(): CampaignReviewSectionNotes {
+  return { cover: '', generalInfo: '', storyImpact: '', funding: '', other: '' };
+}
+
+function hasAnySectionNote(notes: CampaignReviewSectionNotes): boolean {
+  return Object.values(notes).some((value) => typeof value === 'string' && value.trim().length > 0);
+}
+
+function cleanSectionNotes(notes: CampaignReviewSectionNotes): CampaignReviewSectionNotes {
+  const cleaned: CampaignReviewSectionNotes = {};
+  for (const [key, value] of Object.entries(notes) as Array<
+    [keyof CampaignReviewSectionNotes, string | undefined]
+  >) {
+    const trimmed = value?.trim();
+    if (trimmed) cleaned[key] = trimmed;
+  }
+  return cleaned;
 }
 
 function labelOf(
@@ -87,23 +128,60 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmState | null>(null);
+  const [actionMode, setActionMode] = useState<ActionMode>('none');
+  const [notesInput, setNotesInput] = useState('');
+  const [rejectionReasonInput, setRejectionReasonInput] = useState('');
+  const [sectionNotes, setSectionNotes] = useState<CampaignReviewSectionNotes>(emptySectionNotes);
+  const [history, setHistory] = useState<CampaignReviewHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const items = await campaignsApi.listReviews(initialCampaign.id);
+      setHistory(items);
+    } catch (err) {
+      setHistoryError(getApiErrorMessage(err, 'No se pudo cargar el historial de revisiones.'));
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [initialCampaign.id]);
+
+  useEffect(() => {
+    setCampaign(initialCampaign);
+  }, [initialCampaign]);
+
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (confirmDialog) {
         setConfirmDialog(null);
+      } else if (actionMode !== 'none') {
+        setActionMode('none');
       } else {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, confirmDialog]);
+  }, [onClose, confirmDialog, actionMode]);
 
   const status = campaign.status as CampaignStatus | string;
 
-  const openConfirm = (action: ReviewAction) => {
+  const openConfirm = (
+    action: ReviewAction,
+    payload?: {
+      notes?: string;
+      rejectionReason?: string;
+      sectionNotes?: CampaignReviewSectionNotes;
+    },
+  ) => {
     const map: Record<ReviewAction, ConfirmState> = {
       approve: {
         action: 'approve',
@@ -116,17 +194,19 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
       requestChanges: {
         action: 'requestChanges',
         title: 'Solicitar cambios',
-        message:
-          'El estado cambiará a Cambios solicitados. El creador deberá corregir y volver a enviar la campaña. No se persisten comentarios de revisión en el sistema actual.',
+        message: 'El creador recibirá tus notas por sección y deberá corregir la campaña.',
         confirmLabel: 'Solicitar cambios',
         tone: 'requires_docs',
+        notes: payload?.notes,
+        sectionNotes: payload?.sectionNotes,
       },
       reject: {
         action: 'reject',
         title: 'Rechazar campaña',
-        message: 'Esta acción marcará la campaña como rechazada.',
+        message: 'Se guardará el motivo oficial de rechazo en el historial.',
         confirmLabel: 'Rechazar',
         tone: 'reject',
+        rejectionReason: payload?.rejectionReason,
       },
       publish: {
         action: 'publish',
@@ -140,9 +220,22 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
     setConfirmDialog(map[action]);
   };
 
+  const handleRequestChangesContinue = () => {
+    if (!hasAnySectionNote(sectionNotes) && !notesInput.trim()) return;
+    openConfirm('requestChanges', {
+      notes: notesInput.trim() || undefined,
+      sectionNotes: cleanSectionNotes(sectionNotes),
+    });
+  };
+
+  const handleRejectContinue = () => {
+    if (!rejectionReasonInput.trim()) return;
+    openConfirm('reject', { rejectionReason: rejectionReasonInput.trim() });
+  };
+
   const executeAction = async () => {
     if (!confirmDialog || isActing) return;
-    const { action } = confirmDialog;
+    const { action, notes, rejectionReason, sectionNotes: confirmSectionNotes } = confirmDialog;
     setConfirmDialog(null);
     setIsActing(true);
     setError(null);
@@ -154,10 +247,15 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
         updated = await campaignsApi.approve(campaign.id);
         setFeedback('Campaña aprobada correctamente.');
       } else if (action === 'reject') {
-        updated = await campaignsApi.reject(campaign.id);
+        updated = await campaignsApi.reject(campaign.id, {
+          rejectionReason: rejectionReason || rejectionReasonInput.trim(),
+        });
         setFeedback('Campaña rechazada correctamente.');
       } else if (action === 'requestChanges') {
-        updated = await campaignsApi.requestChanges(campaign.id);
+        updated = await campaignsApi.requestChanges(campaign.id, {
+          notes: notes || notesInput.trim() || undefined,
+          sectionNotes: confirmSectionNotes || cleanSectionNotes(sectionNotes),
+        });
         setFeedback('Se solicitaron cambios al creador.');
       } else {
         updated = await campaignsApi.publish(campaign.id);
@@ -166,6 +264,11 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
       setCampaign(updated);
       onCampaignUpdated(updated);
       onQueueShouldRefresh();
+      setActionMode('none');
+      setNotesInput('');
+      setRejectionReasonInput('');
+      setSectionNotes(emptySectionNotes());
+      await loadHistory();
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo completar la acción.'));
     } finally {
@@ -319,6 +422,62 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
             </section>
 
             <section className="campaign-review-section">
+              <div className="detail-section-title">
+                <History size={15} style={{ marginRight: 6, verticalAlign: 'text-bottom' }} />
+                Historial de revisiones
+              </div>
+              {historyLoading ? (
+                <p className="campaign-review-history-empty">Cargando historial…</p>
+              ) : null}
+              {historyError ? (
+                <p className="campaign-review-history-empty" role="alert">
+                  {historyError}
+                </p>
+              ) : null}
+              {!historyLoading && !historyError && history.length === 0 ? (
+                <p className="campaign-review-history-empty">
+                  Aún no hay revisiones registradas para esta campaña.
+                </p>
+              ) : null}
+              {!historyLoading && history.length > 0 ? (
+                <ul className="campaign-review-history-list">
+                  {history.map((item) => (
+                    <li key={item.id} className={`campaign-review-history-item action-${item.action}`}>
+                      <div className="campaign-review-history-head">
+                        <strong>{REVIEW_ACTION_LABELS[item.action]}</strong>
+                        <time dateTime={item.createdAt}>
+                          {new Date(item.createdAt).toLocaleString('es-BO')}
+                        </time>
+                      </div>
+                      <p className="campaign-review-history-reviewer">
+                        {item.reviewerFullName || 'Revisor'}
+                        {item.reviewerEmail ? ` · ${item.reviewerEmail}` : ''}
+                      </p>
+                      {item.reason ? (
+                        <p className="campaign-review-history-reason">
+                          <span>Detalle:</span> {item.reason}
+                        </p>
+                      ) : null}
+                      {item.sectionNotes ? (
+                        <ul className="campaign-review-history-notes">
+                          {SECTION_NOTE_FIELDS.map(({ key, label }) => {
+                            const note = item.sectionNotes?.[key];
+                            if (!note) return null;
+                            return (
+                              <li key={key}>
+                                <strong>{label}:</strong> {note}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+
+            <section className="campaign-review-section">
               <div className="detail-section-title">Estado</div>
               <div className="campaign-review-status-card">
                 <CampaignStatusBadge status={status} />
@@ -336,6 +495,18 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                 ) : null}
                 {status === 'pending_review' ? (
                   <p>Pendiente de evaluación administrativa.</p>
+                ) : null}
+                {campaign.reviewNotes ? (
+                  <div className="campaign-review-comment-box">
+                    <strong>Observaciones del admin</strong>
+                    <p>{campaign.reviewNotes}</p>
+                  </div>
+                ) : null}
+                {campaign.reviewRejectionReason ? (
+                  <div className="campaign-review-comment-box campaign-review-comment-box--danger">
+                    <strong>Motivo de rechazo</strong>
+                    <p>{campaign.reviewRejectionReason}</p>
+                  </div>
                 ) : null}
               </div>
             </section>
@@ -367,48 +538,140 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                     </div>
                   </div>
 
-                  <div className="audit-decision-card request-docs">
+                  <div
+                    className={`audit-decision-card request-docs ${actionMode === 'requestChanges' ? 'is-active' : ''}`}
+                  >
                     <div className="decision-header">
                       <div className="decision-icon-badge request-docs">
                         <Clock size={18} />
                       </div>
                       <div className="decision-title-block">
                         <h4>Solicitar cambios</h4>
-                        <p>Devuelve la campaña al creador para correcciones.</p>
+                        <p>Envía observaciones específicas para que el creador corrija la campaña.</p>
                       </div>
                     </div>
-                    <div className="decision-action-wrap">
-                      <button
-                        type="button"
-                        className="audit-btn btn-request-docs-solid"
-                        disabled={isActing}
-                        onClick={() => openConfirm('requestChanges')}
-                      >
-                        Solicitar cambios
-                      </button>
-                    </div>
+                    {actionMode === 'requestChanges' ? (
+                      <div className="decision-interactive-form">
+                        <label className="form-input-label">Notas por sección:</label>
+                        <div className="campaign-review-section-notes">
+                          {SECTION_NOTE_FIELDS.map(({ key, label }) => (
+                            <label key={key} className="campaign-review-form-field">
+                              <span>{label}</span>
+                              <textarea
+                                rows={2}
+                                className="audit-textarea warning"
+                                placeholder={`Observaciones de ${label.toLowerCase()}`}
+                                value={sectionNotes[key] ?? ''}
+                                onChange={(e) =>
+                                  setSectionNotes((prev) => ({ ...prev, [key]: e.target.value }))
+                                }
+                                disabled={isActing}
+                              />
+                            </label>
+                          ))}
+                        </div>
+                        <label className="form-input-label">Observación general (opcional):</label>
+                        <textarea
+                          rows={2}
+                          className="audit-textarea warning"
+                          placeholder="Comentario adicional si hace falta."
+                          value={notesInput}
+                          onChange={(e) => setNotesInput(e.target.value)}
+                          disabled={isActing}
+                        />
+                        <div className="form-actions-row">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setActionMode('none');
+                              setSectionNotes(emptySectionNotes());
+                              setNotesInput('');
+                            }}
+                          >
+                            Cancelar
+                          </Button>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={handleRequestChangesContinue}
+                            disabled={
+                              (!hasAnySectionNote(sectionNotes) && !notesInput.trim()) || isActing
+                            }
+                          >
+                            Continuar →
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="decision-action-wrap">
+                        <button
+                          type="button"
+                          className="audit-btn btn-request-docs-solid"
+                          disabled={isActing}
+                          onClick={() => {
+                            setActionMode('requestChanges');
+                            setRejectionReasonInput('');
+                          }}
+                        >
+                          Solicitar cambios
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="audit-decision-card reject">
+                  <div className={`audit-decision-card reject ${actionMode === 'reject' ? 'is-active' : ''}`}>
                     <div className="decision-header">
                       <div className="decision-icon-badge reject">
                         <XCircle size={18} />
                       </div>
                       <div className="decision-title-block">
                         <h4>Rechazar campaña</h4>
-                        <p>Marca la campaña como rechazada de forma definitiva en este flujo.</p>
+                        <p>Deniega la campaña e indica el motivo oficial de rechazo.</p>
                       </div>
                     </div>
-                    <div className="decision-action-wrap">
-                      <button
-                        type="button"
-                        className="audit-btn btn-reject-outline"
-                        disabled={isActing}
-                        onClick={() => openConfirm('reject')}
-                      >
-                        Rechazar campaña
-                      </button>
-                    </div>
+                    {actionMode === 'reject' ? (
+                      <div className="decision-interactive-form">
+                        <label className="form-input-label">Motivo oficial de rechazo:</label>
+                        <textarea
+                          rows={3}
+                          className="audit-textarea danger"
+                          placeholder="Ej. El proyecto no cumple los requisitos de impacto ambiental de la plataforma."
+                          value={rejectionReasonInput}
+                          onChange={(e) => setRejectionReasonInput(e.target.value)}
+                          disabled={isActing}
+                          autoFocus
+                        />
+                        <div className="form-actions-row">
+                          <Button variant="ghost" size="sm" onClick={() => setActionMode('none')}>
+                            Cancelar
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="btn-reject-confirm"
+                            onClick={handleRejectContinue}
+                            disabled={!rejectionReasonInput.trim() || isActing}
+                          >
+                            Continuar →
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="decision-action-wrap">
+                        <button
+                          type="button"
+                          className="audit-btn btn-reject-outline"
+                          disabled={isActing}
+                          onClick={() => {
+                            setActionMode('reject');
+                            setNotesInput('');
+                          }}
+                        >
+                          Rechazar campaña
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : null}

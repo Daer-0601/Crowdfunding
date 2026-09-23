@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { UsersModule } from '../users/users.module';
 import { CAMPAIGN_REPOSITORY_PORT } from './application/ports/campaign.repository.port';
+import { CAMPAIGN_REVIEW_REPOSITORY_PORT } from './application/ports/campaign-review.repository.port';
 import { FILE_STORAGE_PORT } from './application/ports/file-storage.port';
 import { PrismaCampaignRepository } from './infrastructure/persistence/prisma-campaign.repository';
+import { PrismaCampaignReviewRepository } from './infrastructure/persistence/prisma-campaign-review.repository';
 import { LocalFileStorageAdapter } from './infrastructure/adapters/local-file-storage.adapter';
 import { CreateCampaignUseCase } from './application/use-cases/create-campaign.use-case';
 import { UpdateCampaignUseCase } from './application/use-cases/update-campaign.use-case';
@@ -14,6 +16,7 @@ import { SubmitCampaignForReviewUseCase } from './application/use-cases/submit-c
 import { ReviewCampaignUseCase } from './application/use-cases/review-campaign.use-case';
 import { PublishCampaignUseCase } from './application/use-cases/publish-campaign.use-case';
 import { UploadCampaignCoverUseCase } from './application/use-cases/upload-campaign-cover.use-case';
+import { GetCampaignReviewsUseCase } from './application/use-cases/get-campaign-reviews.use-case';
 import { CampaignController } from './infrastructure/controllers/campaign.controller';
 
 @Module({
@@ -23,6 +26,10 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     {
       provide: CAMPAIGN_REPOSITORY_PORT,
       useClass: PrismaCampaignRepository,
+    },
+    {
+      provide: CAMPAIGN_REVIEW_REPOSITORY_PORT,
+      useClass: PrismaCampaignReviewRepository,
     },
     {
       provide: FILE_STORAGE_PORT,
@@ -38,9 +45,11 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     ReviewCampaignUseCase,
     PublishCampaignUseCase,
     UploadCampaignCoverUseCase,
+    GetCampaignReviewsUseCase,
   ],
   exports: [
     CAMPAIGN_REPOSITORY_PORT,
+    CAMPAIGN_REVIEW_REPOSITORY_PORT,
     CreateCampaignUseCase,
     UpdateCampaignUseCase,
     GetCampaignByIdUseCase,
@@ -51,6 +60,7 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     ReviewCampaignUseCase,
     PublishCampaignUseCase,
     UploadCampaignCoverUseCase,
+    GetCampaignReviewsUseCase,
   ],
 })
 export class CampaignsModule {}

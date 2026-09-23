@@ -65,30 +65,60 @@ describe('Campaign workflow use cases', () => {
   });
 
   it('approves, rejects and requests changes only from pending_review', async () => {
-    const review = new ReviewCampaignUseCase(mockRepository);
+    const mockReviewRepo = {
+      save: jest.fn().mockResolvedValue({}),
+      findByCampaignId: jest.fn().mockResolvedValue([]),
+    };
+    const review = new ReviewCampaignUseCase(mockRepository, mockReviewRepo as never);
+    const reviewerId = '11111111-1111-4111-8111-111111111111';
 
     campaign.submitForReview();
-    const approved = await review.execute(campaign.getId(), 'approve');
+    const approved = await review.execute({
+      campaignId: campaign.getId(),
+      reviewerUserId: reviewerId,
+      action: 'approve',
+    });
     expect(approved.status).toBe('approved');
 
     campaign = buildCampaign(ownerId);
     mockRepository.findById.mockResolvedValue(campaign);
     campaign.submitForReview();
-    const rejected = await review.execute(campaign.getId(), 'reject');
+    const rejected = await review.execute({
+      campaignId: campaign.getId(),
+      reviewerUserId: reviewerId,
+      action: 'reject',
+      rejectionReason: 'Documentación insuficiente para aprobar el proyecto.',
+    });
     expect(rejected.status).toBe('rejected');
+    expect(rejected.reviewRejectionReason).toContain('Documentación insuficiente');
 
     campaign = buildCampaign(ownerId);
     mockRepository.findById.mockResolvedValue(campaign);
     campaign.submitForReview();
-    const changes = await review.execute(campaign.getId(), 'request_changes');
+    const changes = await review.execute({
+      campaignId: campaign.getId(),
+      reviewerUserId: reviewerId,
+      action: 'request_changes',
+      sectionNotes: { generalInfo: 'Completa el resumen y la sección de impacto.' },
+    });
     expect(changes.status).toBe('changes_requested');
+    expect(changes.reviewNotes).toContain('Completa el resumen');
+    expect(mockReviewRepo.save).toHaveBeenCalledTimes(3);
   });
 
   it('rejects invalid review transitions', async () => {
-    const review = new ReviewCampaignUseCase(mockRepository);
-    await expect(review.execute(campaign.getId(), 'approve')).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    const mockReviewRepo = {
+      save: jest.fn(),
+      findByCampaignId: jest.fn(),
+    };
+    const review = new ReviewCampaignUseCase(mockRepository, mockReviewRepo as never);
+    await expect(
+      review.execute({
+        campaignId: campaign.getId(),
+        reviewerUserId: '11111111-1111-4111-8111-111111111111',
+        action: 'approve',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('publishes only approved campaigns', async () => {
