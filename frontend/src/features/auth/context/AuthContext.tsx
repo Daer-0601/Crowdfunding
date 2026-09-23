@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -16,26 +14,22 @@ import {
 import { AUTH_UNAUTHORIZED_EVENT } from '../../../shared/api/apiClient.ts';
 import type { UserProfile } from '../../../shared/types/index.ts';
 import { homeRouteForRole } from '../utils/roleHome.ts';
+import { AuthContext } from './auth-context.ts';
+import type { AuthContextValue } from './auth-context.types.ts';
 
-export interface AuthContextValue {
-  user: UserProfile | null;
-  isAuthenticated: boolean;
-  isBootstrapping: boolean;
-  login: (payload: LoginPayload) => Promise<UserProfile>;
-  register: (payload: RegisterPayload) => Promise<UserProfile>;
-  logout: () => void;
-  homeRoute: string;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+export type { AuthContextValue } from './auth-context.types.ts';
 
 export interface AuthProviderProps {
   children: ReactNode;
 }
 
+function hasStoredAccessToken(): boolean {
+  return Boolean(localStorage.getItem('brotar_access_token'));
+}
+
 export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isBootstrapping, setIsBootstrapping] = useState(hasStoredAccessToken);
 
   const logout = useCallback(() => {
     authApi.logout();
@@ -47,23 +41,51 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     if (!token) {
       setUser(null);
       setIsBootstrapping(false);
-      return;
+      return null;
     }
 
     try {
       const me = await authApi.getMe();
       setUser(me);
+      return me;
     } catch {
       authApi.logout();
       setUser(null);
+      return null;
     } finally {
       setIsBootstrapping(false);
     }
   }, []);
 
   useEffect(() => {
-    void hydrateSession();
-  }, [hydrateSession]);
+    if (!hasStoredAccessToken()) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const me = await authApi.getMe();
+        if (!cancelled) {
+          setUser(me);
+        }
+      } catch {
+        authApi.logout();
+        if (!cancelled) {
+          setUser(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsBootstrapping(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onUnauthorized = () => {
@@ -87,6 +109,10 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     return registeredUser;
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    return hydrateSession();
+  }, [hydrateSession]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -95,18 +121,11 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       login,
       register,
       logout,
+      refreshUser,
       homeRoute: user ? homeRouteForRole(user.role) : 'home',
     }),
-    [user, isBootstrapping, login, register, logout],
+    [user, isBootstrapping, login, register, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth debe usarse dentro de AuthProvider');
-  }
-  return ctx;
-}

@@ -9,7 +9,7 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 60000,
 });
 
 apiClient.interceptors.request.use(
@@ -17,6 +17,10 @@ apiClient.interceptors.request.use(
     const token = localStorage.getItem('brotar_access_token');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData && config.headers) {
+      // Browser must set multipart boundary; drop JSON default.
+      delete config.headers['Content-Type'];
     }
     return config;
   },

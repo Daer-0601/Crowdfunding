@@ -6,6 +6,7 @@ export type HeaderVariant = 'public' | 'creator' | 'sponsor' | 'admin';
 export interface HeaderNavItem {
   id: string;
   label: string;
+  disabled?: boolean;
 }
 
 export interface HeaderProps {
@@ -30,7 +31,7 @@ const NAV_BY_VARIANT: Record<HeaderVariant, HeaderNavItem[]> = {
   creator: [
     { id: 'panel', label: 'Panel' },
     { id: 'my-projects', label: 'Mis proyectos' },
-    { id: 'execution', label: 'Ejecución' },
+    { id: 'execution', label: 'Ejecución', disabled: true },
     { id: 'verification', label: 'Verificación' },
   ],
   sponsor: [
@@ -103,8 +104,15 @@ export function Header({
             <button
               key={item.id}
               type="button"
-              className={`brotar-header__link ${activeItem === item.id ? 'is-active' : ''}`}
-              onClick={() => handleNav(item.id)}
+              className={`brotar-header__link ${activeItem === item.id ? 'is-active' : ''} ${item.disabled ? 'is-disabled' : ''}`}
+              onClick={() => {
+                if (!item.disabled) {
+                  handleNav(item.id);
+                }
+              }}
+              disabled={item.disabled}
+              title={item.disabled ? 'Próximamente' : undefined}
+              aria-disabled={item.disabled || undefined}
             >
               {item.label}
             </button>

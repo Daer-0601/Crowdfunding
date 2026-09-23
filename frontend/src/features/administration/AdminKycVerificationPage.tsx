@@ -11,8 +11,6 @@ import {
   AlertTriangle,
   Search,
   Filter,
-  ChevronLeft,
-  ChevronRight,
   Bell,
   ArrowUpDown,
   ArrowUp,
@@ -20,6 +18,7 @@ import {
   Shield,
   Sprout,
   User as UserIcon,
+  Menu,
 } from 'lucide-react';
 import './AdminKycVerificationPage.css';
 import { useKycVerification } from './hooks/useKycVerification.ts';
@@ -27,14 +26,20 @@ import { KycStatusBadge } from './components/KycStatusBadge.tsx';
 import { KycDetailModal } from './components/KycDetailModal.tsx';
 import { AdminUsersView } from './components/AdminUsersView.tsx';
 import { AdminDashboardView } from './components/AdminDashboardView.tsx';
+import { AdminCampaignReviewView } from './components/AdminCampaignReviewView.tsx';
+import { DynamicPagination } from './components/DynamicPagination.tsx';
 import type { KycRowItem } from './types/admin.types.ts';
-import { useAuth } from '../auth/context/AuthContext.tsx';
+import { useAuth } from '../auth/context/useAuth.ts';
 
 export interface AdminKycVerificationPageProps {
   onLogout?: () => void;
+  initialMenu?: string;
 }
 
-export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ onLogout }) => {
+export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
+  onLogout,
+  initialMenu,
+}) => {
   const { user } = useAuth();
   const {
     activeQueue,
@@ -54,7 +59,8 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
     handleUpdateStatus,
   } = useKycVerification();
 
-  const [activeMenu, setActiveMenu] = useState<string>('usuarios');
+  const [activeMenu, setActiveMenu] = useState<string>(initialMenu ?? 'usuarios');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState<boolean>(false);
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
   const [verificationSortField, setVerificationSortField] = useState<'name' | 'ciDocument' | 'submissionDate' | 'status'>('submissionDate');
@@ -107,8 +113,17 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
 
   return (
     <div className="brotar-admin-workspace">
+      {/* Mobile Drawer Backdrop */}
+      {isMobileMenuOpen && (
+        <div
+          className="admin-sidebar-mobile-backdrop"
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* 1. Left Navigation Sidebar */}
-      <aside className="admin-sidebar">
+      <aside className={`admin-sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-brand">
           <div className="brand-logo-icon">
             <Shield size={18} />
@@ -122,7 +137,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           <button
             type="button"
             className={`nav-item ${activeMenu === 'panel' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('panel')}
+            onClick={() => {
+              setActiveMenu('panel');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <LayoutDashboard size={18} className="nav-icon" />
             <span>Panel de Administracion</span>
@@ -131,7 +149,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           <button
             type="button"
             className={`nav-item ${activeMenu === 'usuarios' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('usuarios')}
+            onClick={() => {
+              setActiveMenu('usuarios');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <Users size={18} className="nav-icon" />
             <span>Usuarios</span>
@@ -140,7 +161,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           <button
             type="button"
             className={`nav-item ${activeMenu === 'verificacion' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('verificacion')}
+            onClick={() => {
+              setActiveMenu('verificacion');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <ShieldCheck size={18} className="nav-icon" />
             <span>Verificación</span>
@@ -149,7 +173,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           <button
             type="button"
             className={`nav-item ${activeMenu === 'revision' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('revision')}
+            onClick={() => {
+              setActiveMenu('revision');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <ClipboardCheck size={18} className="nav-icon" />
             <span>Panel de Revisión</span>
@@ -158,7 +185,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           <button
             type="button"
             className={`nav-item ${activeMenu === 'finanzas' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('finanzas')}
+            onClick={() => {
+              setActiveMenu('finanzas');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <Landmark size={18} className="nav-icon" />
             <span>Finanzas</span>
@@ -167,7 +197,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           <button
             type="button"
             className={`nav-item ${activeMenu === 'conciliacion' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('conciliacion')}
+            onClick={() => {
+              setActiveMenu('conciliacion');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <Scale size={18} className="nav-icon" />
             <span>Conciliación</span>
@@ -176,7 +209,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           <button
             type="button"
             className={`nav-item ${activeMenu === 'desembolsos' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('desembolsos')}
+            onClick={() => {
+              setActiveMenu('desembolsos');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <Receipt size={18} className="nav-icon" />
             <span>Desembolsos</span>
@@ -185,7 +221,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           <button
             type="button"
             className={`nav-item ${activeMenu === 'disputas' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('disputas')}
+            onClick={() => {
+              setActiveMenu('disputas');
+              setIsMobileMenuOpen(false);
+            }}
           >
             <AlertTriangle size={18} className="nav-icon" />
             <span>Disputas</span>
@@ -212,20 +251,26 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
       <div className="admin-main-container">
         {/* Top Navbar */}
         <header className="admin-top-header">
-          <div className="top-brand">
-            <Sprout size={22} className="leaf-icon" />
-            <span className="brand-logo-text">brotar</span>
+          <div className="top-brand-cluster">
+            <button
+              type="button"
+              className="mobile-menu-toggle-btn"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label="Abrir menú de navegación"
+            >
+              <Menu size={22} />
+            </button>
+
+            <div className="top-brand">
+              <Sprout size={22} className="leaf-icon" />
+              <span className="brand-logo-text">brotar</span>
+            </div>
           </div>
 
           <div className="top-actions">
             <button type="button" className="notification-btn" title="Notificaciones">
               <Bell size={18} />
             </button>
-
-            <div className="admin-user-info">
-              <span className="admin-user-name">Ana Delgado</span>
-              <span className="admin-user-title">Administración</span>
-            </div>
           </div>
         </header>
 
@@ -236,6 +281,8 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
           {activeMenu === 'usuarios' && (
             <AdminUsersView onNavigateToKyc={() => setActiveMenu('verificacion')} />
           )}
+
+          {activeMenu === 'revision' && <AdminCampaignReviewView />}
 
           {activeMenu === 'verificacion' && (
             <>
@@ -444,49 +491,18 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({ on
               </div>
 
               {/* Sole Bottom Pagination Bar */}
-              <div className="pagination-bottom-container">
-                <div className="pagination-wrapper">
-                  <button
-                    type="button"
-                    className="page-btn nav-arrow"
-                    disabled={currentPage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    title="Página anterior"
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`page-btn ${currentPage === 1 ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(1)}
-                  >
-                    1
-                  </button>
-                  {paginationMeta.totalPages > 1 && (
-                    <button
-                      type="button"
-                      className={`page-btn ${currentPage === 2 ? 'active' : ''}`}
-                      onClick={() => setCurrentPage(2)}
-                    >
-                      2
-                    </button>
-                  )}
-                  {paginationMeta.totalPages > 2 && <span className="page-dots">...</span>}
-                  <button
-                    type="button"
-                    className="page-btn nav-arrow"
-                    disabled={currentPage >= paginationMeta.totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(paginationMeta.totalPages, p + 1))}
-                    title="Página siguiente"
-                  >
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
+              <DynamicPagination
+                currentPage={currentPage}
+                totalPages={paginationMeta.totalPages}
+                onPageChange={(page) => setCurrentPage(page)}
+              />
             </>
           )}
 
-          {activeMenu !== 'panel' && activeMenu !== 'usuarios' && activeMenu !== 'verificacion' && (
+          {activeMenu !== 'panel' &&
+            activeMenu !== 'usuarios' &&
+            activeMenu !== 'verificacion' &&
+            activeMenu !== 'revision' && (
             <div className="verification-card" style={{ padding: '48px', textAlign: 'center' }}>
               <h2>Módulo en Preparación</h2>
               <p style={{ color: '#64748b', marginTop: '8px' }}>

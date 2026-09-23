@@ -1,19 +1,32 @@
 import type { FC } from 'react';
-import { Card, Button, DashboardLayout, formatCurrency } from '../../shared/index.ts';
-import { useAuth } from '../auth/context/AuthContext.tsx';
+import { Button, DashboardLayout } from '../../shared/index.ts';
+import { useAuth } from '../auth/context/useAuth.ts';
+import { useCreatorCampaigns } from './hooks/useCreatorCampaigns.ts';
+import { CreatorCampaignList } from './components/CreatorCampaignList.tsx';
+import './CreatorDashboardPage.css';
 
 export interface CreatorDashboardPageProps {
   onCreateProject?: () => void;
+  onContinueCampaign?: (campaignId: string) => void;
+  onViewCampaign?: (campaignId: string) => void;
+  onGoToProjects?: () => void;
+  onGoToVerification?: () => void;
   onNavigate?: (itemId: string) => void;
   onLogout?: () => void;
 }
 
 export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
   onCreateProject,
+  onContinueCampaign,
+  onViewCampaign,
+  onGoToProjects,
+  onGoToVerification,
   onNavigate,
   onLogout,
 }) => {
   const { user } = useAuth();
+  const { campaigns, isLoading, error, counts } = useCreatorCampaigns();
+  const firstName = user?.fullName?.split(' ')[0] ?? 'Creador';
 
   return (
     <DashboardLayout
@@ -23,55 +36,60 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
       onNavigate={onNavigate}
       onLogout={onLogout}
     >
-      <div className="feature-page dashboard-page">
-        <div className="dashboard-header">
+      <div className="creator-dash">
+        <header className="creator-dash__header">
           <div>
-            <h1 className="page-title">Panel de Creador</h1>
-            <p className="page-subtitle">
-              Gestiona tus proyectos verdes, métricas de recaudación y actualizaciones.
+            <p className="creator-dash__eyebrow">Panel del creador</p>
+            <h1 className="creator-dash__title">Hola, {firstName}</h1>
+            <p className="creator-dash__subtitle">
+              Resume el estado de tus campañas y continúa donde lo dejaste.
             </p>
           </div>
-          <Button size="md" variant="primary" onClick={onCreateProject}>
-            + Crear Nuevo Proyecto
-          </Button>
-        </div>
+          <div className="creator-dash__header-actions">
+            <Button size="md" variant="outline" onClick={onGoToVerification}>
+              Verificación
+            </Button>
+            <Button size="md" variant="primary" onClick={onCreateProject}>
+              Crear campaña
+            </Button>
+          </div>
+        </header>
 
-        <div className="dashboard-metrics">
-          <Card padding="md" variant="flat">
-            <span className="metric-label">Total Recaudado</span>
-            <span className="metric-value">{formatCurrency(18500)}</span>
-          </Card>
-          <Card padding="md" variant="flat">
-            <span className="metric-label">Patrocinadores Activos</span>
-            <span className="metric-value">142</span>
-          </Card>
-          <Card padding="md" variant="flat">
-            <span className="metric-label">Hitos Completados</span>
-            <span className="metric-value">3 / 5</span>
-          </Card>
-        </div>
+        <section className="creator-dash__stats" aria-label="Resumen de campañas">
+          <article className="creator-dash__stat">
+            <span className="creator-dash__stat-label">Total</span>
+            <strong className="creator-dash__stat-value">{counts.total}</strong>
+          </article>
+          <article className="creator-dash__stat">
+            <span className="creator-dash__stat-label">Borradores</span>
+            <strong className="creator-dash__stat-value">{counts.draft}</strong>
+          </article>
+          <article className="creator-dash__stat">
+            <span className="creator-dash__stat-label">En revisión</span>
+            <strong className="creator-dash__stat-value">{counts.pending}</strong>
+          </article>
+          <article className="creator-dash__stat">
+            <span className="creator-dash__stat-label">Publicadas</span>
+            <strong className="creator-dash__stat-value">{counts.published}</strong>
+          </article>
+        </section>
 
-        <div className="dashboard-section">
-          <h3>Tus Proyectos Activos</h3>
-          <Card padding="lg">
-            <div className="project-row">
-              <div>
-                <h4>Reforestación Bosque Nativo Sierra Verde</h4>
-                <p className="meta-text">
-                  Meta: {formatCurrency(25000)} · Estado: En Financiación (74%)
-                </p>
-              </div>
-              <div className="row-actions">
-                <Button size="sm" variant="outline">
-                  Publicar Actualización
-                </Button>
-                <Button size="sm" variant="secondary">
-                  Editar
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </div>
+        <section className="creator-dash__section">
+          <div className="creator-dash__section-head">
+            <h2 className="creator-dash__section-title">Campañas recientes</h2>
+            <Button size="sm" variant="tertiary" onClick={onGoToProjects}>
+              Ver todas
+            </Button>
+          </div>
+          <CreatorCampaignList
+            campaigns={campaigns}
+            isLoading={isLoading}
+            error={error}
+            limit={4}
+            onContinueCampaign={onContinueCampaign}
+            onViewPublished={onViewCampaign}
+          />
+        </section>
       </div>
     </DashboardLayout>
   );

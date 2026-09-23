@@ -13,6 +13,16 @@ export type CampaignType = 'donation' | 'reward' | 'presale';
 
 export type FundingModel = 'flexible' | 'all_or_nothing';
 
+export type CampaignStatus =
+  | 'draft'
+  | 'pending_review'
+  | 'approved'
+  | 'changes_requested'
+  | 'rejected'
+  | 'published'
+  | 'completed'
+  | 'cancelled';
+
 export interface CreateCampaignRequest {
   title: string;
   category: CampaignCategory;
@@ -70,7 +80,7 @@ export interface CampaignResponse {
   currency: string;
   startDate: string | null;
   endDate: string | null;
-  status: string;
+  status: CampaignStatus | string;
   problem: string | null;
   solution: string | null;
   beneficiaries: string | null;
@@ -91,5 +101,59 @@ export const campaignsApi = {
   async update(id: string, payload: UpdateCampaignRequest): Promise<CampaignResponse> {
     const { data } = await apiClient.patch<CampaignResponse>(`/campaigns/${id}`, payload);
     return data;
+  },
+
+  async getMine(): Promise<CampaignResponse[]> {
+    const { data } = await apiClient.get<CampaignResponse[]>('/campaigns/me');
+    return data;
+  },
+
+  async getById(id: string): Promise<CampaignResponse> {
+    const { data } = await apiClient.get<CampaignResponse>(`/campaigns/${id}`);
+    return data;
+  },
+
+  async listPublic(category?: string): Promise<CampaignResponse[]> {
+    const { data } = await apiClient.get<CampaignResponse[]>('/campaigns', {
+      params: category ? { category } : undefined,
+    });
+    return data;
+  },
+
+  async submitReview(id: string): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/submit-review`);
+    return data;
+  },
+
+  async listPendingReview(): Promise<CampaignResponse[]> {
+    const { data } = await apiClient.get<CampaignResponse[]>('/campaigns/pending-review');
+    return data;
+  },
+
+  async approve(id: string): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/approve`);
+    return data;
+  },
+
+  async reject(id: string): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/reject`);
+    return data;
+  },
+
+  async requestChanges(id: string): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/request-changes`);
+    return data;
+  },
+
+  async publish(id: string): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/publish`);
+    return data;
+  },
+
+  async uploadCoverImage(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await apiClient.post<{ url: string }>('/campaigns/cover-image', formData);
+    return data.url;
   },
 };

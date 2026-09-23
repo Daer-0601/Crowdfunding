@@ -1,0 +1,79 @@
+import { Injectable, Logger } from '@nestjs/common';
+import * as nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
+import type { Notification } from '../../domain/notification.base';
+import type { NotificationChannelType } from '../../domain/notification.types';
+import type { NotificationChannelProvider } from '../../application/ports/notification-channel.provider';
+import { EmailTemplateRenderer } from '../templates/email-template.renderer';
+
+@Injectable()
+export class EmailChannelProvider implements NotificationChannelProvider {
+  public readonly channel: NotificationChannelType = 'EMAIL';
+  private readonly logger = new Logger(EmailChannelProvider.name);
+  private transporter: Transporter | null = null;
+  private isConfigured = false;
+
+  constructor(private readonly templateRenderer: EmailTemplateRenderer) {
+    this.initTransporter();
+  }
+
+  private initTransporter(): void {
+    const host = process.env.SMTP_HOST;
+    const port = Number(process.env.SMTP_PORT) || 587;
+    const user = process.env.SMTP_USER;
+    const pass = process.env.SMTP_PASS;
+
+    if (host && user && pass) {
+      this.transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465 || process.env.SMTP_SECURE === 'true',
+        auth: { user, pass },
+      });
+      this.isConfigured = true;
+      this.logger.log(`SMTP Transporter configurado exitosamente en ${host}:${port}`);
+    } else {
+      this.isConfigured = false;
+      this.logger.warn(
+        'Credenciales SMTP no detectadas en variables de entorno (SMTP_HOST/SMTP_USER/SMTP_PASS). Se usará el emulador en consola para desarrollo.',
+      );
+    }
+  }
+
+  public async send(notification: Notification): Promise<void> {
+    const { email, name } = notification.recipient;
+    if (!email) {
+      this.logger.warn(`No se pudo enviar correo: destinatario "${name}" no tiene correo electrónico.`);
+      return;
+    }
+
+    const subject = notification.getSubject();
+    const { html, text } = this.templateRenderer.render(notification);
+    const fromAddress = process.env.SMTP_FROM || 'Brotar Bolivia <notificaciones@brotar.bo>';
+
+    if (this.isConfigured && this.transporter) {
+      try {
+        await this.transporter.sendMail({
+          from: fromAddress,
+          to: `"${name}" <${email}>`,
+          subject,
+          text,
+          html,
+        });
+        this.logger.log(`Correo enviado exitosamente vía SMTP a ${email} [Asunto: "${subject}"]`);
+      } catch (error) {
+        this.logger.error(`Error al enviar correo vía SMTP a ${email}:`, error);
+      }
+    } else {
+      // Development mock logger
+      this.logger.log(`==================== [SIMULADOR DE EMAIL BROTAR] ====================`);
+      this.logger.log(`De: ${fromAddress}`);
+      this.logger.log(`Para: "${name}" <${email}>`);
+      this.logger.log(`Asunto: ${subject}`);
+      this.logger.log(`Canal: EMAIL | Plantilla: ${notification.getTemplateKey()}`);
+      this.logger.log(`-------------------- CONTENIDO DE TEXTO --------------------`);
+      this.logger.log(text);
+      this.logger.log(`====================================================================`);
+    }
+  }
+}

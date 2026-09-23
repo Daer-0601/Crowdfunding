@@ -1,66 +1,97 @@
 import type { FC } from 'react';
-import { Card, Button, formatCurrency } from '../../../shared/index.ts';
+import { useEffect, useState } from 'react';
+import { Button } from '../../../shared/index.ts';
+import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
+import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { CampaignDetailView } from '../../campaigns/components/CampaignDetailView.tsx';
 
 export interface ProjectDetailPageProps {
-  projectId?: string;
+  campaignId?: string | null;
   onBack?: () => void;
-  onSponsor?: (projectId: string) => void;
+  onSponsor?: (campaignId: string) => void;
 }
 
 export const ProjectDetailPage: FC<ProjectDetailPageProps> = ({
-  projectId = '1',
+  campaignId,
   onBack,
   onSponsor,
 }) => {
+  const [campaign, setCampaign] = useState<CampaignResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(Boolean(campaignId));
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!campaignId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const data = await campaignsApi.getById(campaignId);
+        if (!cancelled) {
+          setCampaign(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setCampaign(null);
+          setError(getApiErrorMessage(err, 'No se pudo cargar el detalle de la campaña.'));
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [campaignId]);
+
+  if (!campaignId) {
+    return (
+      <div className="feature-page project-detail-page">
+        <div className="back-link">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            ← Volver
+          </Button>
+        </div>
+        <p role="alert">No se indicó una campaña.</p>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="feature-page project-detail-page">
+        <p>Cargando campaña…</p>
+      </div>
+    );
+  }
+
+  if (error || !campaign) {
+    return (
+      <div className="feature-page project-detail-page">
+        <div className="back-link">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            ← Volver
+          </Button>
+        </div>
+        <p role="alert">{error ?? 'Campaña no encontrada.'}</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="feature-page project-detail-page">
-      <div className="back-link">
-        <Button variant="ghost" size="sm" onClick={onBack}>
-          ← Volver a Explorar
-        </Button>
-      </div>
-
-      <div className="detail-layout">
-        <div className="detail-main">
-          <div className="detail-banner">🌲</div>
-          <h1 className="detail-title">Reforestación Bosque Nativo Sierra Verde</h1>
-          <p className="detail-meta">📍 Guadarrama, España · Categoría: Reforestación · Creador: Asociación Bosque Vivo</p>
-          <div className="detail-content">
-            <h3>Acerca del Proyecto</h3>
-            <p>
-              Este proyecto tiene como meta restaurar 20 hectáreas de monte degradado con más de 5.000 especies autóctonas (robles, encinas, quejigos y arbustos melíferos). Nuestro plan incluye mantenimiento hídrico durante los primeros 3 años con sistemas de retención orgánica.
-            </p>
-            <h3>Impacto Ambiental Estimado</h3>
-            <ul>
-              <li>🌿 Captura de 120 toneladas de CO2 al año tras su madurez.</li>
-              <li>💧 Reducción de la erosión del suelo en un 70%.</li>
-              <li>🐝 Creación de hábitat seguro para más de 40 especies de aves y polinizadores.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="detail-sidebar">
-          <Card padding="lg" className="sponsor-box">
-            <div className="sponsor-amount">
-              <span className="big-number">{formatCurrency(18500)}</span>
-              <span className="target-text">recaudados de {formatCurrency(25000)}</span>
-            </div>
-            <div className="sponsor-stats">
-              <div>
-                <strong>142</strong>
-                <span>Patrocinadores</span>
-              </div>
-              <div>
-                <strong>12</strong>
-                <span>Días restantes</span>
-              </div>
-            </div>
-            <Button size="lg" fullWidth onClick={() => onSponsor?.(projectId)}>
-              Apoyar este Proyecto
-            </Button>
-          </Card>
-        </div>
-      </div>
-    </div>
+    <CampaignDetailView
+      campaign={campaign}
+      onBack={onBack}
+      showSponsorCta={campaign.status === 'published'}
+      onPrimaryAction={() => onSponsor?.(campaign.id)}
+      primaryActionLabel="Apoyar este Proyecto"
+    />
   );
 };

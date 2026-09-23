@@ -1,0 +1,134 @@
+import { jest } from '@jest/globals';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { SubmitCampaignForReviewUseCase } from './submit-campaign-for-review.use-case';
+import { ReviewCampaignUseCase } from './review-campaign.use-case';
+import { PublishCampaignUseCase } from './publish-campaign.use-case';
+import { GetCampaignByIdUseCase } from './get-campaign-by-id.use-case';
+import { GetMyCampaignsUseCase } from './get-my-campaigns.use-case';
+import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
+import { Campaign } from '../../domain/entities/campaign.entity';
+
+function buildCampaign(ownerId: string): Campaign {
+  return Campaign.create({
+    title: 'Conservación de bosques andinos',
+    category: 'ambiental',
+    campaignType: 'donation',
+    fundingModel: 'all_or_nothing',
+    goalAmount: 15000,
+    ownerUserId: ownerId,
+    location: 'Cochabamba',
+    shortSummary: 'Protección de la biodiversidad andina con la comunidad local.',
+  });
+}
+
+describe('Campaign workflow use cases', () => {
+  const ownerId = '22222222-2222-4222-8222-222222222222';
+  const otherUserId = '33333333-3333-4333-8333-333333333333';
+
+  let mockRepository: jest.Mocked<CampaignRepositoryPort>;
+  let campaign: Campaign;
+
+  beforeEach(() => {
+    campaign = buildCampaign(ownerId);
+    mockRepository = {
+      save: jest.fn(),
+      findById: jest.fn<() => Promise<Campaign | null>>().mockResolvedValue(campaign),
+      findAll: jest.fn(),
+      findByOwnerUserId: jest
+        .fn<() => Promise<Campaign[]>>()
+        .mockResolvedValue([campaign]),
+      update: jest.fn<(c: Campaign) => Promise<Campaign>>().mockImplementation(async (c) => c),
+      delete: jest.fn(),
+    };
+  });
+
+  it('lists mine by owner', async () => {
+    const useCase = new GetMyCampaignsUseCase(mockRepository);
+    const result = await useCase.execute(ownerId);
+    expect(mockRepository.findByOwnerUserId).toHaveBeenCalledWith(ownerId);
+    expect(result).toHaveLength(1);
+    expect(result[0].ownerUserId).toBe(ownerId);
+  });
+
+  it('submits owned draft for review', async () => {
+    const useCase = new SubmitCampaignForReviewUseCase(mockRepository);
+    const result = await useCase.execute(campaign.getId(), ownerId);
+    expect(result.status).toBe('pending_review');
+    expect(mockRepository.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('forbids submit for non-owner', async () => {
+    const useCase = new SubmitCampaignForReviewUseCase(mockRepository);
+    await expect(useCase.execute(campaign.getId(), otherUserId)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('approves, rejects and requests changes only from pending_review', async () => {
+    const review = new ReviewCampaignUseCase(mockRepository);
+
+    campaign.submitForReview();
+    const approved = await review.execute(campaign.getId(), 'approve');
+    expect(approved.status).toBe('approved');
+
+    campaign = buildCampaign(ownerId);
+    mockRepository.findById.mockResolvedValue(campaign);
+    campaign.submitForReview();
+    const rejected = await review.execute(campaign.getId(), 'reject');
+    expect(rejected.status).toBe('rejected');
+
+    campaign = buildCampaign(ownerId);
+    mockRepository.findById.mockResolvedValue(campaign);
+    campaign.submitForReview();
+    const changes = await review.execute(campaign.getId(), 'request_changes');
+    expect(changes.status).toBe('changes_requested');
+  });
+
+  it('rejects invalid review transitions', async () => {
+    const review = new ReviewCampaignUseCase(mockRepository);
+    await expect(review.execute(campaign.getId(), 'approve')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+  });
+
+  it('publishes only approved campaigns', async () => {
+    const publish = new PublishCampaignUseCase(mockRepository);
+
+    await expect(publish.execute(campaign.getId())).rejects.toBeInstanceOf(ConflictException);
+
+    campaign.submitForReview();
+    campaign.approve();
+    const published = await publish.execute(campaign.getId());
+    expect(published.status).toBe('published');
+  });
+
+  it('getById allows public published and forbids private without viewer', async () => {
+    const useCase = new GetCampaignByIdUseCase(mockRepository);
+
+    await expect(useCase.execute(campaign.getId(), null)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+
+    campaign.submitForReview();
+    campaign.approve();
+    campaign.publish();
+
+    const published = await useCase.execute(campaign.getId(), null);
+    expect(published.status).toBe('published');
+  });
+
+  it('getById allows owner to see draft', async () => {
+    const useCase = new GetCampaignByIdUseCase(mockRepository);
+    const draft = await useCase.execute(campaign.getId(), {
+      id: ownerId,
+      role: 'creator',
+    });
+    expect(draft.status).toBe('draft');
+  });
+
+  it('getById throws NotFound for missing campaign', async () => {
+    mockRepository.findById.mockResolvedValue(null);
+    const useCase = new GetCampaignByIdUseCase(mockRepository);
+    await expect(useCase.execute('missing', null)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

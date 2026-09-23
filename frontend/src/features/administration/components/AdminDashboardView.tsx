@@ -6,6 +6,7 @@ import {
   Sprout,
   ArrowRight,
   UserCheck,
+  ClipboardCheck,
 } from 'lucide-react';
 
 export interface AdminDashboardViewProps {
@@ -95,6 +96,20 @@ export const AdminDashboardView: FC<AdminDashboardViewProps> = ({ onNavigateToTa
               <p>Audita carnets de identidad (CI), NITs y autorizaciones antes de activar proyectos verdes.</p>
               <span className="shortcut-link-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <span>Ir a cola de verificación</span>
+                <ArrowRight size={14} />
+              </span>
+            </div>
+
+            <div className="shortcut-card" onClick={() => onNavigateToTab('revision')}>
+              <div className="shortcut-title-row">
+                <div className="stat-icon-wrapper campaigns" style={{ width: '36px', height: '36px' }}>
+                  <ClipboardCheck size={18} />
+                </div>
+                <h4>Revisión de Campañas</h4>
+              </div>
+              <p>Revisa campañas en pending_review, aprueba, solicita cambios o publica las aprobadas.</p>
+              <span className="shortcut-link-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <span>Ir a revisión de campañas</span>
                 <ArrowRight size={14} />
               </span>
             </div>

@@ -57,6 +57,15 @@ export interface CreateUserPayload {
   kycStatus?: KycStatusType;
 }
 
+export interface SubmitKycPayload {
+  documentId: string;
+  documentType: string;
+  organizationName?: string;
+  phone?: string;
+  documentFrontUrl: string;
+  documentBackUrl?: string;
+}
+
 export const usersApi = {
   async getUsers(params?: UserFilterParams): Promise<PaginatedUsersResponse> {
     const { data } = await apiClient.get<PaginatedUsersResponse>('/users', {
@@ -75,12 +84,27 @@ export const usersApi = {
     return data;
   },
 
+  async submitKyc(payload: SubmitKycPayload): Promise<UserDto> {
+    const { data } = await apiClient.post<UserDto>('/users/me/kyc', payload);
+    return data;
+  },
+
   async updateKycStatus(id: string, kycStatus: KycStatusType, notes?: string, reason?: string): Promise<UserDto> {
     const { data } = await apiClient.patch<UserDto>(`/users/${id}/kyc-status`, {
       kycStatus,
       notes,
       rejectionReason: reason,
     });
+    return data;
+  },
+
+  async updateUserStatus(id: string, status: 'active' | 'inactive'): Promise<UserDto> {
+    const { data } = await apiClient.patch<UserDto>(`/users/${id}/status`, { status });
+    return data;
+  },
+
+  async deactivateUser(id: string): Promise<UserDto> {
+    const { data } = await apiClient.delete<UserDto>(`/users/${id}`);
     return data;
   },
 };

@@ -22,3 +22,6 @@ export { Sidebar } from './layout/Sidebar/index.ts';
 export type { SidebarProps, SidebarItem } from './layout/Sidebar/index.ts';
 export { PublicLayout, DashboardLayout } from './layout/PageLayout/index.ts';
 export type { PublicLayoutProps, DashboardLayoutProps } from './layout/PageLayout/index.ts';
+
+export { ResponsiveContainer } from './ResponsiveContainer.tsx';
+export type { ResponsiveContainerProps } from './ResponsiveContainer.tsx';

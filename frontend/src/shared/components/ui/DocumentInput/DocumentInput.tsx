@@ -1,35 +1,12 @@
 import type { FC, ChangeEvent } from 'react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { FileCheck2 } from 'lucide-react';
+import {
+  BOLIVIAN_DEPARTMENTS,
+  FOREIGN_PREFIXES,
+  parseDocumentFields,
+} from './documentConstants.ts';
 import './DocumentInput.css';
-
-export interface DepartmentOption {
-  code: string;
-  name: string;
-}
-
-export const BOLIVIAN_DEPARTMENTS: DepartmentOption[] = [
-  { code: 'LP', name: 'La Paz (LP)' },
-  { code: 'CB', name: 'Cochabamba (CB)' },
-  { code: 'SC', name: 'Santa Cruz (SC)' },
-  { code: 'OR', name: 'Oruro (OR)' },
-  { code: 'PT', name: 'Potosí (PT)' },
-  { code: 'TJ', name: 'Tarija (TJ)' },
-  { code: 'CH', name: 'Chuquisaca (CH)' },
-  { code: 'BN', name: 'Beni (BN)' },
-  { code: 'PA', name: 'Pando (PA)' },
-];
-
-export const FOREIGN_PREFIXES = [
-  { code: 'EXT', label: 'Extranjero (EXT)' },
-  { code: 'PAS-ARG', label: 'Pasaporte Argentina' },
-  { code: 'PAS-PER', label: 'Pasaporte Perú' },
-  { code: 'PAS-BRA', label: 'Pasaporte Brasil' },
-  { code: 'PAS-CHI', label: 'Pasaporte Chile' },
-  { code: 'PAS-ESP', label: 'Pasaporte España' },
-  { code: 'PAS-USA', label: 'Pasaporte EE.UU.' },
-  { code: 'EXT-OTRO', label: 'Otro Documento Extranjero' },
-];
 
 export interface DocumentInputProps {
   documentType: string;
@@ -48,28 +25,32 @@ export const DocumentInput: FC<DocumentInputProps> = ({
   label = 'Documento de Identificación',
   required = false,
 }) => {
-  const [docNumber, setDocNumber] = useState<string>('');
-  const [ciExtension, setCiExtension] = useState<string>('LP');
-  const [foreignPrefix, setForeignPrefix] = useState<string>('EXT');
+  const initial = parseDocumentFields(documentId, documentType);
+  const [syncedDocumentId, setSyncedDocumentId] = useState(documentId);
+  const [syncedDocumentType, setSyncedDocumentType] = useState(documentType);
+  const [docNumber, setDocNumber] = useState(initial.docNumber);
+  const [ciExtension, setCiExtension] = useState(initial.ciExtension);
+  const [foreignPrefix, setForeignPrefix] = useState(initial.foreignPrefix);
 
-  // Sync internal state when incoming documentId changes from outside
-  useEffect(() => {
+  if (documentId !== syncedDocumentId || documentType !== syncedDocumentType) {
+    setSyncedDocumentId(documentId);
+    setSyncedDocumentType(documentType);
+
     if (!documentId) {
       setDocNumber('');
-      return;
-    }
-
-    if (documentType === 'CI') {
+    } else if (documentType === 'CI') {
       const parts = documentId.replace(/^CI\s*/i, '').trim().split(/\s+/);
       if (parts.length >= 2) {
         const lastPart = parts[parts.length - 1].toUpperCase();
         if (BOLIVIAN_DEPARTMENTS.some((d) => d.code === lastPart)) {
           setCiExtension(lastPart);
           setDocNumber(parts.slice(0, -1).join(' '));
-          return;
+        } else {
+          setDocNumber(documentId.replace(/^CI\s*/i, '').trim());
         }
+      } else {
+        setDocNumber(documentId.replace(/^CI\s*/i, '').trim());
       }
-      setDocNumber(documentId.replace(/^CI\s*/i, '').trim());
     } else if (documentType === 'NIT') {
       setDocNumber(documentId.replace(/^NIT\s*/i, '').trim());
     } else if (documentType === 'PASSPORT') {
@@ -81,7 +62,7 @@ export const DocumentInput: FC<DocumentInputProps> = ({
         setDocNumber(documentId.trim());
       }
     }
-  }, [documentId, documentType]);
+  }
 
   const updateOutput = (type: string, number: string, ext: string, fPrefix: string) => {
     const cleanNum = number.trim();
@@ -132,7 +113,6 @@ export const DocumentInput: FC<DocumentInputProps> = ({
       </label>
 
       <div className="document-input-fields-grid">
-        {/* Document Type Selector */}
         <div className="doc-type-column">
           <select
             className="doc-select-input"
@@ -146,7 +126,6 @@ export const DocumentInput: FC<DocumentInputProps> = ({
           </select>
         </div>
 
-        {/* Input + Extension Combo */}
         <div className="doc-number-column">
           <div className="doc-number-combo">
             {documentType === 'PASSPORT' && (

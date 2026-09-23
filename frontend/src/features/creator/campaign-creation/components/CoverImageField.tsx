@@ -4,28 +4,36 @@ import './CoverImageField.css';
 
 export interface CoverImageFieldProps {
   file: File | null;
+  existingUrl?: string | null;
   onChange: (file: File | null) => void;
+  onClearExisting?: () => void;
 }
 
 function isAcceptedImage(file: File): boolean {
   return file.type === 'image/jpeg' || file.type === 'image/png';
 }
 
-export function CoverImageField({ file, onChange }: CoverImageFieldProps) {
+export function CoverImageField({
+  file,
+  existingUrl = null,
+  onChange,
+  onClearExisting,
+}: CoverImageFieldProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  const previewUrl = objectUrl ?? existingUrl ?? null;
 
   useEffect(() => {
     return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [previewUrl]);
+  }, [objectUrl]);
 
   const applyFile = (nextFile: File | null) => {
     if (!nextFile) {
@@ -48,6 +56,21 @@ export function CoverImageField({ file, onChange }: CoverImageFieldProps) {
     onChange(nextFile);
   };
 
+  const handleRemove = () => {
+    if (inputRef.current) {
+      inputRef.current.value = '';
+    }
+    if (file) {
+      applyFile(null);
+      return;
+    }
+    if (existingUrl) {
+      onClearExisting?.();
+    }
+  };
+
+  const hasImage = Boolean(previewUrl);
+
   return (
     <div className="cover-image-field">
       <label className="cover-image-field__label" htmlFor={inputId}>
@@ -55,7 +78,7 @@ export function CoverImageField({ file, onChange }: CoverImageFieldProps) {
       </label>
 
       <div
-        className={`cover-image-field__dropzone ${isDragging ? 'is-dragging' : ''} ${previewUrl ? 'has-preview' : ''}`}
+        className={`cover-image-field__dropzone ${isDragging ? 'is-dragging' : ''} ${hasImage ? 'has-preview' : ''}`}
         onDragOver={(event) => {
           event.preventDefault();
           setIsDragging(true);
@@ -80,19 +103,10 @@ export function CoverImageField({ file, onChange }: CoverImageFieldProps) {
             className="cover-image-field__browse"
             onClick={() => inputRef.current?.click()}
           >
-            {file ? 'Cambiar imagen' : 'Seleccionar archivo'}
+            {hasImage ? 'Cambiar imagen' : 'Seleccionar archivo'}
           </button>
-          {file ? (
-            <button
-              type="button"
-              className="cover-image-field__remove"
-              onClick={() => {
-                if (inputRef.current) {
-                  inputRef.current.value = '';
-                }
-                applyFile(null);
-              }}
-            >
+          {hasImage ? (
+            <button type="button" className="cover-image-field__remove" onClick={handleRemove}>
               Quitar
             </button>
           ) : null}
@@ -115,7 +129,13 @@ export function CoverImageField({ file, onChange }: CoverImageFieldProps) {
           {error}
         </p>
       ) : (
-        <p className="cover-image-field__helper">La imagen se previsualiza solo en este dispositivo.</p>
+        <p className="cover-image-field__helper">
+          {file
+            ? 'La imagen nueva se subirá al guardar la campaña.'
+            : existingUrl
+              ? 'Portada guardada. Puedes reemplazarla seleccionando otro archivo.'
+              : 'JPG o PNG, máximo 5 MB.'}
+        </p>
       )}
     </div>
   );

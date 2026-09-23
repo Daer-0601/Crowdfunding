@@ -2,7 +2,7 @@ import type { FC, FormEvent } from 'react';
 import { useState } from 'react';
 import { Sprout } from 'lucide-react';
 import { Card, Button } from '../../../shared/index.ts';
-import { useAuth } from '../context/AuthContext.tsx';
+import { useAuth } from '../context/useAuth.ts';
 import { homeRouteForRole } from '../utils/roleHome.ts';
 import { getApiErrorMessage } from '../utils/getApiErrorMessage.ts';
 import { validateEmail, validateLoginPassword } from '../utils/validateAuthFields.ts';

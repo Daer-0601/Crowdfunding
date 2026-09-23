@@ -1,4 +1,4 @@
-import type { FC, FormEvent } from 'react';
+import type { FC } from 'react';
 import { useState } from 'react';
 import {
   Sprout,
@@ -9,18 +9,17 @@ import {
   AlertCircle,
   X,
   UserPlus,
-  RefreshCw,
-  Copy,
   Check,
-  KeyRound,
   ArrowRight,
   ArrowLeft,
+  MailCheck,
 } from 'lucide-react';
 import { usersApi, type UserDto, type CreateUserPayload } from '../../../shared/api/usersApi.ts';
 import { generateTemporaryPassword } from '../../../shared/utils/passwordGenerator.ts';
 import { ImageUploader } from '../../../shared/components/ui/ImageUploader/ImageUploader.tsx';
 import { PhoneInputWithCountry } from '../../../shared/components/ui/PhoneInput/PhoneInputWithCountry.tsx';
 import { DocumentInput } from '../../../shared/components/ui/DocumentInput/DocumentInput.tsx';
+import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 
 export interface CreateUserModalProps {
   isOpen: boolean;
@@ -34,8 +33,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   const [fullName, setFullName] = useState<string>('');
   const [organizationName, setOrganizationName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
-  const [temporaryPassword, setTemporaryPassword] = useState<string>(() => generateTemporaryPassword());
-  const [copiedPassword, setCopiedPassword] = useState<boolean>(false);
+  const [temporaryPassword] = useState<string>(() => generateTemporaryPassword());
   const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [documentType, setDocumentType] = useState<string>('CI');
   const [documentId, setDocumentId] = useState<string>('');
@@ -46,19 +44,24 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
 
   if (!isOpen) return null;
 
-  const handleRegeneratePassword = () => {
-    setTemporaryPassword(generateTemporaryPassword());
-    setCopiedPassword(false);
+  const resetForm = () => {
+    setCurrentStep(1);
+    setRole('sponsor');
+    setFullName('');
+    setOrganizationName('');
+    setEmail('');
+    setAvatarUrl('');
+    setDocumentType('CI');
+    setDocumentId('');
+    setPhone('');
+    setKycStatus('pending');
+    setErrorMessage(null);
+    setIsSubmitting(false);
   };
 
-  const handleCopyPassword = async () => {
-    try {
-      await navigator.clipboard.writeText(temporaryPassword);
-      setCopiedPassword(true);
-      setTimeout(() => setCopiedPassword(false), 2000);
-    } catch {
-      // Fallback
-    }
+  const handleClose = () => {
+    resetForm();
+    onClose();
   };
 
   const validateStep1 = (): boolean => {
@@ -93,12 +96,22 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
     setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3) : 1));
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (currentStep < 3) {
+        handleNext();
+      }
+    }
+  };
+
+  const handleCreateUser = async () => {
+    if (currentStep !== 3) return;
     if (!validateStep1()) {
       setCurrentStep(1);
       return;
     }
+    if (isSubmitting) return;
 
     setIsSubmitting(true);
     setErrorMessage(null);
@@ -117,24 +130,24 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
       };
 
       const newUser = await usersApi.createUser(payload);
+      resetForm();
       onSuccess(newUser);
       onClose();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Error al registrar el usuario.';
-      setErrorMessage(Array.isArray(msg) ? msg.join(', ') : msg);
+    } catch (err: unknown) {
+      setErrorMessage(getApiErrorMessage(err, 'Error al registrar el usuario.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="kyc-modal-overlay" onClick={onClose}>
+    <div className="kyc-modal-overlay" onClick={handleClose}>
       <div className="kyc-modal-card wizard-modal-card" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="wizard-modal-header">
           <div className="wizard-header-title-row">
             <h2 className="modal-title-bold">Crear Usuario</h2>
-            <button type="button" className="kyc-modal-close-btn" onClick={onClose} title="Cerrar (Esc)">
+            <button type="button" className="kyc-modal-close-btn" onClick={handleClose} title="Cerrar (Esc)">
               <X size={18} />
             </button>
           </div>
@@ -183,7 +196,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
         </div>
 
         {/* Wizard Body Form */}
-        <form onSubmit={handleSubmit} className="wizard-modal-form">
+        <div onKeyDown={handleKeyDown} className="wizard-modal-form">
           {errorMessage && (
             <div className="form-error-banner">
               <AlertCircle size={16} />
@@ -324,34 +337,16 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
                 </div>
               </div>
 
-              {/* Generated Password Box */}
-              <div className="form-group">
-                <label className="form-label">
-                  <KeyRound size={14} />
-                  <span>Contraseña Temporal Asignada</span>
-                </label>
-                <div className="generated-password-box">
-                  <code className="password-code-display">{temporaryPassword}</code>
-                  <div className="password-actions-group">
-                    <button
-                      type="button"
-                      className="btn-password-util"
-                      onClick={handleRegeneratePassword}
-                      title="Generar otra clave"
-                    >
-                      <RefreshCw size={14} />
-                      <span>Regenerar</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn-password-util ${copiedPassword ? 'copied' : ''}`}
-                      onClick={handleCopyPassword}
-                      title="Copiar clave"
-                    >
-                      {copiedPassword ? <Check size={14} /> : <Copy size={14} />}
-                      <span>{copiedPassword ? 'Copiada' : 'Copiar'}</span>
-                    </button>
-                  </div>
+              {/* Security & Access Delivery Notice */}
+              <div className="security-delivery-notice">
+                <div className="security-notice-icon-box">
+                  <MailCheck size={20} />
+                </div>
+                <div className="security-notice-text">
+                  <span className="security-notice-title">Acceso y Credenciales</span>
+                  <p className="security-notice-desc">
+                    Se generará una clave temporal segura en el sistema para ser notificada al correo del usuario en su primer inicio de sesión.
+                  </p>
                 </div>
               </div>
 
@@ -402,7 +397,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               <button
                 type="button"
                 className="action-btn secondary"
-                onClick={onClose}
+                onClick={handleClose}
                 disabled={isSubmitting}
               >
                 Cancelar
@@ -420,8 +415,9 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               </button>
             ) : (
               <button
-                type="submit"
+                type="button"
                 className="action-btn primary btn-submit-create"
+                onClick={handleCreateUser}
                 disabled={isSubmitting}
               >
                 <UserPlus size={16} />
@@ -429,7 +425,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               </button>
             )}
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );

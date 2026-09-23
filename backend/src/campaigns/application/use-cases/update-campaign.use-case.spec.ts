@@ -107,7 +107,9 @@ describe('UpdateCampaignUseCase', () => {
     expect(mockRepository.update).not.toHaveBeenCalled();
   });
 
-  it('rejects updates when the campaign is not a draft', async () => {
+  it('rejects updates when the campaign is not editable', async () => {
+    campaign.submitForReview();
+    campaign.approve();
     campaign.publish();
 
     await expect(

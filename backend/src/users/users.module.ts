@@ -9,6 +9,7 @@ import { BcryptPasswordHasher } from './infrastructure/adapters/bcrypt-password-
 import { JwtTokenService } from './infrastructure/adapters/jwt-token.service';
 import { JwtStrategy } from './infrastructure/adapters/jwt.strategy';
 import { JwtAuthGuard } from './infrastructure/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from './infrastructure/guards/optional-jwt-auth.guard';
 import { RolesGuard } from './infrastructure/guards/roles.guard';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
 import { CreateUserUseCase } from './application/use-cases/create-user.use-case';
@@ -16,11 +17,16 @@ import { LoginUserUseCase } from './application/use-cases/login-user.use-case';
 import { GetUserByIdUseCase } from './application/use-cases/get-user-by-id.use-case';
 import { GetUsersUseCase } from './application/use-cases/get-users.use-case';
 import { UpdateKycStatusUseCase } from './application/use-cases/update-kyc-status.use-case';
+import { UpdateUserStatusUseCase } from './application/use-cases/update-user-status.use-case';
+import { SubmitKycUseCase } from './application/use-cases/submit-kyc.use-case';
 import { AuthController } from './infrastructure/controllers/auth.controller';
 import { UserController } from './infrastructure/controllers/user.controller';
 
+import { NotificationsModule } from '../notifications/notifications.module';
+
 @Module({
   imports: [
+    NotificationsModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'brotar-secret-key-green-crowdfunding-2026',
@@ -43,6 +49,7 @@ import { UserController } from './infrastructure/controllers/user.controller';
     },
     JwtStrategy,
     JwtAuthGuard,
+    OptionalJwtAuthGuard,
     RolesGuard,
     RegisterUserUseCase,
     CreateUserUseCase,
@@ -50,6 +57,8 @@ import { UserController } from './infrastructure/controllers/user.controller';
     GetUserByIdUseCase,
     GetUsersUseCase,
     UpdateKycStatusUseCase,
+    UpdateUserStatusUseCase,
+    SubmitKycUseCase,
   ],
   exports: [
     USER_REPOSITORY_PORT,
@@ -58,6 +67,7 @@ import { UserController } from './infrastructure/controllers/user.controller';
     GetUserByIdUseCase,
     PassportModule,
     JwtAuthGuard,
+    OptionalJwtAuthGuard,
     RolesGuard,
   ],
 })

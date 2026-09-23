@@ -340,7 +340,68 @@ export class Campaign {
     }
   }
 
+  public submitForReview(): void {
+    if (!this.props.status.canSubmitForReview()) {
+      throw new Error(
+        `No se puede enviar a revisión una campaña en estado "${this.props.status.getValue()}".`,
+      );
+    }
+
+    CampaignValidationRules.validateTitle(this.props.title);
+    CampaignValidationRules.validateCategory(this.props.category);
+    CampaignValidationRules.validateCampaignType(this.props.campaignType);
+    CampaignValidationRules.validateFundingModel(this.props.fundingModel);
+    CampaignValidationRules.validateGoalAmount(this.props.goalAmount);
+
+    if (!this.props.shortSummary || this.props.shortSummary.trim().length === 0) {
+      throw new Error('El resumen corto es obligatorio para enviar a revisión.');
+    }
+    CampaignValidationRules.validateShortSummary(this.props.shortSummary);
+
+    if (!this.props.location || this.props.location.trim().length === 0) {
+      throw new Error('La ubicación es obligatoria para enviar a revisión.');
+    }
+
+    this.props.status = CampaignStatus.PENDING_REVIEW;
+    this.props.updatedAt = new Date();
+  }
+
+  public approve(): void {
+    if (!this.props.status.isPendingReview()) {
+      throw new Error(
+        `Solo se pueden aprobar campañas en pending_review. Estado actual: "${this.props.status.getValue()}".`,
+      );
+    }
+    this.props.status = CampaignStatus.APPROVED;
+    this.props.updatedAt = new Date();
+  }
+
+  public reject(): void {
+    if (!this.props.status.isPendingReview()) {
+      throw new Error(
+        `Solo se pueden rechazar campañas en pending_review. Estado actual: "${this.props.status.getValue()}".`,
+      );
+    }
+    this.props.status = CampaignStatus.REJECTED;
+    this.props.updatedAt = new Date();
+  }
+
+  public requestChanges(): void {
+    if (!this.props.status.isPendingReview()) {
+      throw new Error(
+        `Solo se pueden solicitar cambios a campañas en pending_review. Estado actual: "${this.props.status.getValue()}".`,
+      );
+    }
+    this.props.status = CampaignStatus.CHANGES_REQUESTED;
+    this.props.updatedAt = new Date();
+  }
+
   public publish(): void {
+    if (!this.props.status.isApproved()) {
+      throw new Error(
+        `Solo se pueden publicar campañas en estado approved. Estado actual: "${this.props.status.getValue()}".`,
+      );
+    }
     if (this.hasExpired()) {
       throw new Error('No se puede publicar una campaña vencida.');
     }

@@ -1,18 +1,21 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DashboardLayout } from '../../../shared/index.ts';
 import { campaignsApi } from '../../../shared/api/index.ts';
-import { useAuth } from '../../auth/context/AuthContext.tsx';
+import { useAuth } from '../../auth/context/useAuth.ts';
 import { StepCampaignType } from './steps/StepCampaignType.tsx';
 import { StepGeneralInfo } from './steps/StepGeneralInfo.tsx';
 import { StepStoryImpact } from './steps/StepStoryImpact.tsx';
 import { StepUnavailable } from './steps/StepUnavailable.tsx';
 import { StepFunding } from './steps/StepFunding.tsx';
+import { StepKycStatus } from './steps/StepKycStatus.tsx';
+import { StepFinalReview } from './steps/StepFinalReview.tsx';
 import { INITIAL_CAMPAIGN_DRAFT } from './state.ts';
 import {
   buildCreateCampaignRequest,
   buildUpdateCampaignRequest,
 } from './buildCreateCampaignRequest.ts';
 import { mapCampaignCreateError } from './mapCampaignCreateError.ts';
+import { mapCampaignResponseToDraft } from './mapCampaignResponseToDraft.ts';
 import type {
   CampaignCreationDraft,
   CampaignTypeValue,
@@ -21,12 +24,14 @@ import type {
 import './CampaignCreationWizardPage.css';
 
 export interface CampaignCreationWizardPageProps {
+  campaignId?: string | null;
   onExit: () => void;
   onNavigate?: (itemId: string) => void;
   onLogout?: () => void;
 }
 
 export function CampaignCreationWizardPage({
+  campaignId = null,
   onExit,
   onNavigate,
   onLogout,
@@ -36,13 +41,62 @@ export function CampaignCreationWizardPage({
   const [draft, setDraft] = useState<CampaignCreationDraft>(INITIAL_CAMPAIGN_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
-  const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(null);
+  const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(campaignId);
+  const [campaignStatus, setCampaignStatus] = useState<string | null>(null);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
+  const [coverCleared, setCoverCleared] = useState(false);
+  const [isLoadingCampaign, setIsLoadingCampaign] = useState(Boolean(campaignId));
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [saveFeedback, setSaveFeedback] = useState<'created' | 'updated' | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<
+    'created' | 'updated' | 'submitted' | null
+  >(null);
   const submitLockRef = useRef(false);
+
+  useEffect(() => {
+    if (!campaignId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const campaign = await campaignsApi.getById(campaignId);
+        if (cancelled) {
+          return;
+        }
+        setDraft(mapCampaignResponseToDraft(campaign));
+        setCreatedCampaignId(campaign.id);
+        setCampaignStatus(campaign.status);
+        setCoverImageUrl(campaign.coverImageUrl);
+        setCoverCleared(false);
+        setIsDirty(false);
+        setLoadError(null);
+        setCurrentStep(
+          campaign.status === 'draft' || campaign.status === 'changes_requested' ? 2 : 8,
+        );
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(mapCampaignCreateError(error));
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingCampaign(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [campaignId]);
 
   const patchDraft = useCallback((patch: Partial<CampaignCreationDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
+    if (patch.coverImage) {
+      setCoverCleared(false);
+    }
     setIsDirty(true);
     setSaveFeedback(null);
   }, []);
@@ -55,12 +109,93 @@ export function CampaignCreationWizardPage({
     onNavigate?.(itemId);
   };
 
-  const handleSaveCampaign = async () => {
-    if (submitLockRef.current || isSubmitting) {
-      return;
+  const isEditableStatus =
+    !campaignStatus ||
+    campaignStatus === 'draft' ||
+    campaignStatus === 'changes_requested';
+
+  const persistDraftIfNeeded = async (): Promise<string | null> => {
+    if (createdCampaignId && !isDirty) {
+      return createdCampaignId;
     }
 
-    if (createdCampaignId && !isDirty) {
+    let nextCoverUrl = coverImageUrl;
+    const newCoverFile = draft.coverImage;
+    if (newCoverFile) {
+      nextCoverUrl = await campaignsApi.uploadCoverImage(newCoverFile);
+      setCoverImageUrl(nextCoverUrl);
+      setCoverCleared(false);
+      setDraft((previous) => ({ ...previous, coverImage: null }));
+    }
+
+    const coverOptions = newCoverFile
+      ? { coverImageUrl: nextCoverUrl as string }
+      : coverCleared
+        ? { coverImageUrl: null, clearCover: true as const }
+        : {};
+
+    if (createdCampaignId) {
+      const payload = buildUpdateCampaignRequest(draft, coverOptions);
+      if (!payload) {
+        setSubmitError('Revisa la información ingresada.');
+        return null;
+      }
+      const updated = await campaignsApi.update(createdCampaignId, payload);
+      setCreatedCampaignId(updated.id);
+      setCampaignStatus(updated.status);
+      setCoverImageUrl(updated.coverImageUrl);
+      setCoverCleared(false);
+      setSaveFeedback('updated');
+      setIsDirty(false);
+      return updated.id;
+    }
+
+    const payload = buildCreateCampaignRequest(draft, coverOptions);
+    if (!payload) {
+      setSubmitError('Revisa la información ingresada.');
+      return null;
+    }
+    const created = await campaignsApi.create(payload);
+    setCreatedCampaignId(created.id);
+    setCampaignStatus(created.status);
+    setCoverImageUrl(created.coverImageUrl);
+    setCoverCleared(false);
+    setSaveFeedback('created');
+    setIsDirty(false);
+    return created.id;
+  };
+
+  const handleSaveCampaign = async (): Promise<string | null> => {
+    if (!isEditableStatus) {
+      setSubmitError('Esta campaña ya no se puede editar como borrador.');
+      return null;
+    }
+
+    if (submitLockRef.current || isSubmitting) {
+      return null;
+    }
+
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      return await persistDraftIfNeeded();
+    } catch (error) {
+      setSubmitError(mapCampaignCreateError(error));
+      return null;
+    } finally {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSubmitReview = async () => {
+    if (!isEditableStatus) {
+      setSubmitError('Esta campaña ya no se puede enviar a revisión.');
+      return;
+    }
+    if (submitLockRef.current || isSubmitting) {
       return;
     }
 
@@ -69,25 +204,15 @@ export function CampaignCreationWizardPage({
     setSubmitError(null);
 
     try {
-      if (createdCampaignId) {
-        const payload = buildUpdateCampaignRequest(draft);
-        if (!payload) {
-          setSubmitError('Revisa la información ingresada.');
-          return;
-        }
-        const updated = await campaignsApi.update(createdCampaignId, payload);
-        setCreatedCampaignId(updated.id);
-        setSaveFeedback('updated');
-      } else {
-        const payload = buildCreateCampaignRequest(draft);
-        if (!payload) {
-          setSubmitError('Revisa la información ingresada.');
-          return;
-        }
-        const created = await campaignsApi.create(payload);
-        setCreatedCampaignId(created.id);
-        setSaveFeedback('created');
+      const campaignId = await persistDraftIfNeeded();
+      if (!campaignId) {
+        return;
       }
+
+      const submitted = await campaignsApi.submitReview(campaignId);
+      setCreatedCampaignId(submitted.id);
+      setCampaignStatus(submitted.status);
+      setSaveFeedback('submitted');
       setIsDirty(false);
     } catch (error) {
       setSubmitError(mapCampaignCreateError(error));
@@ -98,6 +223,20 @@ export function CampaignCreationWizardPage({
   };
 
   const renderCurrentStep = () => {
+    if (isLoadingCampaign) {
+      return <p>Cargando campaña…</p>;
+    }
+    if (loadError) {
+      return (
+        <div>
+          <p role="alert">{loadError}</p>
+          <button type="button" onClick={onExit}>
+            Volver al panel
+          </button>
+        </div>
+      );
+    }
+
     switch (currentStep) {
       case 1:
         return (
@@ -112,7 +251,14 @@ export function CampaignCreationWizardPage({
         return (
           <StepGeneralInfo
             draft={draft}
+            existingCoverImageUrl={coverCleared ? null : coverImageUrl}
             onChange={patchDraft}
+            onClearExistingCover={() => {
+              setCoverImageUrl(null);
+              setCoverCleared(true);
+              setIsDirty(true);
+              setSaveFeedback(null);
+            }}
             onPrevious={() => setCurrentStep(1)}
             onNext={() => setCurrentStep(3)}
           />
@@ -129,19 +275,20 @@ export function CampaignCreationWizardPage({
       case 4:
         return (
           <StepUnavailable
+            step={4}
+            title="Plan y presupuesto"
+            message="El modelo actual de Campaign no tiene campos persistentes para plan o presupuesto. Puedes continuar sin registrar datos aquí."
             onPrevious={() => setCurrentStep(3)}
             onNext={() => setCurrentStep(5)}
           />
         );
       case 5:
-      case 6:
-      case 7:
-      case 8:
         return (
           <StepFunding
             draft={draft}
             onChange={patchDraft}
             onPrevious={() => setCurrentStep(4)}
+            onNext={() => setCurrentStep(6)}
             onSubmit={() => {
               void handleSaveCampaign();
             }}
@@ -149,7 +296,47 @@ export function CampaignCreationWizardPage({
             createdCampaignId={createdCampaignId}
             submitError={submitError}
             isDirty={isDirty}
+            saveFeedback={saveFeedback === 'submitted' ? null : saveFeedback}
+            disableEdit={!isEditableStatus}
+          />
+        );
+      case 6:
+        return (
+          <StepUnavailable
+            step={6}
+            title="Recompensas"
+            message="Las recompensas no están soportadas por el schema actual. Continúa sin inventar datos."
+            onPrevious={() => setCurrentStep(5)}
+            onNext={() => setCurrentStep(7)}
+          />
+        );
+      case 7:
+        return (
+          <StepKycStatus
+            kycStatus={user?.kycStatus}
+            onPrevious={() => setCurrentStep(6)}
+            onNext={() => setCurrentStep(8)}
+          />
+        );
+      case 8:
+        return (
+          <StepFinalReview
+            draft={draft}
+            campaignStatus={campaignStatus}
+            kycStatus={user?.kycStatus}
+            coverImageUrl={coverImageUrl}
+            isSubmitting={isSubmitting}
+            isDirty={isDirty}
+            createdCampaignId={createdCampaignId}
+            submitError={submitError}
             saveFeedback={saveFeedback}
+            onPrevious={() => setCurrentStep(7)}
+            onSaveDraft={() => {
+              void handleSaveCampaign();
+            }}
+            onSubmitReview={() => {
+              void handleSubmitReview();
+            }}
           />
         );
     }

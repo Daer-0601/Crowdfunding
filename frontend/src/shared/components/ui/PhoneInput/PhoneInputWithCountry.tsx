@@ -1,26 +1,8 @@
 import type { FC, ChangeEvent } from 'react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Phone } from 'lucide-react';
+import { COUNTRIES, parsePhoneValue } from './phoneConstants.ts';
 import './PhoneInputWithCountry.css';
-
-export interface CountryOption {
-  code: string;
-  name: string;
-  dialCode: string;
-  flagLabel: string;
-}
-
-export const COUNTRIES: CountryOption[] = [
-  { code: 'BO', name: 'Bolivia', dialCode: '+591', flagLabel: 'BO (+591)' },
-  { code: 'PE', name: 'Perú', dialCode: '+51', flagLabel: 'PE (+51)' },
-  { code: 'AR', name: 'Argentina', dialCode: '+54', flagLabel: 'AR (+54)' },
-  { code: 'CL', name: 'Chile', dialCode: '+56', flagLabel: 'CL (+56)' },
-  { code: 'CO', name: 'Colombia', dialCode: '+57', flagLabel: 'CO (+57)' },
-  { code: 'BR', name: 'Brasil', dialCode: '+55', flagLabel: 'BR (+55)' },
-  { code: 'ES', name: 'España', dialCode: '+34', flagLabel: 'ES (+34)' },
-  { code: 'US', name: 'Estados Unidos', dialCode: '+1', flagLabel: 'US (+1)' },
-  { code: 'MX', name: 'México', dialCode: '+52', flagLabel: 'MX (+52)' },
-];
 
 export interface PhoneInputWithCountryProps {
   label?: string;
@@ -37,22 +19,25 @@ export const PhoneInputWithCountry: FC<PhoneInputWithCountryProps> = ({
   placeholder = '71234567',
   required = false,
 }) => {
-  const [selectedDialCode, setSelectedDialCode] = useState<string>('+591');
-  const [localNumber, setLocalNumber] = useState<string>('');
+  const initial = parsePhoneValue(value);
+  const [syncedValue, setSyncedValue] = useState(value);
+  const [selectedDialCode, setSelectedDialCode] = useState(initial.dialCode);
+  const [localNumber, setLocalNumber] = useState(initial.localNumber);
 
-  useEffect(() => {
+  if (value !== syncedValue) {
+    setSyncedValue(value);
     if (!value) {
       setLocalNumber('');
-      return;
-    }
-    const matchedCountry = COUNTRIES.find((c) => value.startsWith(c.dialCode));
-    if (matchedCountry) {
-      setSelectedDialCode(matchedCountry.dialCode);
-      setLocalNumber(value.slice(matchedCountry.dialCode.length).trim());
     } else {
-      setLocalNumber(value.trim());
+      const matchedCountry = COUNTRIES.find((c) => value.startsWith(c.dialCode));
+      if (matchedCountry) {
+        setSelectedDialCode(matchedCountry.dialCode);
+        setLocalNumber(value.slice(matchedCountry.dialCode.length).trim());
+      } else {
+        setLocalNumber(value.trim());
+      }
     }
-  }, [value]);
+  }
 
   const handleCountryChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const dial = e.target.value;
@@ -62,7 +47,6 @@ export const PhoneInputWithCountry: FC<PhoneInputWithCountryProps> = ({
   };
 
   const handleNumberChange = (e: ChangeEvent<HTMLInputElement>) => {
-    // Only allow numbers and dashes/spaces
     const clean = e.target.value.replace(/[^0-9\s-]/g, '');
     setLocalNumber(clean);
     const combined = clean.trim() ? `${selectedDialCode} ${clean.trim()}` : '';

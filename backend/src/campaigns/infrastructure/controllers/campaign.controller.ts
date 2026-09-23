@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -8,14 +10,26 @@ import {
   Patch,
   Post,
   Query,
+  Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import type { Request } from 'express';
 import { CreateCampaignUseCase } from '../../application/use-cases/create-campaign.use-case';
 import { UpdateCampaignUseCase } from '../../application/use-cases/update-campaign.use-case';
 import { GetCampaignByIdUseCase } from '../../application/use-cases/get-campaign-by-id.use-case';
 import { GetCampaignsUseCase } from '../../application/use-cases/get-campaigns.use-case';
+import { GetMyCampaignsUseCase } from '../../application/use-cases/get-my-campaigns.use-case';
+import { GetPendingReviewCampaignsUseCase } from '../../application/use-cases/get-pending-review-campaigns.use-case';
+import { SubmitCampaignForReviewUseCase } from '../../application/use-cases/submit-campaign-for-review.use-case';
+import { ReviewCampaignUseCase } from '../../application/use-cases/review-campaign.use-case';
+import { PublishCampaignUseCase } from '../../application/use-cases/publish-campaign.use-case';
+import { UploadCampaignCoverUseCase } from '../../application/use-cases/upload-campaign-cover.use-case';
 import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
 import type { UpdateCampaignCommand } from '../../application/dto/update-campaign.dto';
 import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
@@ -23,9 +37,12 @@ import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 import { FilterCampaignsHttpDto } from './dto/filter-campaigns.http-dto';
 import { JwtAuthGuard } from '../../../users/infrastructure/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../../users/infrastructure/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
 import { Roles } from '../../../users/infrastructure/decorators/roles.decorator';
 import { CurrentUser } from '../../../users/infrastructure/decorators/current-user.decorator';
+
+const COVER_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 @Controller('campaigns')
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
@@ -35,6 +52,12 @@ export class CampaignController {
     private readonly updateCampaignUseCase: UpdateCampaignUseCase,
     private readonly getCampaignByIdUseCase: GetCampaignByIdUseCase,
     private readonly getCampaignsUseCase: GetCampaignsUseCase,
+    private readonly getMyCampaignsUseCase: GetMyCampaignsUseCase,
+    private readonly getPendingReviewCampaignsUseCase: GetPendingReviewCampaignsUseCase,
+    private readonly submitCampaignForReviewUseCase: SubmitCampaignForReviewUseCase,
+    private readonly reviewCampaignUseCase: ReviewCampaignUseCase,
+    private readonly publishCampaignUseCase: PublishCampaignUseCase,
+    private readonly uploadCampaignCoverUseCase: UploadCampaignCoverUseCase,
   ) {}
 
   @Post()
@@ -50,6 +73,97 @@ export class CampaignController {
       ownerUserId: userId,
     };
     return this.createCampaignUseCase.execute(command);
+  }
+
+  @Post('cover-image')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: COVER_UPLOAD_MAX_BYTES },
+      fileFilter: (_req, file, callback) => {
+        if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png') {
+          callback(null, true);
+          return;
+        }
+        callback(
+          new BadRequestException('Solo se aceptan imágenes JPG o PNG.') as unknown as Error,
+          false,
+        );
+      },
+    }),
+  )
+  public async uploadCoverImage(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Req() req: Request,
+  ): Promise<{ url: string }> {
+    if (!file) {
+      throw new BadRequestException('Debes enviar una imagen en el campo "file".');
+    }
+
+    const stored = await this.uploadCampaignCoverUseCase.execute({
+      buffer: file.buffer,
+      mimeType: file.mimetype,
+      originalName: file.originalname,
+      size: file.size,
+    });
+
+    const host = req.get('host') ?? 'localhost';
+    const protocol = req.protocol || 'http';
+    return { url: `${protocol}://${host}${stored.publicPath}` };
+  }
+
+  @Get()
+  public async findAll(
+    @Query() query: FilterCampaignsHttpDto,
+  ): Promise<CampaignResponseDto[]> {
+    return this.getCampaignsUseCase.execute({
+      category: query.category,
+      status: 'published',
+    });
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
+  public async findMine(
+    @CurrentUser('id') userId: string,
+  ): Promise<CampaignResponseDto[]> {
+    return this.getMyCampaignsUseCase.execute(userId);
+  }
+
+  @Get('pending-review')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async findPendingReview(): Promise<CampaignResponseDto[]> {
+    return this.getPendingReviewCampaignsUseCase.execute();
+  }
+
+  @Get('owner/:ownerUserId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
+  public async findByOwner(
+    @Param('ownerUserId') ownerUserId: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<CampaignResponseDto[]> {
+    if (ownerUserId !== userId) {
+      throw new ForbiddenException('Solo puedes consultar tus propias campañas.');
+    }
+    return this.getMyCampaignsUseCase.execute(userId);
+  }
+
+  @Get(':id')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async findById(
+    @Param('id') id: string,
+    @CurrentUser() user?: { id: string; role: string } | null,
+  ): Promise<CampaignResponseDto> {
+    return this.getCampaignByIdUseCase.execute(
+      id,
+      user ? { id: user.id, role: user.role } : null,
+    );
   }
 
   @Patch(':id')
@@ -69,22 +183,48 @@ export class CampaignController {
     return this.updateCampaignUseCase.execute(command);
   }
 
-  @Get()
-  public async findAll(
-    @Query() query: FilterCampaignsHttpDto,
-  ): Promise<CampaignResponseDto[]> {
-    return this.getCampaignsUseCase.execute(query);
+  @Post(':id/submit-review')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
+  public async submitReview(
+    @Param('id') campaignId: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<CampaignResponseDto> {
+    return this.submitCampaignForReviewUseCase.execute(campaignId, userId);
   }
 
-  @Get('owner/:ownerUserId')
-  public async findByOwner(
-    @Param('ownerUserId') ownerUserId: string,
-  ): Promise<CampaignResponseDto[]> {
-    return this.getCampaignsUseCase.execute({ ownerUserId });
+  @Post(':id/approve')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async approve(@Param('id') campaignId: string): Promise<CampaignResponseDto> {
+    return this.reviewCampaignUseCase.execute(campaignId, 'approve');
   }
 
-  @Get(':id')
-  public async findById(@Param('id') id: string): Promise<CampaignResponseDto> {
-    return this.getCampaignByIdUseCase.execute(id);
+  @Post(':id/reject')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async reject(@Param('id') campaignId: string): Promise<CampaignResponseDto> {
+    return this.reviewCampaignUseCase.execute(campaignId, 'reject');
+  }
+
+  @Post(':id/request-changes')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async requestChanges(
+    @Param('id') campaignId: string,
+  ): Promise<CampaignResponseDto> {
+    return this.reviewCampaignUseCase.execute(campaignId, 'request_changes');
+  }
+
+  @Post(':id/publish')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async publish(@Param('id') campaignId: string): Promise<CampaignResponseDto> {
+    return this.publishCampaignUseCase.execute(campaignId);
   }
 }
