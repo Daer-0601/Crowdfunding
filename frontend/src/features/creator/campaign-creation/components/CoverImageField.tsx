@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { compressImageToFile } from '../../../../shared/utils/compressImage.ts';
 import { COVER_IMAGE_ACCEPT, COVER_IMAGE_MAX_BYTES } from '../types.ts';
 import './CoverImageField.css';
 
@@ -23,6 +24,7 @@ export function CoverImageField({
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   const previewUrl = objectUrl ?? existingUrl ?? null;
@@ -35,7 +37,7 @@ export function CoverImageField({
     };
   }, [objectUrl]);
 
-  const applyFile = (nextFile: File | null) => {
+  const applyFile = async (nextFile: File | null) => {
     if (!nextFile) {
       setError(null);
       onChange(null);
@@ -52,8 +54,27 @@ export function CoverImageField({
       return;
     }
 
+    setIsProcessing(true);
     setError(null);
-    onChange(nextFile);
+    try {
+      // JPEG para respetar el contrato del backend (solo jpeg/png)
+      const compressed = await compressImageToFile(nextFile, {
+        maxDimension: 1600,
+        quality: 0.82,
+        outputMimeType: 'image/jpeg',
+      });
+
+      if (compressed.size > COVER_IMAGE_MAX_BYTES) {
+        setError('La imagen no puede superar 5 MB tras optimizarla.');
+        return;
+      }
+
+      onChange(compressed);
+    } catch {
+      setError('No se pudo optimizar la imagen. Intenta con otro archivo.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleRemove = () => {
@@ -61,7 +82,7 @@ export function CoverImageField({
       inputRef.current.value = '';
     }
     if (file) {
-      applyFile(null);
+      void applyFile(null);
       return;
     }
     if (existingUrl) {
@@ -87,14 +108,17 @@ export function CoverImageField({
         onDrop={(event) => {
           event.preventDefault();
           setIsDragging(false);
+          if (isProcessing) return;
           const dropped = event.dataTransfer.files[0] ?? null;
-          applyFile(dropped);
+          void applyFile(dropped);
         }}
       >
         {previewUrl ? (
           <img src={previewUrl} alt="Vista previa de la portada" className="cover-image-field__preview" />
         ) : (
-          <p className="cover-image-field__hint">JPG o PNG, máximo 5 MB.</p>
+          <p className="cover-image-field__hint">
+            {isProcessing ? 'Optimizando imagen…' : 'JPG o PNG, máximo 5 MB (se comprime al subir).'}
+          </p>
         )}
 
         <div className="cover-image-field__actions">
@@ -102,11 +126,17 @@ export function CoverImageField({
             type="button"
             className="cover-image-field__browse"
             onClick={() => inputRef.current?.click()}
+            disabled={isProcessing}
           >
-            {hasImage ? 'Cambiar imagen' : 'Seleccionar archivo'}
+            {isProcessing ? 'Optimizando…' : hasImage ? 'Cambiar imagen' : 'Seleccionar archivo'}
           </button>
           {hasImage ? (
-            <button type="button" className="cover-image-field__remove" onClick={handleRemove}>
+            <button
+              type="button"
+              className="cover-image-field__remove"
+              onClick={handleRemove}
+              disabled={isProcessing}
+            >
               Quitar
             </button>
           ) : null}
@@ -119,8 +149,9 @@ export function CoverImageField({
         type="file"
         accept={COVER_IMAGE_ACCEPT}
         className="cover-image-field__input"
+        disabled={isProcessing}
         onChange={(event) => {
-          applyFile(event.target.files?.[0] ?? null);
+          void applyFile(event.target.files?.[0] ?? null);
         }}
       />
 
@@ -131,10 +162,10 @@ export function CoverImageField({
       ) : (
         <p className="cover-image-field__helper">
           {file
-            ? 'La imagen nueva se subirá al guardar la campaña.'
+            ? 'La imagen se optimizó y se subirá al guardar la campaña.'
             : existingUrl
               ? 'Portada guardada. Puedes reemplazarla seleccionando otro archivo.'
-              : 'JPG o PNG, máximo 5 MB.'}
+              : 'JPG o PNG, máximo 5 MB. Se redimensiona y comprime automáticamente.'}
         </p>
       )}
     </div>
