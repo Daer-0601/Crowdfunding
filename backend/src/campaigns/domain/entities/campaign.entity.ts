@@ -27,6 +27,8 @@ export interface CampaignProps {
   beneficiaries: string | null;
   expectedImpact: string | null;
   impactIndicators: string | null;
+  reviewNotes: string | null;
+  reviewRejectionReason: string | null;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -117,6 +119,8 @@ export class Campaign {
       beneficiaries: command.beneficiaries ?? null,
       expectedImpact: command.expectedImpact ?? null,
       impactIndicators: command.impactIndicators ?? null,
+      reviewNotes: null,
+      reviewRejectionReason: null,
       createdAt: now,
       updatedAt: now,
       publishedAt: null,
@@ -213,6 +217,14 @@ export class Campaign {
 
   public getImpactIndicators(): string | null {
     return this.props.impactIndicators;
+  }
+
+  public getReviewNotes(): string | null {
+    return this.props.reviewNotes;
+  }
+
+  public getReviewRejectionReason(): string | null {
+    return this.props.reviewRejectionReason;
   }
 
   public getCreatedAt(): Date {
@@ -366,33 +378,47 @@ export class Campaign {
     this.props.updatedAt = new Date();
   }
 
-  public approve(): void {
+  public approve(notes?: string | null): void {
     if (!this.props.status.isPendingReview()) {
       throw new Error(
         `Solo se pueden aprobar campañas en pending_review. Estado actual: "${this.props.status.getValue()}".`,
       );
     }
     this.props.status = CampaignStatus.APPROVED;
+    this.props.reviewNotes = notes?.trim() || null;
+    this.props.reviewRejectionReason = null;
     this.props.updatedAt = new Date();
   }
 
-  public reject(): void {
+  public reject(reason: string): void {
     if (!this.props.status.isPendingReview()) {
       throw new Error(
         `Solo se pueden rechazar campañas en pending_review. Estado actual: "${this.props.status.getValue()}".`,
       );
     }
+    const trimmed = reason.trim();
+    if (!trimmed) {
+      throw new Error('El motivo de rechazo es obligatorio.');
+    }
     this.props.status = CampaignStatus.REJECTED;
+    this.props.reviewRejectionReason = trimmed;
+    this.props.reviewNotes = null;
     this.props.updatedAt = new Date();
   }
 
-  public requestChanges(): void {
+  public requestChanges(notes: string): void {
     if (!this.props.status.isPendingReview()) {
       throw new Error(
         `Solo se pueden solicitar cambios a campañas en pending_review. Estado actual: "${this.props.status.getValue()}".`,
       );
     }
+    const trimmed = notes.trim();
+    if (!trimmed) {
+      throw new Error('Las observaciones para solicitar cambios son obligatorias.');
+    }
     this.props.status = CampaignStatus.CHANGES_REQUESTED;
+    this.props.reviewNotes = trimmed;
+    this.props.reviewRejectionReason = null;
     this.props.updatedAt = new Date();
   }
 

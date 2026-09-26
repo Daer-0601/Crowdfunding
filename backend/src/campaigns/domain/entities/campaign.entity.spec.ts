@@ -74,7 +74,7 @@ describe('Campaign Domain Entity', () => {
   it('should allow updates when status is changes_requested', () => {
     const campaign = Campaign.create(baseCommand);
     campaign.submitForReview();
-    campaign.requestChanges();
+    campaign.requestChanges('Ajusta el título y el resumen.');
 
     campaign.updateDetails({ title: 'Ajuste tras solicitud de cambios' });
 

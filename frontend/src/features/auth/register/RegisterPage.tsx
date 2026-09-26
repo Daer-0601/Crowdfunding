@@ -161,8 +161,8 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
                   setRole('sponsor');
                   setFieldError('role', validateRegisterRole('sponsor'));
                 }}
-                disabled={isSubmitting}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}
+                disabled={isSubmitting}
               >
                 <Heart size={16} />
                 <span>Patrocinador / Ciudadano</span>
@@ -174,8 +174,8 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
                   setRole('creator');
                   setFieldError('role', validateRegisterRole('creator'));
                 }}
-                disabled={isSubmitting}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}
+                disabled={isSubmitting}
               >
                 <Leaf size={16} />
                 <span>Creador de Proyectos</span>

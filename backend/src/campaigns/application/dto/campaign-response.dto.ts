@@ -21,6 +21,8 @@ export interface CampaignResponseDto {
   beneficiaries: string | null;
   expectedImpact: string | null;
   impactIndicators: string | null;
+  reviewNotes: string | null;
+  reviewRejectionReason: string | null;
   progressPercentage: number;
   createdAt: string;
   updatedAt: string;

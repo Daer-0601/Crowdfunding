@@ -1,6 +1,7 @@
 import type { FC, ChangeEvent, DragEvent } from 'react';
 import { useState, useRef } from 'react';
 import { UploadCloud, Image as ImageIcon, X, AlertCircle } from 'lucide-react';
+import { compressImageToDataUrl } from '../../../utils/compressImage.ts';
 import './ImageUploader.css';
 
 export interface ImageUploaderProps {
@@ -8,6 +9,8 @@ export interface ImageUploaderProps {
   value?: string;
   onChange: (dataUrl: string | undefined) => void;
   maxSizeMb?: number;
+  /** Lado máximo en px tras comprimir. Default: 512 (avatar) */
+  maxDimension?: number;
   className?: string;
 }
 
@@ -16,42 +19,46 @@ export const ImageUploader: FC<ImageUploaderProps> = ({
   value,
   onChange,
   maxSizeMb = 5,
+  maxDimension = 512,
   className = '',
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const processFile = (file: File) => {
+  const processFile = async (file: File) => {
     setError(null);
 
-    // Validate mime type
     if (!file.type.startsWith('image/')) {
       setError('Formato inválido. Solo se permiten imágenes (JPG, PNG, WebP).');
       return;
     }
 
-    // Validate size
     if (file.size > maxSizeMb * 1024 * 1024) {
       setError(`La imagen excede el límite máximo de ${maxSizeMb}MB.`);
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      onChange(result);
-    };
-    reader.onerror = () => {
-      setError('Error al leer el archivo de imagen.');
-    };
-    reader.readAsDataURL(file);
+    setIsProcessing(true);
+    try {
+      const dataUrl = await compressImageToDataUrl(file, {
+        maxDimension,
+        quality: 0.82,
+        outputMimeType: 'image/jpeg',
+      });
+      onChange(dataUrl);
+    } catch {
+      setError('No se pudo procesar la imagen. Intenta con otro archivo.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      processFile(file);
+      void processFile(file);
     }
   };
 
@@ -69,7 +76,7 @@ export const ImageUploader: FC<ImageUploaderProps> = ({
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      processFile(file);
+      void processFile(file);
     }
   };
 
@@ -95,13 +102,14 @@ export const ImageUploader: FC<ImageUploaderProps> = ({
           <img src={value} alt="Preview" className="uploader-preview-img" />
           <div className="uploader-preview-info">
             <span className="preview-filename">Imagen cargada correctamente</span>
-            <span className="preview-sub">Solo imágenes JPG, PNG o WebP</span>
+            <span className="preview-sub">Comprimida para reducir peso (JPG)</span>
           </div>
           <button
             type="button"
             className="uploader-btn-remove"
             onClick={handleRemove}
             title="Eliminar imagen"
+            disabled={isProcessing}
           >
             <X size={16} />
           </button>
@@ -112,22 +120,30 @@ export const ImageUploader: FC<ImageUploaderProps> = ({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => !isProcessing && fileInputRef.current?.click()}
+          aria-busy={isProcessing}
         >
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png, image/jpeg, image/webp, image/gif"
+            accept="image/png, image/jpeg, image/webp"
             onChange={handleFileInputChange}
             style={{ display: 'none' }}
+            disabled={isProcessing}
           />
           <div className="dropzone-content">
             <div className="dropzone-icon-box">
               <UploadCloud size={24} className="dropzone-icon" />
             </div>
             <div className="dropzone-text">
-              <span className="dropzone-title">Haz clic para subir o arrastra una imagen</span>
-              <span className="dropzone-hint">PNG, JPG o WebP (Máx. {maxSizeMb}MB)</span>
+              <span className="dropzone-title">
+                {isProcessing
+                  ? 'Optimizando imagen…'
+                  : 'Haz clic para subir o arrastra una imagen'}
+              </span>
+              <span className="dropzone-hint">
+                PNG, JPG o WebP (Máx. {maxSizeMb}MB) · se comprime automáticamente
+              </span>
             </div>
           </div>
         </div>

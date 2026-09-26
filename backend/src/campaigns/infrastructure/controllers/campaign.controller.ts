@@ -30,12 +30,14 @@ import { SubmitCampaignForReviewUseCase } from '../../application/use-cases/subm
 import { ReviewCampaignUseCase } from '../../application/use-cases/review-campaign.use-case';
 import { PublishCampaignUseCase } from '../../application/use-cases/publish-campaign.use-case';
 import { UploadCampaignCoverUseCase } from '../../application/use-cases/upload-campaign-cover.use-case';
+import { GetCampaignReviewsUseCase } from '../../application/use-cases/get-campaign-reviews.use-case';
 import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
 import type { UpdateCampaignCommand } from '../../application/dto/update-campaign.dto';
 import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
 import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 import { FilterCampaignsHttpDto } from './dto/filter-campaigns.http-dto';
+import { ReviewCampaignHttpDto } from './dto/review-campaign.http-dto';
 import { JwtAuthGuard } from '../../../users/infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../../users/infrastructure/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
@@ -58,6 +60,7 @@ export class CampaignController {
     private readonly reviewCampaignUseCase: ReviewCampaignUseCase,
     private readonly publishCampaignUseCase: PublishCampaignUseCase,
     private readonly uploadCampaignCoverUseCase: UploadCampaignCoverUseCase,
+    private readonly getCampaignReviewsUseCase: GetCampaignReviewsUseCase,
   ) {}
 
   @Post()
@@ -198,16 +201,37 @@ export class CampaignController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  public async approve(@Param('id') campaignId: string): Promise<CampaignResponseDto> {
-    return this.reviewCampaignUseCase.execute(campaignId, 'approve');
+  public async approve(
+    @Param('id') campaignId: string,
+    @CurrentUser('id') reviewerUserId: string,
+    @Body() dto: ReviewCampaignHttpDto = {},
+  ): Promise<CampaignResponseDto> {
+    return this.reviewCampaignUseCase.execute({
+      campaignId,
+      reviewerUserId,
+      action: 'approve',
+      notes: dto.notes,
+      sectionNotes: dto.sectionNotes,
+    });
   }
 
   @Post(':id/reject')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  public async reject(@Param('id') campaignId: string): Promise<CampaignResponseDto> {
-    return this.reviewCampaignUseCase.execute(campaignId, 'reject');
+  public async reject(
+    @Param('id') campaignId: string,
+    @CurrentUser('id') reviewerUserId: string,
+    @Body() dto: ReviewCampaignHttpDto,
+  ): Promise<CampaignResponseDto> {
+    return this.reviewCampaignUseCase.execute({
+      campaignId,
+      reviewerUserId,
+      action: 'reject',
+      rejectionReason: dto.rejectionReason,
+      notes: dto.notes,
+      sectionNotes: dto.sectionNotes,
+    });
   }
 
   @Post(':id/request-changes')
@@ -216,8 +240,23 @@ export class CampaignController {
   @Roles('admin')
   public async requestChanges(
     @Param('id') campaignId: string,
+    @CurrentUser('id') reviewerUserId: string,
+    @Body() dto: ReviewCampaignHttpDto,
   ): Promise<CampaignResponseDto> {
-    return this.reviewCampaignUseCase.execute(campaignId, 'request_changes');
+    return this.reviewCampaignUseCase.execute({
+      campaignId,
+      reviewerUserId,
+      action: 'request_changes',
+      notes: dto.notes,
+      sectionNotes: dto.sectionNotes,
+    });
+  }
+
+  @Get(':id/reviews')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  public async getReviews(@Param('id') campaignId: string) {
+    return this.getCampaignReviewsUseCase.execute(campaignId);
   }
 
   @Post(':id/publish')

@@ -23,6 +23,28 @@ export type CampaignStatus =
   | 'completed'
   | 'cancelled';
 
+export interface CampaignReviewSectionNotes {
+  generalInfo?: string;
+  storyImpact?: string;
+  funding?: string;
+  cover?: string;
+  other?: string;
+}
+
+export type CampaignReviewAction = 'approved' | 'rejected' | 'changes_requested';
+
+export interface CampaignReviewHistoryItem {
+  id: string;
+  campaignId: string;
+  reviewerUserId: string;
+  reviewerFullName: string | null;
+  reviewerEmail: string | null;
+  action: CampaignReviewAction;
+  reason: string | null;
+  sectionNotes: CampaignReviewSectionNotes | null;
+  createdAt: string;
+}
+
 export interface CreateCampaignRequest {
   title: string;
   category: CampaignCategory;
@@ -86,6 +108,8 @@ export interface CampaignResponse {
   beneficiaries: string | null;
   expectedImpact: string | null;
   impactIndicators: string | null;
+  reviewNotes: string | null;
+  reviewRejectionReason: string | null;
   progressPercentage: number;
   createdAt: string;
   updatedAt: string;
@@ -130,18 +154,32 @@ export const campaignsApi = {
     return data;
   },
 
-  async approve(id: string): Promise<CampaignResponse> {
-    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/approve`);
+  async approve(
+    id: string,
+    payload?: { notes?: string; sectionNotes?: CampaignReviewSectionNotes },
+  ): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/approve`, payload ?? {});
     return data;
   },
 
-  async reject(id: string): Promise<CampaignResponse> {
-    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/reject`);
+  async reject(
+    id: string,
+    payload: { rejectionReason: string; notes?: string; sectionNotes?: CampaignReviewSectionNotes },
+  ): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/reject`, payload);
     return data;
   },
 
-  async requestChanges(id: string): Promise<CampaignResponse> {
-    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/request-changes`);
+  async requestChanges(
+    id: string,
+    payload: { notes?: string; sectionNotes?: CampaignReviewSectionNotes },
+  ): Promise<CampaignResponse> {
+    const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/request-changes`, payload);
+    return data;
+  },
+
+  async listReviews(id: string): Promise<CampaignReviewHistoryItem[]> {
+    const { data } = await apiClient.get<CampaignReviewHistoryItem[]>(`/campaigns/${id}/reviews`);
     return data;
   },
 

@@ -1,21 +1,22 @@
 import type { FC, ChangeEvent, DragEvent } from 'react';
 import { useState, useRef } from 'react';
 import {
-  UploadCloud,
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
   ArrowLeft,
   X,
-  FileCheck,
   ShieldCheck,
   Building2,
   UserCheck,
   Loader2,
+  FileText,
+  Camera,
 } from 'lucide-react';
 import { usersApi, type SubmitKycPayload } from '../../../shared/api/usersApi.ts';
 import { useAuth } from '../../auth/context/useAuth.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { validateImageFileSecurity } from '../../../shared/utils/fileSecurityValidator.ts';
 import './KycWizard.css';
 
 export interface KycSubmissionWizardProps {
@@ -37,7 +38,11 @@ const BOLIVIA_DEPARTMENTS = [
   { code: 'EXT', name: 'Extranjero' },
 ];
 
-function compressImage(file: File, maxWidth = 1400, quality = 0.82): Promise<string> {
+/**
+ * Re-encodes the image onto an isolated HTML5 Canvas.
+ * This actively strips malicious metadata/polyglot payloads and optimizes size.
+ */
+function sanitizeAndCompressImage(file: File, maxWidth = 1400, quality = 0.82): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (readerEvent) => {
@@ -64,11 +69,15 @@ function compressImage(file: File, maxWidth = 1400, quality = 0.82): Promise<str
           resolve(readerEvent.target?.result as string);
           return;
         }
+
+        // Draw fresh pixels to clean canvas
         ctx.drawImage(img, 0, 0, width, height);
+
+        // Export strictly as clean JPEG
         const dataUrl = canvas.toDataURL('image/jpeg', quality);
         resolve(dataUrl);
       };
-      img.onerror = () => resolve(readerEvent.target?.result as string);
+      img.onerror = () => reject(new Error('No se pudo decodificar el archivo como imagen válida.'));
       img.src = readerEvent.target?.result as string;
     };
     reader.onerror = (err) => reject(err);
@@ -92,6 +101,7 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
 
   const [frontImage, setFrontImage] = useState<string | null>(null);
   const [backImage, setBackImage] = useState<string | null>(null);
+  const [isProcessingImage, setIsProcessingImage] = useState<boolean>(false);
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
@@ -108,17 +118,24 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
     file: File,
     setter: (val: string | null) => void,
   ) => {
-    if (!file.type.startsWith('image/')) {
-      setErrorMsg('Por favor selecciona un archivo de imagen válido (JPG, PNG, WEBP).');
+    setErrorMsg(null);
+
+    // 1. Anti-Injection & Security Validation (Magic Bytes + Extensions)
+    const securityCheck = await validateImageFileSecurity(file);
+    if (!securityCheck.isValid) {
+      setErrorMsg(securityCheck.error || 'El archivo seleccionado no es una imagen válida.');
       return;
     }
 
+    // 2. Canvas Re-encoding & Sanitization
     try {
-      setErrorMsg(null);
-      const compressedDataUrl = await compressImage(file);
-      setter(compressedDataUrl);
-    } catch {
-      setErrorMsg('No se pudo procesar la imagen seleccionada.');
+      setIsProcessingImage(true);
+      const cleanDataUrl = await sanitizeAndCompressImage(file);
+      setter(cleanDataUrl);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Error al procesar y sanitizar la imagen.');
+    } finally {
+      setIsProcessingImage(false);
     }
   };
 
@@ -144,16 +161,24 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
   };
 
   const validateStep1 = (): boolean => {
-    if (!docNumber.trim()) {
+    const cleanDoc = docNumber.trim();
+    const cleanPhone = phone.trim();
+    const cleanOrg = orgName.trim();
+
+    if (!cleanDoc) {
       setErrorMsg('Ingresa el número de documento de identidad o NIT.');
       return false;
     }
-    if (docType === 'NIT' && !orgName.trim()) {
+    if (cleanDoc.length < 3 || cleanDoc.length > 25) {
+      setErrorMsg('El número de documento debe tener entre 3 y 25 caracteres.');
+      return false;
+    }
+    if (docType === 'NIT' && !cleanOrg) {
       setErrorMsg('Ingresa la razón social o nombre de la organización.');
       return false;
     }
-    if (!phone.trim()) {
-      setErrorMsg('Ingresa un número de celular de contacto.');
+    if (!cleanPhone || cleanPhone.length < 7) {
+      setErrorMsg('Ingresa un número de celular de contacto válido de al menos 7 u 8 dígitos.');
       return false;
     }
     setErrorMsg(null);
@@ -198,7 +223,7 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
     setIsSubmitting(true);
     setErrorMsg(null);
     setProgress(15);
-    setStatusMessage('Cifrando documentos y validando formato...');
+    setStatusMessage('Cifrando documentos y validando formato seguro...');
 
     try {
       await new Promise((res) => setTimeout(res, 400));
@@ -206,12 +231,12 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
       setStatusMessage('Enviando expediente a la mesa de auditoría...');
 
       const payload: SubmitKycPayload = {
-        documentId: fullDocumentId,
+        documentId: fullDocumentId.trim(),
         documentType: docType,
         organizationName: docType === 'NIT' ? orgName.trim() : undefined,
         phone: `+591 ${phone.trim()}`,
-        documentFrontUrl: frontImage as string,
-        documentBackUrl: backImage || undefined,
+        documentFrontUrl: (frontImage as string).trim(),
+        documentBackUrl: backImage ? backImage.trim() : undefined,
       };
 
       await usersApi.submitKyc(payload);
@@ -326,8 +351,10 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                       type="text"
                       placeholder="Ej. 12780122"
                       value={docNumber}
-                      onChange={(e) => setDocNumber(e.target.value.replace(/[^0-9]/g, ''))}
+                      onChange={(e) => setDocNumber(e.target.value.replace(/[^0-9A-Za-z-]/g, '').trim())}
+                      onBlur={() => setDocNumber((prev) => prev.trim())}
                       className="wizard-text-input"
+                      autoComplete="off"
                     />
                   </div>
 
@@ -360,8 +387,10 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                       type="text"
                       placeholder="Ej. 1029384756"
                       value={docNumber}
-                      onChange={(e) => setDocNumber(e.target.value.replace(/[^0-9]/g, ''))}
+                      onChange={(e) => setDocNumber(e.target.value.replace(/[^0-9A-Za-z-]/g, '').trim())}
+                      onBlur={() => setDocNumber((prev) => prev.trim())}
                       className="wizard-text-input"
+                      autoComplete="off"
                     />
                   </div>
 
@@ -375,7 +404,9 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                       placeholder="Ej. EcoHumedal ONG o Fundación Verde"
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
+                      onBlur={() => setOrgName((prev) => prev.trim())}
                       className="wizard-text-input"
+                      maxLength={120}
                     />
                   </div>
                 </>
@@ -393,6 +424,7 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                     placeholder="70000000"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 8))}
+                    onBlur={() => setPhone((prev) => prev.trim())}
                     className="wizard-text-input phone-field"
                   />
                 </div>
@@ -400,18 +432,32 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
             </div>
           )}
 
-          {/* STEP 2 */}
+          {/* STEP 2: DOCUMENTS */}
           {step === 2 && (
             <div className="wizard-step-content">
+              <div className="upload-security-notice">
+                <ShieldCheck size={16} className="text-emerald" />
+                <span>Solo se admiten fotografías reales (JPG, PNG, WEBP). Se inspecciona firma binaria anti-inyección.</span>
+              </div>
+
               <div className="upload-cards-grid">
-                {/* Front Document Upload */}
+                {/* Front Document */}
                 <div className="upload-box-card">
-                  <span className="upload-box-title">
-                    Anverso (Frontal) {docType === 'CI' ? 'del Carnet' : 'del NIT / Documento'} *
-                  </span>
+                  <label className="upload-box-title">
+                    <span>Anverso (Frontal) *</span>
+                  </label>
+
+                  <input
+                    ref={frontInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    style={{ display: 'none' }}
+                    onChange={(e) => handleFileChange(e, setFrontImage)}
+                  />
+
                   <div
                     className={`dropzone-area ${frontImage ? 'has-image' : ''}`}
-                    onClick={() => frontInputRef.current?.click()}
+                    onClick={() => !frontImage && frontInputRef.current?.click()}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => handleDrop(e, setFrontImage)}
                   >
@@ -425,38 +471,48 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                             e.stopPropagation();
                             setFrontImage(null);
                           }}
-                          title="Remover imagen"
+                          title="Eliminar foto"
                         >
-                          <X size={16} />
+                          <X size={14} />
                         </button>
                       </div>
                     ) : (
                       <div className="dropzone-empty-placeholder">
-                        <UploadCloud size={32} className="text-emerald" />
-                        <span className="dropzone-hint">
-                          Haz clic o arrastra la foto del <strong>anverso</strong>
-                        </span>
-                        <span className="dropzone-sub">Formato JPG, PNG o WEBP (máx. 10MB)</span>
+                        <Camera size={32} className="text-emerald" />
+                        <span className="dropzone-hint">Subir Anverso</span>
+                        <span className="dropzone-sub">Foto nítida del frente (JPG/PNG)</span>
+                        <button
+                          type="button"
+                          className="dropzone-select-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            frontInputRef.current?.click();
+                          }}
+                        >
+                          Seleccionar Foto
+                        </button>
                       </div>
                     )}
-                    <input
-                      ref={frontInputRef}
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) => handleFileChange(e, setFrontImage)}
-                    />
                   </div>
                 </div>
 
-                {/* Back Document Upload */}
+                {/* Back Document */}
                 <div className="upload-box-card">
-                  <span className="upload-box-title">
-                    Reverso (Posterior) {docType === 'CI' ? 'del Carnet *' : '(Opcional)'}
-                  </span>
+                  <label className="upload-box-title">
+                    <span>Reverso (Posterior) {docType === 'CI' ? '*' : '(Opcional)'}</span>
+                  </label>
+
+                  <input
+                    ref={backInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    style={{ display: 'none' }}
+                    onChange={(e) => handleFileChange(e, setBackImage)}
+                  />
+
                   <div
                     className={`dropzone-area ${backImage ? 'has-image' : ''}`}
-                    onClick={() => backInputRef.current?.click()}
+                    onClick={() => !backImage && backInputRef.current?.click()}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => handleDrop(e, setBackImage)}
                   >
@@ -470,72 +526,75 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                             e.stopPropagation();
                             setBackImage(null);
                           }}
-                          title="Remover imagen"
+                          title="Eliminar foto"
                         >
-                          <X size={16} />
+                          <X size={14} />
                         </button>
                       </div>
                     ) : (
                       <div className="dropzone-empty-placeholder">
-                        <UploadCloud size={32} className="text-emerald" />
-                        <span className="dropzone-hint">
-                          Haz clic o arrastra la foto del <strong>reverso</strong>
-                        </span>
-                        <span className="dropzone-sub">Formato JPG, PNG o WEBP (máx. 10MB)</span>
+                        <FileText size={32} className="text-emerald" />
+                        <span className="dropzone-hint">Subir Reverso</span>
+                        <span className="dropzone-sub">Foto posterior con código de control</span>
+                        <button
+                          type="button"
+                          className="dropzone-select-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            backInputRef.current?.click();
+                          }}
+                        >
+                          Seleccionar Foto
+                        </button>
                       </div>
                     )}
-                    <input
-                      ref={backInputRef}
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) => handleFileChange(e, setBackImage)}
-                    />
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* STEP 3 */}
+          {/* STEP 3: SUMMARY & SUBMIT */}
           {step === 3 && (
             <div className="wizard-step-content">
               {!isSubmitting ? (
                 <div className="summary-confirm-wrap">
                   <div className="summary-data-card">
-                    <h4>Resumen del Expediente a Enviar</h4>
+                    <h4>Resumen del Expediente</h4>
                     <div className="summary-info-grid">
                       <div className="summary-item">
-                        <span className="summary-label">Titular / Razón Social:</span>
-                        <span className="summary-val">{docType === 'NIT' ? orgName : user?.fullName}</span>
+                        <span className="summary-label">Titular Registrado</span>
+                        <span className="summary-val">{user?.fullName || 'Titular'}</span>
                       </div>
                       <div className="summary-item">
-                        <span className="summary-label">Documento:</span>
+                        <span className="summary-label">Documento</span>
                         <span className="summary-val">{fullDocumentId}</span>
                       </div>
+                      {docType === 'NIT' && orgName && (
+                        <div className="summary-item">
+                          <span className="summary-label">Razón Social</span>
+                          <span className="summary-val">{orgName}</span>
+                        </div>
+                      )}
                       <div className="summary-item">
-                        <span className="summary-label">Correo Registrado:</span>
-                        <span className="summary-val">{user?.email}</span>
-                      </div>
-                      <div className="summary-item">
-                        <span className="summary-label">Celular de Contacto:</span>
+                        <span className="summary-label">Celular</span>
                         <span className="summary-val">+591 {phone}</span>
                       </div>
                     </div>
 
                     <div className="summary-docs-thumbs">
-                      <span className="summary-label">Archivos Adjuntos:</span>
+                      <span className="summary-label">Documentos Escaneados:</span>
                       <div className="thumbs-row">
                         {frontImage && (
                           <div className="thumb-item">
                             <img src={frontImage} alt="Anverso" />
-                            <span>Anverso cargado</span>
+                            <span>Anverso listo</span>
                           </div>
                         )}
                         {backImage && (
                           <div className="thumb-item">
                             <img src={backImage} alt="Reverso" />
-                            <span>Reverso cargado</span>
+                            <span>Reverso listo</span>
                           </div>
                         )}
                       </div>
@@ -543,26 +602,25 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                   </div>
 
                   <div className="affidavit-box">
-                    <FileCheck size={20} className="text-emerald" />
+                    <ShieldCheck size={20} className="text-emerald" style={{ flexShrink: 0 }} />
                     <span>
-                      Declaro bajo juramento que los documentos y datos consignados son fidedignos y
-                      autorizo la verificación por parte del equipo de Brotar.
+                      Declaro bajo juramento que los datos y documentos proporcionados son verídicos, legibles y corresponden a mi persona o entidad legal.
                     </span>
                   </div>
                 </div>
               ) : (
-                /* Animated Process Simulator */
-                <div className="process-simulator-container" style={{ margin: '30px 0' }}>
+                /* Progress & Loading */
+                <div className="process-simulator-container">
                   <div className="simulator-header-row">
                     <span className="simulator-status-text">
                       {isCompleted ? (
                         <span className="status-success-inline">
-                          <CheckCircle2 size={16} />
+                          <CheckCircle2 size={18} />
                           {statusMessage}
                         </span>
                       ) : (
                         <span className="status-loading-inline">
-                          <Loader2 size={16} className="spin-icon" />
+                          <Loader2 size={18} className="spin-icon" />
                           {statusMessage}
                         </span>
                       )}
@@ -579,7 +637,7 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
 
                   <div className="simulator-steps-indicator">
                     <div className={`step-dot ${progress >= 15 ? 'active' : ''}`}>1. Validar</div>
-                    <div className={`step-dot ${progress >= 55 ? 'active' : ''}`}>2. Expediente</div>
+                    <div className={`step-dot ${progress >= 55 ? 'active' : ''}`}>2. Mesa KYC</div>
                     <div className={`step-dot ${progress >= 100 ? 'active' : ''}`}>3. Finalizar</div>
                   </div>
                 </div>
@@ -588,30 +646,27 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
           )}
         </div>
 
-        {/* Footer Actions */}
+        {/* Footer */}
         {!isSubmitting && (
           <div className="kyc-wizard-footer">
-            {step > 1 ? (
-              <button type="button" className="action-btn secondary" onClick={handlePrev}>
+            {step > 1 && (
+              <button type="button" className="wizard-btn-prev" onClick={handlePrev}>
                 <ArrowLeft size={16} />
                 <span>Atrás</span>
-              </button>
-            ) : (
-              <button type="button" className="action-btn secondary" onClick={onClose}>
-                Cancelar
               </button>
             )}
 
             {step < 3 ? (
-              <button type="button" className="action-btn primary" onClick={handleNext}>
-                <span>Siguiente</span>
+              <button type="button" className="wizard-btn-next" onClick={handleNext}>
+                <span>Continuar</span>
                 <ArrowRight size={16} />
               </button>
             ) : (
               <button
                 type="button"
-                className="action-btn primary"
+                className="wizard-btn-submit"
                 onClick={handleSubmit}
+                disabled={isSubmitting || isProcessingImage}
               >
                 <ShieldCheck size={16} />
                 <span>Confirmar y Enviar Expediente</span>
