@@ -6,8 +6,15 @@ import {
   MIN_TITLE_LENGTH,
   SHORT_SUMMARY_MAX_LENGTH,
   type CampaignCreationDraft,
+  type CampaignPlanningDraft,
   type WizardStep,
 } from './types.ts';
+
+export const INITIAL_PLANNING_DRAFT: CampaignPlanningDraft = {
+  activities: [],
+  budgetItems: [],
+  rewards: [],
+};
 
 export const INITIAL_CAMPAIGN_DRAFT: CampaignCreationDraft = {
   campaignType: null,

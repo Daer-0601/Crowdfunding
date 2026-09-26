@@ -29,6 +29,39 @@ export interface CampaignCreationDraft {
   goalAmount: number | null;
 }
 
+export interface PlanActivity {
+  id: string;
+  name: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface BudgetItem {
+  id: string;
+  concept: string;
+  amount: number;
+}
+
+export interface CampaignReward {
+  id: string;
+  title: string;
+  minimumContribution: number;
+  availableQuantity: number;
+  /** Month in YYYY-MM format. */
+  estimatedDelivery: string;
+}
+
+/**
+ * Wizard-only data for steps 4 and 6. The Campaign schema has no tables for
+ * work plan, budget or rewards yet, so this is never sent to the API.
+ */
+export interface CampaignPlanningDraft {
+  activities: PlanActivity[];
+  budgetItems: BudgetItem[];
+  rewards: CampaignReward[];
+}
+
 export const CAMPAIGN_TYPE_OPTIONS: ReadonlyArray<{
   value: CampaignTypeValue;
   title: string;
