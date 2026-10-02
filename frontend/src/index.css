@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import './shared/styles/tokens.css';
+@import './shared/components/layout/Header/HeaderGreen.css';
 
 * {
   box-sizing: border-box;
