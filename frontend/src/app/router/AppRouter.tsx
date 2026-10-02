@@ -18,6 +18,7 @@ import {
   CampaignCreationWizardPage,
   SponsorDashboardPage,
   AdminKycVerificationPage,
+  ContributionCheckoutPage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
 import type { UserRole } from '../../shared/types/index.ts';
@@ -106,6 +107,14 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   if (cleanPath === '/patrocinador' || cleanPath === '/sponsor') {
     return { route: 'sponsor' };
   }
+  if (cleanPath.startsWith('/apoyar/')) {
+    const parts = cleanPath.split('/');
+    return {
+      route: 'contribution-checkout',
+      campaignId: parts[2] || null,
+      detailBackRoute: 'project-detail',
+    };
+  }
   if (cleanPath === '/admin' || cleanPath === '/administration') {
     const menu = searchParams.get('menu');
     return { route: 'administration', adminMenu: menu || undefined };
@@ -147,6 +156,8 @@ function buildUrlPath(
       return options?.campaignId ? `/creador/crear?id=${options.campaignId}` : '/creador/crear';
     case 'sponsor':
       return '/patrocinador';
+    case 'contribution-checkout':
+      return options?.campaignId ? `/apoyar/${options.campaignId}` : '/explorar';
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
     default:
@@ -210,7 +221,7 @@ export const AppRouter: FC = () => {
         setEditingCampaignId(options.campaignId);
       }
 
-      if (targetRoute === 'project-detail') {
+      if (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout') {
         if (options?.campaignId) {
           setSelectedCampaignId(options.campaignId);
         }
@@ -230,7 +241,11 @@ export const AppRouter: FC = () => {
       // Synchronize browser history and URL bar
       if (typeof window !== 'undefined') {
         const url = buildUrlPath(targetRoute, {
-          campaignId: options?.campaignId ?? (targetRoute === 'project-detail' ? selectedCampaignId : undefined),
+          campaignId:
+            options?.campaignId ??
+            (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout'
+              ? selectedCampaignId
+              : undefined),
           adminMenu: options?.adminMenu,
         });
 
@@ -399,7 +414,19 @@ export const AppRouter: FC = () => {
           <ProjectDetailPage
             campaignId={selectedCampaignId}
             onBack={handleBackFromDetail}
-            onSponsor={() => navigate(isAuthenticated ? 'sponsor' : 'login')}
+            onSponsor={() =>
+              navigate('contribution-checkout', { campaignId: selectedCampaignId })
+            }
+          />
+        );
+      case 'contribution-checkout':
+        return (
+          <ContributionCheckoutPage
+            campaignId={selectedCampaignId}
+            onBack={() =>
+              navigate('project-detail', { campaignId: selectedCampaignId, backRoute: 'explore-projects' })
+            }
+            onFinished={() => navigate('sponsor')}
           />
         );
       case 'how-it-works':
@@ -476,7 +503,16 @@ export const AppRouter: FC = () => {
           />
         );
       case 'sponsor':
-        return <SponsorDashboardPage onLogout={handleLogout} />;
+        return (
+          <SponsorDashboardPage
+            onLogout={handleLogout}
+            onExplore={() => navigate('explore-projects')}
+            onOpenCampaign={(campaignId) =>
+              navigate('project-detail', { campaignId, backRoute: 'sponsor' })
+            }
+            onResumeCheckout={(campaignId) => navigate('contribution-checkout', { campaignId })}
+          />
+        );
       case 'administration':
         return (
           <AdminKycVerificationPage
