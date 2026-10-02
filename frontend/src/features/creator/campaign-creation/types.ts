@@ -46,9 +46,11 @@ export interface BudgetItem {
 export interface CampaignReward {
   id: string;
   title: string;
+  description: string;
   minimumContribution: number;
-  availableQuantity: number;
-  /** Month in YYYY-MM format. */
+  /** `null` means unlimited availability. */
+  availableQuantity: number | null;
+  /** Calendar date in YYYY-MM-DD format. */
   estimatedDelivery: string;
 }
 

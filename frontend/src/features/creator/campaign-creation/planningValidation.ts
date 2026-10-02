@@ -10,9 +10,13 @@ export interface BudgetFormValues {
   amount: string;
 }
 
+export type RewardQuantityMode = 'limited' | 'unlimited';
+
 export interface RewardFormValues {
   title: string;
+  description: string;
   minimumContribution: string;
+  quantityMode: RewardQuantityMode;
   availableQuantity: string;
   estimatedDelivery: string;
 }
@@ -33,10 +37,14 @@ export const EMPTY_BUDGET_FORM: BudgetFormValues = {
 
 export const EMPTY_REWARD_FORM: RewardFormValues = {
   title: '',
+  description: '',
   minimumContribution: '',
+  quantityMode: 'limited',
   availableQuantity: '',
   estimatedDelivery: '',
 };
+
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function parsePositiveNumber(raw: string): number | null {
   if (raw.trim() === '') return null;
@@ -44,9 +52,27 @@ function parsePositiveNumber(raw: string): number | null {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
-function currentMonth(): string {
+/**
+ * Today's date in the user's local time zone as YYYY-MM-DD. Built from local
+ * date parts on purpose: `toISOString()` is UTC and shifts the day near midnight.
+ */
+export function todayIsoDate(): string {
   const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function isValidIsoDate(value: string): boolean {
+  const match = ISO_DATE_PATTERN.exec(value);
+  if (!match) return false;
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
 }
 
 export function validateActivity(values: ActivityFormValues): FormErrors<ActivityFormValues> {
@@ -81,17 +107,24 @@ export function validateReward(values: RewardFormValues): FormErrors<RewardFormV
   if (!values.title.trim()) {
     errors.title = 'Indica el título de la recompensa.';
   }
+  if (!values.description.trim()) {
+    errors.description = 'Describe qué recibirá el patrocinador.';
+  }
   if (parsePositiveNumber(values.minimumContribution) === null) {
     errors.minimumContribution = 'El aporte mínimo debe ser mayor a 0.';
   }
-  const quantity = parsePositiveNumber(values.availableQuantity);
-  if (quantity === null || !Number.isInteger(quantity)) {
-    errors.availableQuantity = 'Los cupos deben ser un número entero mayor a 0.';
+  if (values.quantityMode === 'limited') {
+    const quantity = parsePositiveNumber(values.availableQuantity);
+    if (quantity === null || !Number.isInteger(quantity)) {
+      errors.availableQuantity = 'Los cupos deben ser un número entero mayor a 0.';
+    }
   }
   if (!values.estimatedDelivery) {
-    errors.estimatedDelivery = 'Indica el mes estimado de entrega.';
-  } else if (values.estimatedDelivery < currentMonth()) {
-    errors.estimatedDelivery = 'La entrega no puede ser en un mes pasado.';
+    errors.estimatedDelivery = 'Indica la fecha estimada de entrega.';
+  } else if (!isValidIsoDate(values.estimatedDelivery)) {
+    errors.estimatedDelivery = 'Indica una fecha válida.';
+  } else if (values.estimatedDelivery < todayIsoDate()) {
+    errors.estimatedDelivery = 'La fecha de entrega no puede ser anterior a hoy.';
   }
   return errors;
 }
@@ -113,20 +146,13 @@ const DATE_FORMATTER = new Intl.DateTimeFormat('es-BO', {
   timeZone: 'UTC',
 });
 
-const MONTH_FORMATTER = new Intl.DateTimeFormat('es-BO', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
 export function formatIsoDate(value: string): string {
   return value ? DATE_FORMATTER.format(new Date(`${value}T00:00:00Z`)) : '—';
 }
 
-export function formatIsoMonth(value: string): string {
-  if (!value) return '—';
-  const label = MONTH_FORMATTER.format(new Date(`${value}-01T00:00:00Z`));
-  return label.charAt(0).toUpperCase() + label.slice(1);
+export function formatRewardQuantity(quantity: number | null): string {
+  if (quantity === null) return 'Ilimitado';
+  return `${quantity} ${quantity === 1 ? 'unidad' : 'unidades'}`;
 }
 
 export function formatBob(amount: number): string {

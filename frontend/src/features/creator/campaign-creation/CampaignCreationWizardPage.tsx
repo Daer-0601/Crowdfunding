@@ -330,6 +330,7 @@ export function CampaignCreationWizardPage({
         return (
           <StepFinalReview
             draft={draft}
+            rewards={planning.rewards}
             campaignStatus={campaignStatus}
             kycStatus={user?.kycStatus}
             coverImageUrl={coverImageUrl}
