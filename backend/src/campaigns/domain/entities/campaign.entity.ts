@@ -29,6 +29,8 @@ export interface CampaignProps {
   impactIndicators: string | null;
   reviewNotes: string | null;
   reviewRejectionReason: string | null;
+  creatorName?: string | null;
+  organizationName?: string | null;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -237,6 +239,14 @@ export class Campaign {
 
   public getPublishedAt(): Date | null {
     return this.props.publishedAt;
+  }
+
+  public getCreatorName(): string | null {
+    return this.props.creatorName ?? null;
+  }
+
+  public getOrganizationName(): string | null {
+    return this.props.organizationName ?? null;
   }
 
   public isOwnedBy(userId: string): boolean {
