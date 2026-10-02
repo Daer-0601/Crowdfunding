@@ -23,6 +23,8 @@ export interface CampaignResponseDto {
   impactIndicators: string | null;
   reviewNotes: string | null;
   reviewRejectionReason: string | null;
+  creatorName?: string | null;
+  organizationName?: string | null;
   progressPercentage: number;
   createdAt: string;
   updatedAt: string;

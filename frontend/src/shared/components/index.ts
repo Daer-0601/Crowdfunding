@@ -25,3 +25,7 @@ export type { PublicLayoutProps, DashboardLayoutProps } from './layout/PageLayou
 
 export { ResponsiveContainer } from './ResponsiveContainer.tsx';
 export type { ResponsiveContainerProps } from './ResponsiveContainer.tsx';
+
+export { BottomNavBar } from './layout/BottomNavBar/BottomNavBar.tsx';
+export type { BottomNavBarProps } from './layout/BottomNavBar/BottomNavBar.tsx';
+

@@ -1812,6 +1812,12 @@
   margin-top: auto;
 }
 
+@media (max-width: 767px) {
+  .admin-bottom-footer {
+    display: none !important;
+  }
+}
+
 .footer-links {
   display: flex;
   gap: 24px;

@@ -9,6 +9,7 @@ dist-ssr/
 build/
 coverage/
 *.tsbuildinfo
+**/*.tsbuildinfo
 .turbo/
 
 # Environment files (CRITICAL SECURITY)

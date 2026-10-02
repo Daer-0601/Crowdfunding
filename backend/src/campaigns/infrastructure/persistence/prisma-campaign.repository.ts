@@ -25,6 +25,7 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
   public async findById(id: string): Promise<Campaign | null> {
     const record = await this.prisma.campaign.findUnique({
       where: { id },
+      include: { users: true, organizations: true },
     });
 
     if (!record) {
@@ -53,6 +54,7 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
 
     const records = await this.prisma.campaign.findMany({
       where,
+      include: { users: true, organizations: true },
       orderBy: { created_at: 'desc' },
     });
 
@@ -62,6 +64,7 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
   public async findByOwnerUserId(ownerUserId: string): Promise<Campaign[]> {
     const records = await this.prisma.campaign.findMany({
       where: { owner_user_id: ownerUserId },
+      include: { users: true, organizations: true },
       orderBy: { created_at: 'desc' },
     });
 

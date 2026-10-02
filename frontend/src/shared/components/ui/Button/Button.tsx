@@ -39,7 +39,9 @@ export function Button({
       {...props}
     >
       {loading ? <span className="brotar-btn__spinner" aria-hidden="true" /> : null}
-      <span className={loading ? 'brotar-btn__label--hidden' : undefined}>{children}</span>
+      <span className={`brotar-btn__content ${loading ? 'brotar-btn__label--hidden' : ''}`}>
+        {children}
+      </span>
     </button>
   );
 }

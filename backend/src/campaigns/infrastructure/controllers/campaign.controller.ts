@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   HttpCode,
@@ -31,13 +32,18 @@ import { ReviewCampaignUseCase } from '../../application/use-cases/review-campai
 import { PublishCampaignUseCase } from '../../application/use-cases/publish-campaign.use-case';
 import { UploadCampaignCoverUseCase } from '../../application/use-cases/upload-campaign-cover.use-case';
 import { GetCampaignReviewsUseCase } from '../../application/use-cases/get-campaign-reviews.use-case';
+import { CreateCampaignUpdateUseCase } from '../../application/use-cases/create-campaign-update.use-case';
+import { GetCampaignUpdatesUseCase } from '../../application/use-cases/get-campaign-updates.use-case';
+import { DeleteCampaignUpdateUseCase } from '../../application/use-cases/delete-campaign-update.use-case';
 import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
 import type { UpdateCampaignCommand } from '../../application/dto/update-campaign.dto';
 import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
+import type { CampaignUpdateResponseDto } from '../../application/dto/campaign-update-response.dto';
 import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 import { FilterCampaignsHttpDto } from './dto/filter-campaigns.http-dto';
 import { ReviewCampaignHttpDto } from './dto/review-campaign.http-dto';
+import { CreateCampaignUpdateHttpDto } from './dto/create-campaign-update.http-dto';
 import { JwtAuthGuard } from '../../../users/infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../../users/infrastructure/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
@@ -61,6 +67,9 @@ export class CampaignController {
     private readonly publishCampaignUseCase: PublishCampaignUseCase,
     private readonly uploadCampaignCoverUseCase: UploadCampaignCoverUseCase,
     private readonly getCampaignReviewsUseCase: GetCampaignReviewsUseCase,
+    private readonly createCampaignUpdateUseCase: CreateCampaignUpdateUseCase,
+    private readonly getCampaignUpdatesUseCase: GetCampaignUpdatesUseCase,
+    private readonly deleteCampaignUpdateUseCase: DeleteCampaignUpdateUseCase,
   ) {}
 
   @Post()
@@ -266,4 +275,47 @@ export class CampaignController {
   public async publish(@Param('id') campaignId: string): Promise<CampaignResponseDto> {
     return this.publishCampaignUseCase.execute(campaignId);
   }
+
+  @Post(':id/updates')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
+  public async createUpdate(
+    @Param('id') campaignId: string,
+    @Body() dto: CreateCampaignUpdateHttpDto,
+    @CurrentUser('id') userId: string,
+  ): Promise<CampaignUpdateResponseDto> {
+    return this.createCampaignUpdateUseCase.execute({
+      campaignId,
+      authorUserId: userId,
+      title: dto.title,
+      body: dto.body,
+      imageUrl: dto.imageUrl,
+      visibility: dto.visibility,
+    });
+  }
+
+  @Get(':id/updates')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getUpdates(
+    @Param('id') campaignId: string,
+    @CurrentUser() user?: { id: string; role: string } | null,
+  ): Promise<CampaignUpdateResponseDto[]> {
+    return this.getCampaignUpdatesUseCase.execute({
+      campaignId,
+      user: user ? { id: user.id, role: user.role } : null,
+    });
+  }
+
+  @Delete(':id/updates/:updateId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  public async deleteUpdate(
+    @Param('id') campaignId: string,
+    @Param('updateId') updateId: string,
+    @CurrentUser() user: { id: string; role: string },
+  ): Promise<void> {
+    return this.deleteCampaignUpdateUseCase.execute(campaignId, updateId, user);
+  }
 }
+
