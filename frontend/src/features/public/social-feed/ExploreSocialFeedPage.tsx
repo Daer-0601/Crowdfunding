@@ -39,6 +39,8 @@ const CATEGORIES = [
   { id: 'cultura', label: 'Cultura' },
 ];
 
+const SAVED_CAMPAIGNS_STORAGE_KEY = 'brotar_saved_campaign_ids';
+
 export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
   onSelectProject,
   onNavigate,
@@ -52,6 +54,15 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
   const [feedPosts, setFeedPosts] = useState<SocialFeedPostType[]>([]);
   const [stories, setStories] = useState<CampaignStoryItem[]>([]);
   const [suggestedCampaigns, setSuggestedCampaigns] = useState<CampaignResponse[]>([]);
+
+  const [savedCampaignIds, setSavedCampaignIds] = useState<Set<string>>(() => {
+    try {
+      const stored = localStorage.getItem(SAVED_CAMPAIGNS_STORAGE_KEY);
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
 
   const [isLoadingFeed, setIsLoadingFeed] = useState(true);
   const [isLoadingStories, setIsLoadingStories] = useState(true);
@@ -87,6 +98,23 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
     void fetchData();
   }, []);
 
+  const handleToggleFavorite = (campaignId: string) => {
+    setSavedCampaignIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(campaignId)) {
+        next.delete(campaignId);
+      } else {
+        next.add(campaignId);
+      }
+      try {
+        localStorage.setItem(SAVED_CAMPAIGNS_STORAGE_KEY, JSON.stringify(Array.from(next)));
+      } catch {
+        // storage fallback
+      }
+      return next;
+    });
+  };
+
   const handleSelectCampaign = (campaignId: string) => {
     if (onSelectProject) {
       onSelectProject(campaignId);
@@ -112,24 +140,34 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
 
   return (
     <div className="brotar-explore-social-page">
-      {/* Top Header & View Switcher */}
-      <div className="brotar-social-top-header">
-        <div className="brotar-social-header-container">
-          <div className="brotar-social-title-wrap">
-            <h1 className="brotar-social-title">Explorar Brotar</h1>
-            <p className="brotar-social-subtitle">
-              Sigue en tiempo real las novedades, historias e impacto de las iniciativas verdes.
-            </p>
+      {/* Discrete Top Control Bar */}
+      <div className="brotar-social-discrete-header">
+        <div className="brotar-social-discrete-container">
+          {/* Category Filter Chips Inline */}
+          <div className="brotar-social-filter-row">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`brotar-social-filter-chip ${
+                  selectedCategory === cat.id ? 'is-active' : ''
+                }`}
+                onClick={() => setSelectedCategory(cat.id)}
+              >
+                {cat.label}
+              </button>
+            ))}
           </div>
 
-          {/* Mode Switcher Tabs */}
+          {/* Minimalist Discreet Mode Switcher Tabs */}
           <div className="brotar-view-toggle-bar">
             <button
               type="button"
               className={`brotar-view-tab ${viewMode === 'feed' ? 'is-active' : ''}`}
               onClick={() => setViewMode('feed')}
+              title="Vista Feed Social"
             >
-              <Sparkles size={16} />
+              <Sparkles size={15} />
               <span>Feed Social</span>
             </button>
 
@@ -137,8 +175,9 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
               type="button"
               className={`brotar-view-tab ${viewMode === 'catalog' ? 'is-active' : ''}`}
               onClick={() => setViewMode('catalog')}
+              title="Vista Catálogo Completo"
             >
-              <LayoutGrid size={16} />
+              <LayoutGrid size={15} />
               <span>Catálogo</span>
             </button>
           </div>
@@ -160,22 +199,6 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
                 if (onNavigate) onNavigate('creator-projects');
               }}
             />
-
-            {/* Category Filter Pills */}
-            <div className="brotar-social-filter-row">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={`brotar-social-filter-chip ${
-                    selectedCategory === cat.id ? 'is-active' : ''
-                  }`}
-                  onClick={() => setSelectedCategory(cat.id)}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
 
             {/* Error banner */}
             {error && (
@@ -243,6 +266,8 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
                   onSponsorCampaign={handleSponsorCampaign}
                   isAuthenticated={isAuthenticated}
                   onRequireAuth={() => onNavigate && onNavigate('login')}
+                  isSaved={savedCampaignIds.has(post.campaignId)}
+                  onToggleSave={handleToggleFavorite}
                 />
               ))}
           </main>
@@ -250,8 +275,6 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
           {/* Right Sticky Sidebar on Desktop */}
           <div className="brotar-social-sidebar-column">
             <SuggestedSidebar
-              user={user}
-              isAuthenticated={isAuthenticated}
               suggestedCampaigns={suggestedCampaigns}
               onSelectCampaign={handleSelectCampaign}
               onNavigate={(route) => onNavigate && onNavigate(route)}

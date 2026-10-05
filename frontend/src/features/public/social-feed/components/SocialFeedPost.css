@@ -3,13 +3,13 @@
   border: 1px solid #dce5df;
   border-radius: 18px;
   overflow: hidden;
-  margin-bottom: 1.75rem;
-  box-shadow: 0 4px 20px rgba(14, 75, 52, 0.05);
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 20px rgba(14, 75, 52, 0.04);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .brotar-feed-card:hover {
-  box-shadow: 0 8px 28px rgba(14, 75, 52, 0.08);
+  box-shadow: 0 8px 24px rgba(14, 75, 52, 0.07);
 }
 
 /* Header */
@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.9rem 1.1rem;
+  padding: 0.85rem 1.1rem;
   background: #ffffff;
 }
 
@@ -28,8 +28,8 @@
 }
 
 .brotar-feed-avatar-wrap {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   padding: 2px;
   background: linear-gradient(135deg, #0e4b34 0%, #8cc63f 100%);
@@ -71,7 +71,7 @@
 }
 
 .brotar-feed-creator-name {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: #0f172a;
 }
@@ -258,7 +258,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.1rem 0.4rem 1.1rem;
+  padding: 0.75rem 1.1rem;
 }
 
 .brotar-feed-actions-left {
@@ -270,28 +270,30 @@
 .brotar-feed-action-btn {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
   color: #334155;
-  transition: transform 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   position: relative;
 }
 
 .brotar-feed-action-btn:hover {
-  transform: scale(1.1);
+  background: #f1f5f2;
   color: #0e4b34;
 }
 
-.brotar-feed-action-btn.is-liked {
-  color: #17913f;
+.brotar-feed-action-btn.is-saved {
+  color: #0e4b34;
+  background: #eef7f0;
 }
 
-.brotar-feed-count {
+.brotar-feed-btn-label {
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .brotar-feed-share-btn {
@@ -300,14 +302,14 @@
 
 .brotar-feed-copied-toast {
   position: absolute;
-  top: -30px;
+  top: -28px;
   left: 50%;
   transform: translateX(-50%);
   background: #0e4b34;
   color: #ffffff;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  padding: 0.2rem 0.5rem;
+  padding: 0.2rem 0.55rem;
   border-radius: 6px;
   white-space: nowrap;
   animation: fadeInOut 2.5s forwards;
@@ -315,19 +317,46 @@
 }
 
 @keyframes fadeInOut {
-  0% { opacity: 0; transform: translate(-50%, 5px); }
+  0% { opacity: 0; transform: translate(-50%, 4px); }
   15% { opacity: 1; transform: translate(-50%, 0); }
   85% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, -5px); }
+  100% { opacity: 0; transform: translate(-50%, -4px); }
+}
+
+.brotar-feed-actions-right {
+  display: flex;
+  align-items: center;
+}
+
+.brotar-feed-support-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #0e4b34;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.6rem 1.15rem;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 2px 8px rgba(14, 75, 52, 0.2);
+}
+
+.brotar-feed-support-cta:hover {
+  background: #17913f;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(23, 145, 63, 0.28);
 }
 
 /* Caption Box */
 .brotar-feed-caption-box {
-  padding: 0.4rem 1.1rem 1.1rem 1.1rem;
+  padding: 0.2rem 1.1rem 1.1rem 1.1rem;
 }
 
 .brotar-feed-post-title {
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 700;
   color: #0f172a;
   margin: 0 0 0.35rem 0;
@@ -338,7 +367,7 @@
   font-size: 0.88rem;
   line-height: 1.55;
   color: #334155;
-  margin: 0 0 0.85rem 0;
+  margin: 0;
 }
 
 .brotar-feed-more-btn {
@@ -356,138 +385,24 @@
   text-decoration: underline;
 }
 
-/* CTA Row */
-.brotar-feed-cta-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.brotar-feed-support-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: #0e4b34;
-  color: #ffffff;
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 0.55rem 1rem;
-  border-radius: 10px;
-  border: none;
-  cursor: pointer;
-  transition: all 0.18s ease;
-  box-shadow: 0 2px 8px rgba(14, 75, 52, 0.2);
-}
-
-.brotar-feed-support-cta:hover {
-  background: #17913f;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(23, 145, 63, 0.28);
-}
-
-.brotar-feed-view-cta {
-  background: #f1f5f2;
-  color: #0e4b34;
-  font-size: 0.85rem;
-  font-weight: 600;
-  padding: 0.55rem 0.95rem;
-  border-radius: 10px;
-  border: 1px solid #dce5df;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-
-.brotar-feed-view-cta:hover {
-  background: #e2ede5;
-}
-
-/* Comments Section */
-.brotar-feed-comments-section {
-  border-top: 1px solid #f1f5f2;
-  padding: 0.75rem 1.1rem;
-  background: #fafcfb;
-}
-
-.brotar-feed-comments-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-bottom: 0.75rem;
-}
-
-.brotar-feed-comment-item {
-  font-size: 0.82rem;
-  line-height: 1.4;
-  display: flex;
-  gap: 0.35rem;
-}
-
-.brotar-feed-comment-author {
-  font-weight: 700;
-  color: #0e4b34;
-}
-
-.brotar-feed-comment-text {
-  color: #334155;
-}
-
-.brotar-feed-comment-form {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.brotar-feed-comment-input {
-  flex: 1;
-  border: 1px solid #dce5df;
-  border-radius: 999px;
-  padding: 0.45rem 0.85rem;
-  font-size: 0.82rem;
-  background: #ffffff;
-  outline: none;
-  transition: border-color 0.15s ease;
-}
-
-.brotar-feed-comment-input:focus {
-  border-color: #17913f;
-}
-
-.brotar-feed-comment-submit {
-  background: #0e4b34;
-  color: #ffffff;
-  border: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.brotar-feed-comment-submit:hover:not(:disabled) {
-  background: #17913f;
-}
-
-.brotar-feed-comment-submit:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 @media (max-width: 640px) {
   .brotar-feed-card {
     border-radius: 12px;
     margin-bottom: 1.25rem;
   }
 
-  .brotar-feed-cta-row {
+  .brotar-feed-action-bar {
     flex-direction: column;
     align-items: stretch;
+    gap: 0.75rem;
   }
 
-  .brotar-feed-support-cta,
-  .brotar-feed-view-cta {
+  .brotar-feed-actions-left {
+    justify-content: space-around;
+  }
+
+  .brotar-feed-support-cta {
+    width: 100%;
     justify-content: center;
   }
 }

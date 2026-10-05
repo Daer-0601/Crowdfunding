@@ -1,136 +1,9 @@
 .brotar-suggested-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
   position: sticky;
-  top: 90px;
-}
-
-/* User Profile Mini Card */
-.brotar-sidebar-profile-card {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  background: #ffffff;
-  border: 1px solid #dce5df;
-  border-radius: 16px;
-  padding: 1rem;
-  box-shadow: 0 4px 16px rgba(14, 75, 52, 0.04);
-}
-
-.brotar-sidebar-profile-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #eef7f0;
-  color: #0e4b34;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #8cc63f;
-  flex-shrink: 0;
-}
-
-.brotar-sidebar-profile-info {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.brotar-sidebar-profile-name {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.brotar-sidebar-profile-email {
-  font-size: 0.75rem;
-  color: #64748b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.brotar-sidebar-role-badge {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #17913f;
-  margin-top: 0.2rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-/* Guest Join Card */
-.brotar-sidebar-join-card {
-  background: linear-gradient(135deg, #0e4b34 0%, #175e43 100%);
-  color: #ffffff;
-  border-radius: 16px;
-  padding: 1.25rem;
-  box-shadow: 0 6px 20px rgba(14, 75, 52, 0.15);
-}
-
-.brotar-sidebar-join-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.brotar-sidebar-join-icon {
-  color: #8cc63f;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.brotar-sidebar-join-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  margin: 0 0 0.25rem 0;
-}
-
-.brotar-sidebar-join-text {
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: #e2ede5;
-  margin: 0;
-}
-
-.brotar-sidebar-join-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.brotar-sidebar-join-btn {
-  flex: 1;
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  text-align: center;
-}
-
-.brotar-sidebar-btn-primary {
-  background: #8cc63f;
-  color: #0e4b34;
-}
-
-.brotar-sidebar-btn-primary:hover {
-  background: #a3d95b;
-}
-
-.brotar-sidebar-btn-ghost {
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-}
-
-.brotar-sidebar-btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.25);
+  top: 85px;
 }
 
 /* Suggested Campaigns Section */
@@ -138,7 +11,7 @@
   background: #ffffff;
   border: 1px solid #dce5df;
   border-radius: 16px;
-  padding: 1.1rem;
+  padding: 1.25rem 1.1rem;
   box-shadow: 0 4px 16px rgba(14, 75, 52, 0.04);
 }
 
@@ -146,7 +19,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.85rem;
+  margin-bottom: 1rem;
 }
 
 .brotar-sidebar-section-title-wrap {
@@ -160,52 +33,56 @@
 }
 
 .brotar-sidebar-section-title {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #0e4b34;
   margin: 0;
 }
 
 .brotar-sidebar-see-all-btn {
   background: none;
   border: none;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: #17913f;
   cursor: pointer;
   padding: 0;
+  transition: color 0.15s ease;
 }
 
 .brotar-sidebar-see-all-btn:hover {
+  color: #0e4b34;
   text-decoration: underline;
 }
 
 .brotar-sidebar-campaigns-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .brotar-sidebar-campaign-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.4rem 0.3rem;
+  padding: 0.5rem 0.4rem;
   border-radius: 10px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .brotar-sidebar-campaign-item:hover {
   background: #f7faf8;
+  transform: translateX(2px);
 }
 
 .brotar-sidebar-campaign-thumb {
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: 10px;
   object-fit: cover;
   flex-shrink: 0;
+  border: 1px solid #eef2f0;
 }
 
 .brotar-sidebar-campaign-info {
@@ -216,19 +93,21 @@
 }
 
 .brotar-sidebar-campaign-title {
-  font-size: 0.82rem;
+  font-size: 0.83rem;
   font-weight: 600;
   color: #1e293b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.25;
 }
 
 .brotar-sidebar-campaign-category {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   color: #64748b;
   text-transform: capitalize;
-  margin-bottom: 0.2rem;
+  margin-top: 0.15rem;
+  margin-bottom: 0.35rem;
 }
 
 .brotar-sidebar-campaign-progress-bar {
@@ -241,7 +120,7 @@
 
 .brotar-sidebar-campaign-progress-fill {
   height: 100%;
-  background: #17913f;
+  background: linear-gradient(90deg, #0e4b34 0%, #8cc63f 100%);
   border-radius: 999px;
 }
 
@@ -266,11 +145,11 @@
 }
 
 .brotar-sidebar-empty {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: #94a3b8;
   margin: 0;
   text-align: center;
-  padding: 0.5rem 0;
+  padding: 0.75rem 0;
 }
 
 /* Sidebar Footer */
@@ -278,7 +157,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: 0 0.5rem;
+  padding: 0.25rem 0.5rem;
 }
 
 .brotar-sidebar-security-badge {
@@ -301,9 +180,10 @@
   background: none;
   border: none;
   padding: 0;
-  font-size: 0.72rem;
-  color: #94a3b8;
+  font-size: 0.73rem;
+  color: #8c9ba8;
   cursor: pointer;
+  transition: color 0.15s ease;
 }
 
 .brotar-sidebar-links button:hover {

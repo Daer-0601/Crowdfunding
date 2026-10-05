@@ -1,15 +1,13 @@
 import type { FC } from 'react';
 import { useState } from 'react';
 import {
-  Heart,
-  MessageCircle,
-  Share2,
   Bookmark,
+  Share2,
   CheckCircle2,
   Sprout,
   Users,
   ArrowRight,
-  Send,
+  Heart,
 } from 'lucide-react';
 import type { SocialFeedPost as SocialFeedPostType } from '../../../../shared/api/campaignsApi.ts';
 import { formatCurrency } from '../../../../shared/index.ts';
@@ -21,6 +19,8 @@ interface SocialFeedPostProps {
   onSponsorCampaign?: (campaignId: string) => void;
   isAuthenticated?: boolean;
   onRequireAuth?: () => void;
+  isSaved?: boolean;
+  onToggleSave?: (campaignId: string) => void;
 }
 
 export const SocialFeedPost: FC<SocialFeedPostProps> = ({
@@ -29,46 +29,35 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
   onSponsorCampaign,
   isAuthenticated = false,
   onRequireAuth,
+  isSaved = false,
+  onToggleSave,
 }) => {
-  const [isLiked, setIsLiked] = useState(false);
-  const [likesCount, setLikesCount] = useState(post.likesCount || 0);
-  const [isSaved, setIsSaved] = useState(false);
+  const [localSaved, setLocalSaved] = useState(isSaved);
   const [showFullCaption, setShowFullCaption] = useState(false);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
-  const [showComments, setShowComments] = useState(false);
-  const [commentText, setCommentText] = useState('');
-  const [localComments, setLocalComments] = useState<string[]>([]);
 
-  const handleLike = () => {
+  const handleToggleFavorite = () => {
     if (!isAuthenticated && onRequireAuth) {
       onRequireAuth();
       return;
     }
-    if (isLiked) {
-      setIsLiked(false);
-      setLikesCount((prev) => Math.max(0, prev - 1));
-    } else {
-      setIsLiked(true);
-      setLikesCount((prev) => prev + 1);
+    const nextState = !localSaved;
+    setLocalSaved(nextState);
+    if (onToggleSave) {
+      onToggleSave(post.campaignId);
     }
   };
 
   const handleDoubleTap = () => {
-    if (!isLiked) {
-      setIsLiked(true);
-      setLikesCount((prev) => prev + 1);
+    if (!localSaved) {
+      setLocalSaved(true);
+      if (onToggleSave) {
+        onToggleSave(post.campaignId);
+      }
     }
     setShowHeartAnim(true);
     setTimeout(() => setShowHeartAnim(false), 900);
-  };
-
-  const handleBookmark = () => {
-    if (!isAuthenticated && onRequireAuth) {
-      onRequireAuth();
-      return;
-    }
-    setIsSaved((prev) => !prev);
   };
 
   const handleShare = async () => {
@@ -82,17 +71,6 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
     } catch {
       // Fallback
     }
-  };
-
-  const handleAddComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!commentText.trim()) return;
-    if (!isAuthenticated && onRequireAuth) {
-      onRequireAuth();
-      return;
-    }
-    setLocalComments((prev) => [...prev, commentText.trim()]);
-    setCommentText('');
   };
 
   const timeAgo = (dateStr: string) => {
@@ -158,7 +136,7 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
         </div>
       </header>
 
-      {/* Post Media with Double Tap Like */}
+      {/* Post Media with Double Tap Favorite */}
       <div className="brotar-feed-media-container" onDoubleClick={handleDoubleTap}>
         <img
           src={coverSrc}
@@ -167,7 +145,7 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
           loading="lazy"
         />
 
-        {/* Floating Sprout Heart Animation */}
+        {/* Floating Sprout Heart Animation on Double Tap */}
         {showHeartAnim && (
           <div className="brotar-feed-doubletap-heart">
             <Heart size={64} fill="#8cc63f" color="#ffffff" />
@@ -182,7 +160,7 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
         )}
       </div>
 
-      {/* Campaign Funding Progress Bar (Instagram + Kickstarter hybrid) */}
+      {/* Campaign Funding Progress Bar */}
       <div className="brotar-feed-funding-bar-box">
         <div className="brotar-feed-funding-info">
           <div className="brotar-feed-funding-raised">
@@ -211,28 +189,22 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
         </div>
       </div>
 
-      {/* Action Bar */}
+      {/* Action Bar (Clean: Favorite Campaign + Share + Support CTA) */}
       <div className="brotar-feed-action-bar">
         <div className="brotar-feed-actions-left">
           <button
             type="button"
-            className={`brotar-feed-action-btn ${isLiked ? 'is-liked' : ''}`}
-            onClick={handleLike}
-            aria-label="Dar semilla de apoyo"
+            className={`brotar-feed-action-btn ${localSaved ? 'is-saved' : ''}`}
+            onClick={handleToggleFavorite}
+            aria-label={localSaved ? 'Guardado en favoritos' : 'Guardar campaña'}
           >
-            <Heart size={20} fill={isLiked ? '#8cc63f' : 'none'} color={isLiked ? '#17913f' : '#334155'} />
-            <span className="brotar-feed-count">{likesCount}</span>
-          </button>
-
-          <button
-            type="button"
-            className="brotar-feed-action-btn"
-            onClick={() => setShowComments((prev) => !prev)}
-            aria-label="Comentarios"
-          >
-            <MessageCircle size={20} color="#334155" />
-            <span className="brotar-feed-count">
-              {(post.commentsCount || 0) + localComments.length}
+            <Bookmark
+              size={19}
+              fill={localSaved ? '#0e4b34' : 'none'}
+              color={localSaved ? '#0e4b34' : '#334155'}
+            />
+            <span className="brotar-feed-btn-label">
+              {localSaved ? 'Siguiendo' : 'Guardar'}
             </span>
           </button>
 
@@ -240,9 +212,10 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
             type="button"
             className="brotar-feed-action-btn brotar-feed-share-btn"
             onClick={handleShare}
-            aria-label="Compartir"
+            aria-label="Compartir proyecto"
           >
-            <Share2 size={20} color="#334155" />
+            <Share2 size={18} color="#334155" />
+            <span className="brotar-feed-btn-label">Compartir</span>
             {copiedToast && <span className="brotar-feed-copied-toast">¡Enlace copiado!</span>}
           </button>
         </div>
@@ -250,11 +223,17 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
         <div className="brotar-feed-actions-right">
           <button
             type="button"
-            className={`brotar-feed-action-btn ${isSaved ? 'is-saved' : ''}`}
-            onClick={handleBookmark}
-            aria-label="Guardar en favoritos"
+            className="brotar-feed-support-cta"
+            onClick={() => {
+              if (onSponsorCampaign) {
+                onSponsorCampaign(post.campaignId);
+              } else {
+                onSelectCampaign(post.campaignId);
+              }
+            }}
           >
-            <Bookmark size={20} fill={isSaved ? '#0e4b34' : 'none'} color={isSaved ? '#0e4b34' : '#334155'} />
+            <span>Apoyar proyecto</span>
+            <ArrowRight size={15} />
           </button>
         </div>
       </div>
@@ -274,67 +253,7 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
             </button>
           )}
         </p>
-
-        {/* Quick CTA to Support / View */}
-        <div className="brotar-feed-cta-row">
-          <button
-            type="button"
-            className="brotar-feed-support-cta"
-            onClick={() => {
-              if (onSponsorCampaign) {
-                onSponsorCampaign(post.campaignId);
-              } else {
-                onSelectCampaign(post.campaignId);
-              }
-            }}
-          >
-            <span>Apoyar este proyecto</span>
-            <ArrowRight size={16} />
-          </button>
-
-          <button
-            type="button"
-            className="brotar-feed-view-cta"
-            onClick={() => onSelectCampaign(post.campaignId)}
-          >
-            Ver detalles
-          </button>
-        </div>
       </div>
-
-      {/* Comments section if toggled */}
-      {showComments && (
-        <div className="brotar-feed-comments-section">
-          {localComments.length > 0 && (
-            <div className="brotar-feed-comments-list">
-              {localComments.map((c, i) => (
-                <div key={i} className="brotar-feed-comment-item">
-                  <span className="brotar-feed-comment-author">Tú:</span>
-                  <span className="brotar-feed-comment-text">{c}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <form onSubmit={handleAddComment} className="brotar-feed-comment-form">
-            <input
-              type="text"
-              placeholder="Deja un mensaje de ánimo a los creadores…"
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              className="brotar-feed-comment-input"
-            />
-            <button
-              type="submit"
-              disabled={!commentText.trim()}
-              className="brotar-feed-comment-submit"
-              aria-label="Publicar comentario"
-            >
-              <Send size={15} />
-            </button>
-          </form>
-        </div>
-      )}
     </article>
   );
 };

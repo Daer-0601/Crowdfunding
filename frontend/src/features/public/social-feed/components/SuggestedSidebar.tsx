@@ -1,80 +1,21 @@
 import type { FC } from 'react';
-import { Sprout, User, ArrowRight, TrendingUp, ShieldCheck } from 'lucide-react';
+import { ArrowRight, TrendingUp, ShieldCheck } from 'lucide-react';
 import type { CampaignResponse } from '../../../../shared/api/campaignsApi.ts';
 import './SuggestedSidebar.css';
 
 interface SuggestedSidebarProps {
-  user?: {
-    id: string;
-    fullName: string;
-    email: string;
-    role: string;
-  } | null;
-  isAuthenticated: boolean;
   suggestedCampaigns: CampaignResponse[];
   onSelectCampaign: (campaignId: string) => void;
   onNavigate: (route: string) => void;
 }
 
 export const SuggestedSidebar: FC<SuggestedSidebarProps> = ({
-  user,
-  isAuthenticated,
   suggestedCampaigns,
   onSelectCampaign,
   onNavigate,
 }) => {
   return (
     <aside className="brotar-suggested-sidebar">
-      {/* Current User Mini Profile or Join Callout */}
-      {isAuthenticated && user ? (
-        <div className="brotar-sidebar-profile-card">
-          <div className="brotar-sidebar-profile-avatar">
-            <User size={20} />
-          </div>
-          <div className="brotar-sidebar-profile-info">
-            <span className="brotar-sidebar-profile-name">{user.fullName}</span>
-            <span className="brotar-sidebar-profile-email">{user.email}</span>
-            <span className="brotar-sidebar-role-badge">
-              {user.role === 'creator'
-                ? 'Creador Verde'
-                : user.role === 'sponsor'
-                  ? 'Patrocinador'
-                  : user.role === 'admin'
-                    ? 'Administrador'
-                    : 'Miembro'}
-            </span>
-          </div>
-        </div>
-      ) : (
-        <div className="brotar-sidebar-join-card">
-          <div className="brotar-sidebar-join-header">
-            <Sprout size={24} className="brotar-sidebar-join-icon" />
-            <div>
-              <h4 className="brotar-sidebar-join-title">Únete a la comunidad</h4>
-              <p className="brotar-sidebar-join-text">
-                Apoya proyectos sostenibles o lanza tu propia iniciativa.
-              </p>
-            </div>
-          </div>
-          <div className="brotar-sidebar-join-actions">
-            <button
-              type="button"
-              className="brotar-sidebar-join-btn brotar-sidebar-btn-primary"
-              onClick={() => onNavigate('register')}
-            >
-              Crear cuenta
-            </button>
-            <button
-              type="button"
-              className="brotar-sidebar-join-btn brotar-sidebar-btn-ghost"
-              onClick={() => onNavigate('login')}
-            >
-              Iniciar sesión
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Suggested Projects Section */}
       <div className="brotar-sidebar-section">
         <div className="brotar-sidebar-section-header">
@@ -87,7 +28,7 @@ export const SuggestedSidebar: FC<SuggestedSidebarProps> = ({
             className="brotar-sidebar-see-all-btn"
             onClick={() => onNavigate('explore-projects')}
           >
-            Ver todo
+            Ver catálogo
           </button>
         </div>
 
@@ -95,7 +36,7 @@ export const SuggestedSidebar: FC<SuggestedSidebarProps> = ({
           {suggestedCampaigns.length === 0 ? (
             <p className="brotar-sidebar-empty">Cargando proyectos sugeridos…</p>
           ) : (
-            suggestedCampaigns.slice(0, 4).map((campaign) => {
+            suggestedCampaigns.slice(0, 5).map((campaign) => {
               const percentage = campaign.goalAmount > 0
                 ? Math.round(((campaign.currentAmount || 0) / campaign.goalAmount) * 100)
                 : 0;
@@ -163,12 +104,12 @@ export const SuggestedSidebar: FC<SuggestedSidebarProps> = ({
           </button>
           <span>•</span>
           <button type="button" onClick={() => onNavigate('campaigns')}>
-            Todas las campañas
+            Campañas
           </button>
         </nav>
 
         <p className="brotar-sidebar-copyright">
-          © {new Date().getFullYear()} Brotar Platform • Sembrando impacto verde
+          © {new Date().getFullYear()} Brotar • Sembrando impacto verde
         </p>
       </div>
     </aside>

@@ -3,24 +3,24 @@
   background: #ffffff;
   border: 1px solid #dce5df;
   border-radius: 16px;
-  padding: 0.9rem 0.5rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 4px 16px rgba(14, 75, 52, 0.04);
+  padding: 0.75rem 0.6rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 2px 12px rgba(14, 75, 52, 0.04);
 }
 
 .brotar-stories-tray {
   display: flex;
   align-items: center;
-  gap: 1.1rem;
+  gap: 1.15rem;
   overflow-x: auto;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE/Edge */
-  padding: 0 0.5rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 0.15rem 0.4rem;
   scroll-behavior: smooth;
 }
 
 .brotar-stories-tray::-webkit-scrollbar {
-  display: none; /* Chrome/Safari */
+  display: none;
 }
 
 .brotar-story-item {
@@ -32,11 +32,10 @@
   border: none;
   cursor: pointer;
   padding: 0;
-  min-width: 68px;
-  max-width: 76px;
+  width: 66px;
   flex-shrink: 0;
   outline: none;
-  transition: transform 0.15s ease;
+  transition: transform 0.18s ease;
 }
 
 .brotar-story-item:hover {
@@ -45,8 +44,8 @@
 
 .brotar-story-avatar-wrapper {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 58px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -58,7 +57,7 @@
   height: 100%;
   border-radius: 50%;
   padding: 2.5px;
-  background: linear-gradient(135deg, #0e4b34 0%, #8cc63f 50%, #17913f 100%);
+  background: linear-gradient(135deg, #0e4b34 0%, #8cc63f 55%, #17913f 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,7 +69,7 @@
 }
 
 .brotar-story-item:hover .brotar-story-ring {
-  box-shadow: 0 0 10px rgba(140, 198, 63, 0.5);
+  box-shadow: 0 0 10px rgba(140, 198, 63, 0.45);
 }
 
 .brotar-story-avatar-inner {
@@ -125,11 +124,11 @@
 
 .brotar-story-completed-badge {
   position: absolute;
-  bottom: 0px;
-  right: 0px;
+  bottom: -2px;
+  right: -2px;
   background: #17913f;
   color: #ffffff;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 800;
   padding: 1px 4px;
   border-radius: 999px;
@@ -137,14 +136,15 @@
 }
 
 .brotar-story-name {
-  font-size: 0.75rem;
-  color: #1e293b;
+  font-size: 0.72rem;
+  color: #334155;
   font-weight: 500;
   text-align: center;
-  max-width: 100%;
+  width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.2;
 }
 
 /* Scroll Buttons */
@@ -157,7 +157,7 @@
   border-radius: 50%;
   background: #ffffff;
   border: 1px solid #dce5df;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -174,11 +174,11 @@
 }
 
 .brotar-story-scroll-left {
-  left: 6px;
+  left: -12px;
 }
 
 .brotar-story-scroll-right {
-  right: 6px;
+  right: -12px;
 }
 
 /* Skeletons */
@@ -187,12 +187,13 @@
   flex-direction: column;
   align-items: center;
   gap: 0.4rem;
-  min-width: 68px;
+  width: 66px;
+  flex-shrink: 0;
 }
 
 .brotar-story-ring-skeleton {
-  width: 64px;
-  height: 64px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   background: linear-gradient(90deg, #f1f5f2 0%, #e2e8e4 50%, #f1f5f2 100%);
   background-size: 200% 100%;
@@ -200,8 +201,8 @@
 }
 
 .brotar-story-label-skeleton {
-  width: 48px;
-  height: 10px;
+  width: 44px;
+  height: 9px;
   border-radius: 4px;
   background: #e2e8e4;
 }
@@ -222,7 +223,7 @@
 
   .brotar-stories-tray-container {
     border-radius: 12px;
-    padding: 0.75rem 0.25rem;
+    padding: 0.65rem 0.25rem;
     margin-bottom: 1rem;
   }
 }

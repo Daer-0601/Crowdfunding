@@ -1,65 +1,44 @@
 .brotar-explore-social-page {
   min-height: calc(100vh - 120px);
   background: #f7faf8;
+  padding-top: 1.25rem;
   padding-bottom: 3.5rem;
 }
 
-/* Header Top */
-.brotar-social-top-header {
-  background: #ffffff;
-  border-bottom: 1px solid #dce5df;
-  padding: 1.5rem 1.25rem;
-  margin-bottom: 1.75rem;
+/* Discrete Top Controls Header */
+.brotar-social-discrete-header {
+  max-width: 1040px;
+  margin: 0 auto 1.25rem auto;
+  padding: 0 1.25rem;
 }
 
-.brotar-social-header-container {
-  max-width: 1040px;
-  margin: 0 auto;
+.brotar-social-discrete-container {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
-.brotar-social-title-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.brotar-social-title {
-  font-size: 1.6rem;
-  font-weight: 800;
-  color: #0e4b34;
-  margin: 0;
-  line-height: 1.2;
-}
-
-.brotar-social-subtitle {
-  font-size: 0.9rem;
-  color: #64748b;
-  margin: 0;
-}
-
-/* Mode Switcher Tabs */
+/* Mode Switcher Tabs (Minimalist & Compact) */
 .brotar-view-toggle-bar {
-  display: flex;
-  background: #f1f5f2;
-  padding: 4px;
-  border-radius: 12px;
+  display: inline-flex;
+  background: #ffffff;
+  padding: 3px;
+  border-radius: 999px;
   border: 1px solid #dce5df;
+  box-shadow: 0 2px 8px rgba(14, 75, 52, 0.04);
 }
 
 .brotar-view-tab {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 1.15rem;
-  border-radius: 9px;
+  gap: 0.4rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
   border: none;
   background: transparent;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: #64748b;
   cursor: pointer;
@@ -69,11 +48,52 @@
 .brotar-view-tab.is-active {
   background: #0e4b34;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(14, 75, 52, 0.2);
+  box-shadow: 0 2px 8px rgba(14, 75, 52, 0.25);
 }
 
 .brotar-view-tab:hover:not(.is-active) {
   color: #0e4b34;
+}
+
+/* Category Filter Chips */
+.brotar-social-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.2rem 0;
+  flex: 1;
+}
+
+.brotar-social-filter-row::-webkit-scrollbar {
+  display: none;
+}
+
+.brotar-social-filter-chip {
+  background: #ffffff;
+  border: 1px solid #dce5df;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 4px rgba(14, 75, 52, 0.02);
+}
+
+.brotar-social-filter-chip:hover {
+  border-color: #8cc63f;
+  color: #0e4b34;
+}
+
+.brotar-social-filter-chip.is-active {
+  background: #0e4b34;
+  color: #ffffff;
+  border-color: #0e4b34;
+  box-shadow: 0 2px 6px rgba(14, 75, 52, 0.2);
 }
 
 /* Feed Layout (Instagram 2-column) */
@@ -93,45 +113,6 @@
 
 .brotar-social-sidebar-column {
   min-width: 0;
-}
-
-/* Category Filter Chips */
-.brotar-social-filter-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 0.5rem;
-  margin-bottom: 1.25rem;
-}
-
-.brotar-social-filter-row::-webkit-scrollbar {
-  display: none;
-}
-
-.brotar-social-filter-chip {
-  background: #ffffff;
-  border: 1px solid #dce5df;
-  color: #475569;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.brotar-social-filter-chip:hover {
-  border-color: #8cc63f;
-  color: #0e4b34;
-}
-
-.brotar-social-filter-chip.is-active {
-  background: #0e4b34;
-  color: #ffffff;
-  border-color: #0e4b34;
 }
 
 /* Error Banner */
@@ -186,8 +167,8 @@
 }
 
 .brotar-feed-skeleton-avatar {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: #e2e8e4;
   animation: brotarSkeletonShimmer 1.5s infinite;
@@ -295,13 +276,19 @@
 }
 
 @media (max-width: 640px) {
-  .brotar-social-top-header {
-    padding: 1rem 0.75rem;
-    margin-bottom: 1rem;
+  .brotar-explore-social-page {
+    padding-top: 0.75rem;
   }
 
-  .brotar-social-title {
-    font-size: 1.3rem;
+  .brotar-social-discrete-header {
+    padding: 0 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .brotar-social-discrete-container {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.75rem;
   }
 
   .brotar-view-toggle-bar {
