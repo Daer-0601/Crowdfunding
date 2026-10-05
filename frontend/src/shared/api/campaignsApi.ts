@@ -216,6 +216,21 @@ export const campaignsApi = {
   async deleteUpdate(campaignId: string, updateId: string): Promise<void> {
     await apiClient.delete(`/campaigns/${campaignId}/updates/${updateId}`);
   },
+
+  async getFeed(limit = 20): Promise<SocialFeedPost[]> {
+    const { data } = await apiClient.get<SocialFeedPost[]>(`/campaigns/feed?limit=${limit}`);
+    return data;
+  },
+
+  async getStories(limit = 15): Promise<CampaignStoryItem[]> {
+    const { data } = await apiClient.get<CampaignStoryItem[]>(`/campaigns/stories?limit=${limit}`);
+    return data;
+  },
+
+  async getSuggested(limit = 5): Promise<CampaignResponse[]> {
+    const { data } = await apiClient.get<CampaignResponse[]>(`/campaigns/suggested?limit=${limit}`);
+    return data;
+  },
 };
 
 export interface CampaignUpdateItem {
@@ -238,5 +253,52 @@ export interface CreateCampaignUpdatePayload {
   body: string;
   imageUrl?: string | null;
   visibility?: 'public' | 'supporters_only';
+}
+
+export interface SocialFeedCreator {
+  id: string;
+  fullName: string;
+  avatarUrl?: string | null;
+  location?: string | null;
+  isVerified: boolean;
+}
+
+export interface SocialFeedMetrics {
+  goalAmount: number;
+  currentAmount: number;
+  currency: string;
+  percentage: number;
+  backersCount: number;
+  daysRemaining?: number;
+}
+
+export interface SocialFeedPost {
+  id: string;
+  type: 'update' | 'campaign_spotlight';
+  campaignId: string;
+  campaignTitle: string;
+  campaignCategory: string;
+  campaignSlug: string;
+  creator: SocialFeedCreator;
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  createdAt: string;
+  metrics: SocialFeedMetrics;
+  likesCount: number;
+  commentsCount: number;
+}
+
+export interface CampaignStoryItem {
+  id: string;
+  campaignId: string;
+  campaignTitle: string;
+  creatorName: string;
+  creatorAvatarUrl?: string | null;
+  coverImageUrl?: string | null;
+  category: string;
+  isUnread?: boolean;
+  latestUpdateTitle?: string;
+  progressPercentage: number;
 }
 

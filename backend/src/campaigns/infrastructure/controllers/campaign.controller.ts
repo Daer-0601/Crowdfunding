@@ -35,10 +35,15 @@ import { GetCampaignReviewsUseCase } from '../../application/use-cases/get-campa
 import { CreateCampaignUpdateUseCase } from '../../application/use-cases/create-campaign-update.use-case';
 import { GetCampaignUpdatesUseCase } from '../../application/use-cases/get-campaign-updates.use-case';
 import { DeleteCampaignUpdateUseCase } from '../../application/use-cases/delete-campaign-update.use-case';
+import { GetSocialFeedUseCase } from '../../application/use-cases/get-social-feed.use-case';
+import { GetCampaignStoriesUseCase } from '../../application/use-cases/get-campaign-stories.use-case';
+import { GetSuggestedCampaignsUseCase } from '../../application/use-cases/get-suggested-campaigns.use-case';
 import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
 import type { UpdateCampaignCommand } from '../../application/dto/update-campaign.dto';
 import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
 import type { CampaignUpdateResponseDto } from '../../application/dto/campaign-update-response.dto';
+import type { SocialFeedPostDto } from '../../application/dto/social-feed-response.dto';
+import type { CampaignStoryItemDto } from '../../application/dto/campaign-story-response.dto';
 import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 import { FilterCampaignsHttpDto } from './dto/filter-campaigns.http-dto';
@@ -70,7 +75,37 @@ export class CampaignController {
     private readonly createCampaignUpdateUseCase: CreateCampaignUpdateUseCase,
     private readonly getCampaignUpdatesUseCase: GetCampaignUpdatesUseCase,
     private readonly deleteCampaignUpdateUseCase: DeleteCampaignUpdateUseCase,
+    private readonly getSocialFeedUseCase: GetSocialFeedUseCase,
+    private readonly getCampaignStoriesUseCase: GetCampaignStoriesUseCase,
+    private readonly getSuggestedCampaignsUseCase: GetSuggestedCampaignsUseCase,
   ) {}
+
+  @Get('feed')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getFeed(
+    @Query('limit') limit?: string,
+  ): Promise<SocialFeedPostDto[]> {
+    const take = limit ? parseInt(limit, 10) : 20;
+    return this.getSocialFeedUseCase.execute(take);
+  }
+
+  @Get('stories')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getStories(
+    @Query('limit') limit?: string,
+  ): Promise<CampaignStoryItemDto[]> {
+    const take = limit ? parseInt(limit, 10) : 10;
+    return this.getCampaignStoriesUseCase.execute(take);
+  }
+
+  @Get('suggested')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getSuggested(
+    @Query('limit') limit?: string,
+  ): Promise<CampaignResponseDto[]> {
+    const take = limit ? parseInt(limit, 10) : 5;
+    return this.getSuggestedCampaignsUseCase.execute(take);
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)

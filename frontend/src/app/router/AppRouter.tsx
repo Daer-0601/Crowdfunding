@@ -4,7 +4,9 @@ import { Navbar, Footer, BottomNavBar } from '../../shared/index.ts';
 import { AUTH_UNAUTHORIZED_EVENT } from '../../shared/api/apiClient.ts';
 import {
   HomePage,
-  ExploreProjectsPage,
+  ExploreSocialFeedPage,
+  NotFound404Page,
+  Forbidden403Page,
   ProjectDetailPage,
   HowItWorksPage,
   ForCreatorsPage,
@@ -48,7 +50,19 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   if (cleanPath === '/' || cleanPath === '') {
     return { route: 'home' };
   }
-  if (cleanPath === '/explorar' || cleanPath === '/explore' || cleanPath === '/explore-projects') {
+  if (
+    cleanPath === '/explorar/campanas' ||
+    cleanPath === '/explorar/catalogo' ||
+    (cleanPath === '/explorar' && searchParams.get('vista') === 'catalogo')
+  ) {
+    return { route: 'explore-catalog' };
+  }
+  if (
+    cleanPath === '/explorar' ||
+    cleanPath === '/explore' ||
+    cleanPath === '/explore-projects' ||
+    cleanPath === '/feed'
+  ) {
     return { route: 'explore-projects' };
   }
   if (cleanPath.startsWith('/proyectos/') || cleanPath.startsWith('/projects/')) {
@@ -110,8 +124,14 @@ function parseLocation(pathname: string, search: string): RouteLocation {
     const menu = searchParams.get('menu');
     return { route: 'administration', adminMenu: menu || undefined };
   }
+  if (cleanPath === '/404' || cleanPath === '/not-found') {
+    return { route: 'not-found' };
+  }
+  if (cleanPath === '/403' || cleanPath === '/forbidden') {
+    return { route: 'forbidden' };
+  }
 
-  return { route: 'home' };
+  return { route: 'not-found' };
 }
 
 function buildUrlPath(
@@ -122,7 +142,10 @@ function buildUrlPath(
     case 'home':
       return '/';
     case 'explore-projects':
+    case 'explore-feed':
       return '/explorar';
+    case 'explore-catalog':
+      return '/explorar/campanas';
     case 'project-detail':
       return options?.campaignId ? `/proyectos/${options.campaignId}` : '/explorar';
     case 'campaigns':
@@ -149,6 +172,10 @@ function buildUrlPath(
       return '/patrocinador';
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
+    case 'not-found':
+      return '/404';
+    case 'forbidden':
+      return '/403';
     default:
       return '/';
   }
@@ -163,7 +190,7 @@ function resolveAccessibleRoute(
     return route;
   }
   if (isProtectedRoute(route) && !canAccessRoute(route, userRole)) {
-    return userRole ? homeRouteForRole(userRole) : 'login';
+    return userRole ? 'forbidden' : 'login';
   }
   return route;
 }
@@ -388,8 +415,18 @@ export const AppRouter: FC = () => {
           />
         );
       case 'explore-projects':
+      case 'explore-feed':
         return (
-          <ExploreProjectsPage
+          <ExploreSocialFeedPage
+            initialMode="feed"
+            onSelectProject={handleSelectCampaign}
+            onNavigate={navigate}
+          />
+        );
+      case 'explore-catalog':
+        return (
+          <ExploreSocialFeedPage
+            initialMode="catalog"
             onSelectProject={handleSelectCampaign}
             onNavigate={navigate}
           />
@@ -485,13 +522,12 @@ export const AppRouter: FC = () => {
             initialMenu={adminInitialMenu}
           />
         );
+      case 'forbidden':
+        return <Forbidden403Page onNavigate={navigate} />;
+      case 'not-found':
+        return <NotFound404Page onNavigate={navigate} />;
       default:
-        return (
-          <HomePage
-            onNavigate={navigate}
-            onSelectProject={(campaignId) => openCampaignDetail(campaignId, 'home')}
-          />
-        );
+        return <NotFound404Page onNavigate={navigate} />;
     }
   };
 
