@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { X, KeyRound, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 import { organizationsApi, type OrganizationItem } from '../../../shared/api/organizationsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { useToast } from '../../../shared/context/ToastContext.tsx';
 import './JoinOrganizationModal.css';
 
 interface JoinOrganizationModalProps {
@@ -19,11 +20,14 @@ export const JoinOrganizationModal: FC<JoinOrganizationModalProps> = ({
   const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (!code.trim()) {
       setError('Ingresa el código de invitación');
       return;
@@ -34,10 +38,34 @@ export const JoinOrganizationModal: FC<JoinOrganizationModalProps> = ({
 
     try {
       const joined = await organizationsApi.joinByCode(code.trim());
+      
+      const roleLabel =
+        joined.myRole === 'owner'
+          ? 'Fundador'
+          : joined.myRole === 'admin'
+            ? 'Administrador'
+            : joined.myRole === 'creator'
+              ? 'Co-creador'
+              : 'Miembro';
+
+      if (joined.alreadyMember) {
+        toast.info(
+          `Ya formas parte del equipo "${joined.legalName}" (${roleLabel}).`,
+          'Equipo Existente',
+        );
+      } else {
+        toast.success(
+          `¡Te has unido exitosamente al equipo "${joined.legalName}" como ${roleLabel}!`,
+          'Bienvenido al Equipo',
+        );
+      }
+
       onSuccess(joined);
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Código inválido o equipo no encontrado'));
+      const msg = getApiErrorMessage(err, 'Código inválido o equipo no encontrado');
+      setError(msg);
+      toast.error(msg, 'Error al unirse');
     } finally {
       setIsSubmitting(false);
     }

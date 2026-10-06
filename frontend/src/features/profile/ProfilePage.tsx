@@ -32,6 +32,7 @@ import {
 } from '../../shared/api/organizationsApi.ts';
 import { getApiErrorMessage } from '../auth/utils/getApiErrorMessage.ts';
 import { compressImageToDataUrl } from '../../shared/utils/compressImage.ts';
+import { useToast } from '../../shared/context/ToastContext.tsx';
 import { CreateOrganizationModal } from './components/CreateOrganizationModal.tsx';
 import { JoinOrganizationModal } from './components/JoinOrganizationModal.tsx';
 import { ManageOrganizationModal } from './components/ManageOrganizationModal.tsx';
@@ -48,6 +49,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 }) => {
   const { user: authUser, refreshUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const toast = useToast();
 
   // Active Tab state (synced with URL search params if present)
   const [activeTab, setActiveTab] = useState<'datos' | 'organizaciones'>(() => {
@@ -84,9 +86,6 @@ export const ProfilePage: FC<ProfilePageProps> = ({
   const [selectedOrgForManage, setSelectedOrgForManage] =
     useState<OrganizationItem | null>(null);
 
-  // Status & Feedback
-  const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
-  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [copiedOrgId, setCopiedOrgId] = useState<string | null>(null);
 
   // Hydrate fresh user profile from backend
@@ -139,13 +138,11 @@ export const ProfilePage: FC<ProfilePageProps> = ({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setFeedbackError('Formato no válido. Selecciona una imagen JPG, PNG o WebP.');
+      toast.error('Formato no válido. Selecciona una imagen JPG, PNG o WebP.', 'Archivo Inválido');
       return;
     }
 
     setIsUploadingAvatar(true);
-    setFeedbackError(null);
-    setFeedbackSuccess(null);
 
     try {
       // Automatically compress and resize image (512x512 max dimension)
@@ -161,10 +158,9 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 
       setUserProfile(updated);
       await refreshUser();
-      setFeedbackSuccess('Foto de perfil actualizada correctamente');
-      setTimeout(() => setFeedbackSuccess(null), 3500);
+      toast.success('Foto de perfil actualizada correctamente.', 'Foto de Perfil');
     } catch (err) {
-      setFeedbackError(getApiErrorMessage(err, 'No se pudo actualizar la foto de perfil'));
+      toast.error(getApiErrorMessage(err, 'No se pudo actualizar la foto de perfil'), 'Error al actualizar');
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) {
@@ -175,9 +171,8 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 
   // Handle Save Phone
   const handleSavePhone = async () => {
+    if (isSavingPhone) return;
     setIsSavingPhone(true);
-    setFeedbackError(null);
-    setFeedbackSuccess(null);
 
     try {
       const updated = await usersApi.updateProfile({
@@ -186,10 +181,9 @@ export const ProfilePage: FC<ProfilePageProps> = ({
       setUserProfile(updated);
       await refreshUser();
       setIsEditingPhone(false);
-      setFeedbackSuccess('Teléfono de contacto actualizado correctamente');
-      setTimeout(() => setFeedbackSuccess(null), 3500);
+      toast.success('Teléfono de contacto actualizado correctamente.', 'Datos Guardados');
     } catch (err) {
-      setFeedbackError(getApiErrorMessage(err, 'No se pudo actualizar el teléfono'));
+      toast.error(getApiErrorMessage(err, 'No se pudo actualizar el teléfono'), 'Error al guardar');
     } finally {
       setIsSavingPhone(false);
     }
@@ -197,19 +191,19 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 
   // Handle Request Password Reset via Email
   const handleRequestPasswordReset = async () => {
+    if (isSendingReset) return;
     setIsSendingReset(true);
-    setFeedbackError(null);
-    setFeedbackSuccess(null);
 
     try {
-      // Simulated/Endpoint trigger for email password reset link
       await new Promise((resolve) => setTimeout(resolve, 800));
       setResetSent(true);
-      setFeedbackSuccess(
+      toast.success(
         `Hemos enviado el enlace de restablecimiento a ${userProfile?.email || authUser?.email}. Revisa tu bandeja de entrada.`,
+        'Enlace Enviado',
+        6000,
       );
     } catch (err) {
-      setFeedbackError(getApiErrorMessage(err, 'No se pudo enviar el correo de restablecimiento'));
+      toast.error(getApiErrorMessage(err, 'No se pudo enviar el correo de restablecimiento'), 'Error de Envío');
     } finally {
       setIsSendingReset(false);
     }
@@ -221,6 +215,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(code);
         setCopiedOrgId(orgId);
+        toast.info(`Código ${code} copiado al portapapeles.`, 'Código Copiado');
         setTimeout(() => setCopiedOrgId(null), 2000);
       }
     } catch {
@@ -458,21 +453,6 @@ export const ProfilePage: FC<ProfilePageProps> = ({
           <span className="brotar-tab-counter">{organizations.length}</span>
         </button>
       </div>
-
-      {/* Feedback Messages */}
-      {feedbackSuccess && (
-        <div className="brotar-feedback-toast is-success" style={{ marginBottom: '20px' }}>
-          <Check size={18} />
-          <span>{feedbackSuccess}</span>
-        </div>
-      )}
-
-      {feedbackError && (
-        <div className="brotar-feedback-toast is-error" style={{ marginBottom: '20px' }}>
-          <AlertTriangle size={18} />
-          <span>{feedbackError}</span>
-        </div>
-      )}
 
       {/* Tab 1: Personal Data & Security (Reference/Read-only Display) */}
       {activeTab === 'datos' && (

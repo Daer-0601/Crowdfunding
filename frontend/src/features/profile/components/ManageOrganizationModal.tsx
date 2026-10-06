@@ -17,6 +17,7 @@ import {
   type OrganizationMember,
 } from '../../../shared/api/organizationsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { useToast } from '../../../shared/context/ToastContext.tsx';
 import './ManageOrganizationModal.css';
 
 interface ManageOrganizationModalProps {
@@ -40,6 +41,7 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [isLoadingAction, setIsLoadingAction] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (!isOpen) return null;
 
@@ -53,6 +55,7 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(organization.inviteCode);
         setCopiedCode(true);
+        toast.info(`Código ${organization.inviteCode} copiado al portapapeles.`, 'Código Copiado');
         setTimeout(() => setCopiedCode(false), 2000);
       }
     } catch {
@@ -65,6 +68,7 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(inviteLink);
         setCopiedLink(true);
+        toast.info('Enlace de invitación copiado al portapapeles.', 'Enlace Copiado');
         setTimeout(() => setCopiedLink(false), 2000);
       }
     } catch {
@@ -76,6 +80,7 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
     targetUserId: string,
     newRole: 'admin' | 'creator' | 'member' | 'collaborator',
   ) => {
+    if (isLoadingAction) return;
     setIsLoadingAction(true);
     setError(null);
     try {
@@ -84,15 +89,19 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
         targetUserId,
         newRole,
       );
+      toast.success('Rol del miembro actualizado correctamente.', 'Equipo Actualizado');
       onUpdate(updated);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo actualizar el rol'));
+      const msg = getApiErrorMessage(err, 'No se pudo actualizar el rol');
+      setError(msg);
+      toast.error(msg, 'Error al actualizar');
     } finally {
       setIsLoadingAction(false);
     }
   };
 
   const handleRemoveMember = async (targetUserId: string) => {
+    if (isLoadingAction) return;
     const isSelf = targetUserId === currentUserId;
     if (
       !window.confirm(
@@ -113,13 +122,17 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
         targetUserId,
       );
       if (isSelf) {
+        toast.info(`Has salido de la organización "${organization.legalName}".`, 'Equipo Actualizado');
         onLeaveOrDelete(organization.id);
         onClose();
       } else {
+        toast.success('Miembro removido de la organización.', 'Equipo Actualizado');
         onUpdate(updated);
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo remover al miembro'));
+      const msg = getApiErrorMessage(err, 'No se pudo remover al miembro');
+      setError(msg);
+      toast.error(msg, 'Error al remover');
     } finally {
       setIsLoadingAction(false);
     }

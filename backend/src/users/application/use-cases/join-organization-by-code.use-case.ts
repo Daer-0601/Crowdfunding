@@ -92,6 +92,8 @@ export class JoinOrganizationByCodeUseCase {
       joinedAt: m.created_at.toISOString(),
     }));
 
+    const isAlreadyMember = Boolean(existingMembership);
+
     return {
       id: targetOrg.id,
       legalName: targetOrg.legal_name,
@@ -104,6 +106,7 @@ export class JoinOrganizationByCodeUseCase {
       membersCount: members.length,
       members,
       campaignsCount: targetOrg.campaigns.length,
+      alreadyMember: isAlreadyMember,
     };
   }
 }

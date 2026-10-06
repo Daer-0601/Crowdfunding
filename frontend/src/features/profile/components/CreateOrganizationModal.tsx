@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { X, Building2, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 import { organizationsApi, type OrganizationItem } from '../../../shared/api/organizationsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { useToast } from '../../../shared/context/ToastContext.tsx';
 import './CreateOrganizationModal.css';
 
 interface CreateOrganizationModalProps {
@@ -21,11 +22,14 @@ export const CreateOrganizationModal: FC<CreateOrganizationModalProps> = ({
   const [address, setAddress] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (!legalName.trim()) {
       setError('Ingresa el nombre de la organización o equipo');
       return;
@@ -41,10 +45,17 @@ export const CreateOrganizationModal: FC<CreateOrganizationModalProps> = ({
         address: address.trim() || undefined,
       });
 
+      toast.success(
+        `Organización "${created.legalName}" creada exitosamente.`,
+        'Equipo Creado',
+      );
+
       onSuccess(created);
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo crear la organización'));
+      const msg = getApiErrorMessage(err, 'No se pudo crear la organización');
+      setError(msg);
+      toast.error(msg, 'Error al crear');
     } finally {
       setIsSubmitting(false);
     }

@@ -21,6 +21,7 @@ export interface OrganizationItem {
   membersCount: number;
   members: OrganizationMember[];
   campaignsCount?: number;
+  alreadyMember?: boolean;
 }
 
 export interface CreateOrganizationPayload {

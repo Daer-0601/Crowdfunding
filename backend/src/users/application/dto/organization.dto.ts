@@ -53,4 +53,5 @@ export interface OrganizationResponseDto {
   membersCount: number;
   members: OrganizationMemberDto[];
   campaignsCount?: number;
+  alreadyMember?: boolean;
 }
