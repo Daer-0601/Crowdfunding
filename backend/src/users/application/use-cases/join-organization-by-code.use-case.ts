@@ -8,7 +8,11 @@ export class JoinOrganizationByCodeUseCase {
 
   public async execute(userId: string, dto: JoinOrganizationDto): Promise<OrganizationResponseDto> {
     const rawCode = dto.code.trim().toUpperCase();
-    const cleanPrefix = rawCode.replace(/^BROTAR-/, '').replace(/^TEAM-/, '');
+    const cleanPrefix = rawCode
+      .replace(/^BROTAR[-_\s]*/i, '')
+      .replace(/^TEAM[-_\s]*/i, '')
+      .replace(/[\s-]+/g, '')
+      .trim();
 
     // 1. Search for organization by prefix of ID, exact ID, or taxId
     const allOrgs = await this.prisma.organizations.findMany({
@@ -35,13 +39,18 @@ export class JoinOrganizationByCodeUseCase {
 
     const targetOrg = allOrgs.find((org) => {
       const orgPrefix = org.id.substring(0, 6).toUpperCase();
-      const orgFullId = org.id.toUpperCase();
-      const orgTax = org.tax_id.toUpperCase();
+      const orgCleanId = org.id.replace(/[\s-]+/g, '').toUpperCase();
+      const orgTax = org.tax_id.replace(/[\s-]+/g, '').toUpperCase();
+      const rawClean = rawCode.replace(/[\s-]+/g, '');
+
       return (
         orgPrefix === cleanPrefix ||
-        orgFullId === rawCode ||
-        orgTax === rawCode ||
-        `BROTAR-${orgPrefix}` === rawCode
+        orgPrefix.startsWith(cleanPrefix) ||
+        cleanPrefix.startsWith(orgPrefix) ||
+        orgCleanId === rawClean ||
+        orgCleanId.startsWith(rawClean) ||
+        orgTax === rawClean ||
+        orgTax === cleanPrefix
       );
     });
 

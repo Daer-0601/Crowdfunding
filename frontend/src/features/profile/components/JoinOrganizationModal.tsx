@@ -1,5 +1,5 @@
 import type { FC, FormEvent } from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X, KeyRound, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 import { organizationsApi, type OrganizationItem } from '../../../shared/api/organizationsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
@@ -8,19 +8,27 @@ import './JoinOrganizationModal.css';
 
 interface JoinOrganizationModalProps {
   isOpen: boolean;
+  initialCode?: string;
   onClose: () => void;
   onSuccess: (org: OrganizationItem) => void;
 }
 
 export const JoinOrganizationModal: FC<JoinOrganizationModalProps> = ({
   isOpen,
+  initialCode = '',
   onClose,
   onSuccess,
 }) => {
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(initialCode);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
+
+  useEffect(() => {
+    if (initialCode) {
+      setCode(initialCode);
+    }
+  }, [initialCode]);
 
   if (!isOpen) return null;
 

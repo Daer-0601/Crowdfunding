@@ -42,6 +42,7 @@ interface RouteLocation {
   campaignId?: string | null;
   adminMenu?: string;
   detailBackRoute?: string;
+  joinCode?: string | null;
 }
 
 function parseLocation(pathname: string, search: string): RouteLocation {
@@ -135,7 +136,8 @@ function parseLocation(pathname: string, search: string): RouteLocation {
     cleanPath === '/organizaciones/unirse' ||
     cleanPath === '/unirse'
   ) {
-    return { route: 'organizations' };
+    const joinCode = searchParams.get('codigo') || searchParams.get('code') || searchParams.get('invite') || null;
+    return { route: 'organizations', joinCode };
   }
   if (cleanPath === '/admin' || cleanPath === '/administration') {
     const menu = searchParams.get('menu');
@@ -153,7 +155,7 @@ function parseLocation(pathname: string, search: string): RouteLocation {
 
 function buildUrlPath(
   route: string,
-  options?: { campaignId?: string | null; adminMenu?: string },
+  options?: { campaignId?: string | null; adminMenu?: string; joinCode?: string | null },
 ): string {
   switch (route) {
     case 'home':
@@ -190,7 +192,9 @@ function buildUrlPath(
     case 'profile':
       return '/perfil';
     case 'organizations':
-      return '/organizaciones';
+      return options?.joinCode
+        ? `/organizaciones/unirse?codigo=${encodeURIComponent(options.joinCode)}`
+        : '/organizaciones';
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
     case 'not-found':
@@ -229,6 +233,7 @@ export const AppRouter: FC = () => {
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(
     initialLoc.route === 'creator-campaign-create' ? initialLoc.campaignId ?? null : null,
   );
+  const [currentJoinCode, setCurrentJoinCode] = useState<string | null>(initialLoc.joinCode ?? null);
   const [detailBackRoute, setDetailBackRoute] = useState<string>(initialLoc.detailBackRoute ?? 'explore-projects');
   const [adminInitialMenu, setAdminInitialMenu] = useState<string | undefined>(initialLoc.adminMenu);
 
@@ -238,6 +243,7 @@ export const AppRouter: FC = () => {
       options?: {
         campaignId?: string | null;
         adminMenu?: string;
+        joinCode?: string | null;
         backRoute?: string;
         replace?: boolean;
       },
@@ -256,6 +262,12 @@ export const AppRouter: FC = () => {
         setEditingCampaignId(null);
       } else if (options?.campaignId !== undefined) {
         setEditingCampaignId(options.campaignId);
+      }
+
+      if (targetRoute === 'organizations') {
+        setCurrentJoinCode(options?.joinCode ?? null);
+      } else {
+        setCurrentJoinCode(null);
       }
 
       if (targetRoute === 'project-detail') {
@@ -280,12 +292,14 @@ export const AppRouter: FC = () => {
         const url = buildUrlPath(targetRoute, {
           campaignId: options?.campaignId ?? (targetRoute === 'project-detail' ? selectedCampaignId : undefined),
           adminMenu: options?.adminMenu,
+          joinCode: options?.joinCode ?? (targetRoute === 'organizations' ? currentJoinCode : undefined),
         });
 
         const statePayload = {
           route: targetRoute,
           campaignId: options?.campaignId ?? null,
           adminMenu: options?.adminMenu,
+          joinCode: options?.joinCode ?? null,
           backRoute: options?.backRoute ?? detailBackRoute,
         };
 
@@ -296,7 +310,7 @@ export const AppRouter: FC = () => {
         }
       }
     },
-    [user, selectedCampaignId, detailBackRoute],
+    [user, selectedCampaignId, currentJoinCode, detailBackRoute],
   );
 
   // Listen to browser Back and Forward buttons (popstate event)
@@ -311,6 +325,7 @@ export const AppRouter: FC = () => {
         } else {
           setEditingCampaignId(null);
         }
+        setCurrentJoinCode(state.joinCode ?? null);
         setAdminInitialMenu(state.adminMenu);
         if (state.detailBackRoute) {
           setDetailBackRoute(state.detailBackRoute);
@@ -324,6 +339,7 @@ export const AppRouter: FC = () => {
         } else {
           setEditingCampaignId(null);
         }
+        setCurrentJoinCode(parsed.joinCode ?? null);
         setAdminInitialMenu(parsed.adminMenu);
         if (parsed.detailBackRoute) {
           setDetailBackRoute(parsed.detailBackRoute);
@@ -343,12 +359,14 @@ export const AppRouter: FC = () => {
       const url = buildUrlPath(currentRoute, {
         campaignId: selectedCampaignId,
         adminMenu: adminInitialMenu,
+        joinCode: currentJoinCode,
       });
       window.history.replaceState(
         {
           route: currentRoute,
           campaignId: selectedCampaignId,
           adminMenu: adminInitialMenu,
+          joinCode: currentJoinCode,
           detailBackRoute,
         },
         '',
@@ -546,7 +564,13 @@ export const AppRouter: FC = () => {
       case 'profile':
         return <ProfilePage initialTab="datos" onNavigate={navigate} />;
       case 'organizations':
-        return <ProfilePage initialTab="organizaciones" onNavigate={navigate} />;
+        return (
+          <ProfilePage
+            initialTab="organizaciones"
+            joinCode={currentJoinCode}
+            onNavigate={navigate}
+          />
+        );
       case 'administration':
         return (
           <AdminKycVerificationPage

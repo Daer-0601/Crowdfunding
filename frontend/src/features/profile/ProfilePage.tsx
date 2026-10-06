@@ -40,15 +40,18 @@ import './ProfilePage.css';
 
 export interface ProfilePageProps {
   initialTab?: 'datos' | 'organizaciones';
+  joinCode?: string | null;
   onNavigate?: (route: string) => void;
 }
 
 export const ProfilePage: FC<ProfilePageProps> = ({
   initialTab = 'datos',
+  joinCode = null,
   onNavigate,
 }) => {
   const { user: authUser, refreshUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoJoinExecutedRef = useRef<string | null>(null);
   const toast = useToast();
 
   // Active Tab state (synced with URL search params if present)
@@ -56,7 +59,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get('tab');
-      if (tabParam === 'organizaciones' || tabParam === 'equipos') {
+      if (tabParam === 'organizaciones' || tabParam === 'equipos' || params.has('codigo') || params.has('code')) {
         return 'organizaciones';
       }
     }
@@ -83,6 +86,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
   // Modals state
   const [isCreateOrgOpen, setIsCreateOrgOpen] = useState(false);
   const [isJoinOrgOpen, setIsJoinOrgOpen] = useState(false);
+  const [joinCodePrefill, setJoinCodePrefill] = useState<string>('');
   const [selectedOrgForManage, setSelectedOrgForManage] =
     useState<OrganizationItem | null>(null);
 
@@ -115,22 +119,79 @@ export const ProfilePage: FC<ProfilePageProps> = ({
     }
   }, []);
 
+  const handleOrgJoined = useCallback((joinedOrg: OrganizationItem) => {
+    setOrganizations((prev) => {
+      const exists = prev.some((o) => o.id === joinedOrg.id);
+      if (exists) {
+        return prev.map((o) => (o.id === joinedOrg.id ? joinedOrg : o));
+      }
+      return [joinedOrg, ...prev];
+    });
+  }, []);
+
+  // Automatic Join Execution from URL Link or invite code
+  const executeAutoJoin = useCallback(
+    async (codeToJoin: string) => {
+      const clean = codeToJoin.trim();
+      if (!clean || autoJoinExecutedRef.current === clean) return;
+      autoJoinExecutedRef.current = clean;
+
+      try {
+        const joined = await organizationsApi.joinByCode(clean);
+        const roleLabel =
+          joined.myRole === 'owner'
+            ? 'Fundador'
+            : joined.myRole === 'admin'
+              ? 'Administrador'
+              : joined.myRole === 'creator'
+                ? 'Co-creador'
+                : 'Miembro';
+
+        if (joined.alreadyMember) {
+          toast.info(
+            `Ya formas parte del equipo "${joined.legalName}" (${roleLabel}).`,
+            'Equipo Existente',
+          );
+        } else {
+          toast.success(
+            `¡Te has unido exitosamente al equipo "${joined.legalName}" como ${roleLabel}!`,
+            'Bienvenido al Equipo',
+          );
+        }
+
+        handleOrgJoined(joined);
+        if (typeof window !== 'undefined' && window.history) {
+          window.history.replaceState({}, '', '/organizaciones');
+        }
+      } catch (err) {
+        const msg = getApiErrorMessage(err, 'Código inválido o equipo no encontrado');
+        toast.error(msg, 'Error al unirse al equipo');
+        setJoinCodePrefill(clean);
+        setIsJoinOrgOpen(true);
+      }
+    },
+    [handleOrgJoined, toast],
+  );
+
   useEffect(() => {
     void loadProfile();
     void loadOrganizations();
   }, [loadProfile, loadOrganizations]);
 
-  // Check if URL has join code (?codigo=BROTAR-123)
+  // Check if URL or prop has join code (?codigo=BROTAR-123)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    let detectedCode = joinCode;
+    if (!detectedCode && typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      const codeParam = params.get('codigo');
-      if (codeParam) {
-        setActiveTab('organizaciones');
-        setIsJoinOrgOpen(true);
-      }
+      detectedCode = params.get('codigo') || params.get('code') || params.get('invite');
     }
-  }, []);
+
+    if (detectedCode) {
+      setActiveTab('organizaciones');
+      setJoinCodePrefill(detectedCode);
+      void executeAutoJoin(detectedCode);
+    }
+  }, [joinCode, executeAutoJoin]);
 
   // Handle Interactive Avatar Upload
   const handleAvatarFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -227,16 +288,6 @@ export const ProfilePage: FC<ProfilePageProps> = ({
   const handleOrgCreated = (newOrg: OrganizationItem) => {
     setOrganizations((prev) => [newOrg, ...prev]);
     setSelectedOrgForManage(newOrg);
-  };
-
-  const handleOrgJoined = (joinedOrg: OrganizationItem) => {
-    setOrganizations((prev) => {
-      const exists = prev.some((o) => o.id === joinedOrg.id);
-      if (exists) {
-        return prev.map((o) => (o.id === joinedOrg.id ? joinedOrg : o));
-      }
-      return [joinedOrg, ...prev];
-    });
   };
 
   const handleOrgUpdated = (updatedOrg: OrganizationItem) => {
@@ -810,8 +861,18 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 
       <JoinOrganizationModal
         isOpen={isJoinOrgOpen}
-        onClose={() => setIsJoinOrgOpen(false)}
-        onSuccess={handleOrgJoined}
+        initialCode={joinCodePrefill}
+        onClose={() => {
+          setIsJoinOrgOpen(false);
+          setJoinCodePrefill('');
+        }}
+        onSuccess={(org) => {
+          handleOrgJoined(org);
+          setJoinCodePrefill('');
+          if (typeof window !== 'undefined' && window.history) {
+            window.history.replaceState({}, '', '/organizaciones');
+          }
+        }}
       />
 
       {selectedOrgForManage && (
