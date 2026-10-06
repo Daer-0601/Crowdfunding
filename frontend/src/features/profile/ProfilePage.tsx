@@ -490,7 +490,10 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                 </div>
                 <div className="brotar-ref-content">
                   <span className="brotar-ref-label">Correo Electrónico</span>
-                  <p className="brotar-ref-value">
+                  <p
+                    className="brotar-ref-value"
+                    title={userProfile?.email || authUser?.email || ''}
+                  >
                     {userProfile?.email || authUser?.email || '—'}
                   </p>
                   <p className="brotar-ref-note">
@@ -533,15 +536,15 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                     </button>
                   ) : (
                     <div className="brotar-phone-edit-box">
-                      <div className="brotar-phone-input-row">
-                        <input
-                          type="tel"
-                          placeholder="Ej: +591 70000000"
-                          value={phoneDraft}
-                          onChange={(e) => setPhoneDraft(e.target.value)}
-                          className="brotar-phone-input"
-                          autoFocus
-                        />
+                      <input
+                        type="tel"
+                        placeholder="Ej: +591 70000000"
+                        value={phoneDraft}
+                        onChange={(e) => setPhoneDraft(e.target.value)}
+                        className="brotar-phone-input"
+                        autoFocus
+                      />
+                      <div className="brotar-phone-actions-row">
                         <button
                           type="button"
                           className="brotar-phone-save-btn"
@@ -549,9 +552,9 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                           disabled={isSavingPhone}
                         >
                           {isSavingPhone ? (
-                            <Loader2 size={14} className="brotar-spin" />
+                            <Loader2 size={13} className="brotar-spin" />
                           ) : (
-                            <Check size={14} />
+                            <Check size={13} />
                           )}
                           <span>Guardar</span>
                         </button>

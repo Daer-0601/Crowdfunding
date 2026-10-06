@@ -385,7 +385,7 @@
 /* Reference Cards Grid */
 .brotar-reference-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -398,6 +398,8 @@
   display: flex;
   align-items: flex-start;
   gap: 14px;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .brotar-ref-icon-box {
@@ -415,6 +417,7 @@
 .brotar-ref-content {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .brotar-ref-label {
@@ -428,17 +431,24 @@
 }
 
 .brotar-ref-value {
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--brotar-text, #14201a);
   margin: 0 0 2px;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  line-height: 1.35;
 }
 
 .brotar-ref-note {
   font-size: 0.78rem;
   color: var(--brotar-text-secondary, #5a6b62);
   margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Phone reference card with action button */
@@ -462,60 +472,83 @@
   background: #e9f4ec;
 }
 
-/* Edit Phone Inline Form / Popover */
+/* Edit Phone Stacked Form */
 .brotar-phone-edit-box {
   background: #ffffff;
-  border: 1px solid var(--brotar-green-action, #17913f);
+  border: 1.5px solid var(--brotar-green-action, #17913f);
   border-radius: 8px;
-  padding: 12px;
+  padding: 10px 12px;
   margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.brotar-phone-input-row {
-  display: flex;
-  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .brotar-phone-input {
-  flex: 1;
-  padding: 8px 12px;
+  width: 100%;
+  padding: 7px 10px;
   border: 1px solid var(--brotar-border, #dce5df);
   border-radius: 6px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   outline: none;
+  background: var(--brotar-page-bg, #f7faf8);
+  box-sizing: border-box;
 }
 
 .brotar-phone-input:focus {
   border-color: var(--brotar-green-action, #17913f);
   box-shadow: 0 0 0 2px rgba(23, 145, 63, 0.15);
+  background: #ffffff;
+}
+
+.brotar-phone-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
 }
 
 .brotar-phone-save-btn {
   background: var(--brotar-green-institutional, #0e4b34);
   color: #ffffff;
   border: none;
-  padding: 8px 14px;
+  padding: 6px 12px;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  transition: background 0.2s ease;
+}
+
+.brotar-phone-save-btn:hover {
+  background: var(--brotar-green-action, #17913f);
+}
+
+.brotar-phone-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .brotar-phone-cancel-btn {
   background: #f1f5f9;
   color: #475569;
-  border: none;
-  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  padding: 5px 10px;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.brotar-phone-cancel-btn:hover {
+  background: #e2e8f0;
 }
 
 /* Privacy Callout Banner */
