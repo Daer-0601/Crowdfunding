@@ -10,6 +10,7 @@ import {
   LogOut,
   AlertCircle,
   ExternalLink,
+  Loader2,
 } from 'lucide-react';
 import {
   organizationsApi,
@@ -29,6 +30,14 @@ interface ManageOrganizationModalProps {
   onLeaveOrDelete: (orgId: string) => void;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Administrador',
+  creator: 'Co-creador',
+  member: 'Miembro',
+  collaborator: 'Colaborador',
+  owner: 'Fundador',
+};
+
 export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
   organization,
   currentUserId,
@@ -39,7 +48,9 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [isLoadingAction, setIsLoadingAction] = useState(false);
+  const [updatingMemberId, setUpdatingMemberId] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
@@ -77,69 +88,75 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
   };
 
   const handleRoleChange = async (
-    targetUserId: string,
+    targetMember: OrganizationMember,
     newRole: 'admin' | 'creator' | 'member' | 'collaborator',
   ) => {
-    if (isLoadingAction) return;
-    setIsLoadingAction(true);
+    if (updatingMemberId) return;
+    setUpdatingMemberId(targetMember.userId);
     setError(null);
+
     try {
       const updated = await organizationsApi.updateMemberRole(
         organization.id,
-        targetUserId,
+        targetMember.userId,
         newRole,
       );
-      toast.success('Rol del miembro actualizado correctamente.', 'Equipo Actualizado');
+      toast.success(
+        `Rol de ${targetMember.fullName} actualizado a ${ROLE_LABELS[newRole] || newRole}.`,
+        'Rol Actualizado',
+      );
       onUpdate(updated);
     } catch (err) {
       const msg = getApiErrorMessage(err, 'No se pudo actualizar el rol');
       setError(msg);
       toast.error(msg, 'Error al actualizar');
     } finally {
-      setIsLoadingAction(false);
+      setUpdatingMemberId(null);
     }
   };
 
-  const handleRemoveMember = async (targetUserId: string) => {
-    if (isLoadingAction) return;
-    const isSelf = targetUserId === currentUserId;
-    if (
-      !window.confirm(
-        isSelf
-          ? '¿Estás seguro de que deseas salir de esta organización?'
-          : '¿Estás seguro de remover a este miembro del equipo?',
-      )
-    ) {
-      return;
-    }
-
-    setIsLoadingAction(true);
+  const handleConfirmRemove = async (targetMember: OrganizationMember) => {
+    if (isRemoving) return;
+    setIsRemoving(true);
     setError(null);
+
+    const isSelf = targetMember.userId === currentUserId;
 
     try {
       const updated = await organizationsApi.removeMember(
         organization.id,
-        targetUserId,
+        targetMember.userId,
       );
+
       if (isSelf) {
-        toast.info(`Has salido de la organización "${organization.legalName}".`, 'Equipo Actualizado');
+        toast.info(
+          `Has salido de la organización "${organization.legalName}".`,
+          'Equipo Actualizado',
+        );
         onLeaveOrDelete(organization.id);
         onClose();
       } else {
-        toast.success('Miembro removido de la organización.', 'Equipo Actualizado');
+        toast.success(
+          `${targetMember.fullName} ha sido removido del equipo.`,
+          'Miembro Removido',
+        );
         onUpdate(updated);
+        setConfirmRemoveId(null);
       }
     } catch (err) {
       const msg = getApiErrorMessage(err, 'No se pudo remover al miembro');
       setError(msg);
       toast.error(msg, 'Error al remover');
     } finally {
-      setIsLoadingAction(false);
+      setIsRemoving(false);
     }
   };
 
   return (
-    <div className="brotar-modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="brotar-modal-overlay"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="brotar-modal-card brotar-manage-org-modal">
         <header className="brotar-modal-header">
           <div className="brotar-modal-title-wrap">
@@ -149,11 +166,17 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
             <div>
               <h3 className="brotar-modal-title">{organization.legalName}</h3>
               <p className="brotar-modal-subtitle">
-                {organization.taxId} {organization.address ? `• ${organization.address}` : ''}
+                {organization.taxId}{' '}
+                {organization.address ? `• ${organization.address}` : ''}
               </p>
             </div>
           </div>
-          <button type="button" className="brotar-modal-close" onClick={onClose}>
+          <button
+            type="button"
+            className="brotar-modal-close"
+            onClick={onClose}
+            aria-label="Cerrar modal"
+          >
             <X size={20} />
           </button>
         </header>
@@ -182,7 +205,11 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
                   onClick={handleCopyCode}
                   title="Copiar código"
                 >
-                  {copiedCode ? <Check size={16} color="#17913f" /> : <Copy size={16} />}
+                  {copiedCode ? (
+                    <Check size={16} color="#17913f" />
+                  ) : (
+                    <Copy size={16} />
+                  )}
                 </button>
               </div>
 
@@ -197,7 +224,8 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
                   </>
                 ) : (
                   <>
-                    <ExternalLink size={15} /> <span>Copiar enlace de invitación</span>
+                    <ExternalLink size={15} />{' '}
+                    <span>Copiar enlace de invitación</span>
                   </>
                 )}
               </button>
@@ -218,6 +246,8 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
             <div className="brotar-members-list">
               {organization.members.map((member: OrganizationMember) => {
                 const isMe = member.userId === currentUserId;
+                const isUpdatingThisMember = updatingMemberId === member.userId;
+                const isConfirmingRemoveThis = confirmRemoveId === member.userId;
 
                 return (
                   <div key={member.userId} className="brotar-member-row">
@@ -231,54 +261,96 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
 
                     <div className="brotar-member-info">
                       <div className="brotar-member-name-row">
-                        <span className="brotar-member-name">{member.fullName}</span>
+                        <span className="brotar-member-name">
+                          {member.fullName}
+                        </span>
                         {isMe && <span className="brotar-you-badge">Tú</span>}
                       </div>
                       <span className="brotar-member-email">{member.email}</span>
                     </div>
 
-                    {/* Role Tag or Role Selector */}
+                    {/* Member Actions & Roles */}
                     <div className="brotar-member-actions">
-                      {isOwnerOrAdmin && !isMe && member.roleInOrg !== 'owner' ? (
-                        <select
-                          value={member.roleInOrg}
-                          onChange={(e) =>
-                            handleRoleChange(
-                              member.userId,
-                              e.target.value as any,
-                            )
-                          }
-                          disabled={isLoadingAction}
-                          className="brotar-role-select"
-                        >
-                          <option value="admin">Administrador</option>
-                          <option value="creator">Co-creador</option>
-                          <option value="member">Miembro</option>
-                          <option value="collaborator">Colaborador</option>
-                        </select>
+                      {isConfirmingRemoveThis ? (
+                        /* Inline Removal Confirmation */
+                        <div className="brotar-member-confirm-box">
+                          <span className="brotar-confirm-text">
+                            {isMe ? '¿Salir del equipo?' : '¿Remover?'}
+                          </span>
+                          <button
+                            type="button"
+                            className="brotar-confirm-btn-yes"
+                            onClick={() => handleConfirmRemove(member)}
+                            disabled={isRemoving}
+                          >
+                            {isRemoving ? (
+                              <Loader2 size={12} className="brotar-spin" />
+                            ) : (
+                              'Sí'
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            className="brotar-confirm-btn-no"
+                            onClick={() => setConfirmRemoveId(null)}
+                            disabled={isRemoving}
+                          >
+                            No
+                          </button>
+                        </div>
                       ) : (
-                        <span className={`brotar-role-tag role-${member.roleInOrg}`}>
-                          {member.roleInOrg === 'owner'
-                            ? 'Fundador'
-                            : member.roleInOrg === 'admin'
-                              ? 'Admin'
-                              : member.roleInOrg === 'creator'
-                                ? 'Co-creador'
-                                : 'Miembro'}
-                        </span>
-                      )}
+                        <>
+                          {/* Role Tag or Role Selector */}
+                          {isOwnerOrAdmin && !isMe && member.roleInOrg !== 'owner' ? (
+                            <div className="brotar-role-select-wrap">
+                              <select
+                                value={member.roleInOrg}
+                                onChange={(e) =>
+                                  handleRoleChange(
+                                    member,
+                                    e.target.value as any,
+                                  )
+                                }
+                                disabled={isUpdatingThisMember || isRemoving}
+                                className="brotar-role-select"
+                              >
+                                <option value="admin">Administrador</option>
+                                <option value="creator">Co-creador</option>
+                                <option value="collaborator">Colaborador</option>
+                                <option value="member">Miembro</option>
+                              </select>
+                              {isUpdatingThisMember && (
+                                <Loader2
+                                  size={13}
+                                  className="brotar-spin brotar-role-spin"
+                                />
+                              )}
+                            </div>
+                          ) : (
+                            <span
+                              className={`brotar-role-tag role-${member.roleInOrg}`}
+                            >
+                              {ROLE_LABELS[member.roleInOrg] || member.roleInOrg}
+                            </span>
+                          )}
 
-                      {/* Remove / Leave Action */}
-                      {(isOwnerOrAdmin || isMe) && (
-                        <button
-                          type="button"
-                          className="brotar-member-remove-btn"
-                          onClick={() => handleRemoveMember(member.userId)}
-                          title={isMe ? 'Salir del equipo' : 'Remover del equipo'}
-                          disabled={isLoadingAction}
-                        >
-                          {isMe ? <LogOut size={16} /> : <Trash2 size={16} />}
-                        </button>
+                          {/* Remove / Leave Action Button */}
+                          {(isOwnerOrAdmin || isMe) && (
+                            <button
+                              type="button"
+                              className="brotar-member-remove-btn"
+                              onClick={() => setConfirmRemoveId(member.userId)}
+                              title={
+                                isMe
+                                  ? 'Salir de la organización'
+                                  : 'Remover miembro del equipo'
+                              }
+                              disabled={Boolean(updatingMemberId) || isRemoving}
+                            >
+                              {isMe ? <LogOut size={16} /> : <Trash2 size={16} />}
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
@@ -289,8 +361,13 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
         </div>
 
         <footer className="brotar-modal-footer">
-          <button type="button" className="brotar-btn-primary" onClick={onClose}>
-            Listo
+          <button
+            type="button"
+            className="brotar-btn-primary"
+            onClick={onClose}
+          >
+            <Check size={16} />
+            <span>Listo</span>
           </button>
         </footer>
       </div>

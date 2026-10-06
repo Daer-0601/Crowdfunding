@@ -1,5 +1,6 @@
 .brotar-manage-org-modal {
-  max-width: 600px;
+  max-width: 620px;
+  width: 100%;
 }
 
 .brotar-manage-org-body {
@@ -7,8 +8,20 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  max-height: 70vh;
+  max-height: 68vh;
   overflow-y: auto;
+}
+
+/* Modal Footer */
+.brotar-manage-org-modal .brotar-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 1.25rem 1.5rem;
+  border-top: 1px solid #eef2f0;
+  background: #ffffff;
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 18px;
 }
 
 /* Invite Box */
@@ -145,15 +158,16 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.65rem 0.85rem;
+  padding: 0.75rem 0.95rem;
   background: #ffffff;
   border: 1px solid #eef2f0;
   border-radius: 12px;
-  transition: background 0.15s ease;
+  transition: all 0.15s ease;
 }
 
 .brotar-member-row:hover {
   background: #f8faf9;
+  border-color: #dce5df;
 }
 
 .brotar-member-avatar {
@@ -192,7 +206,7 @@
 }
 
 .brotar-member-name {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
@@ -223,24 +237,53 @@
   gap: 0.65rem;
 }
 
+/* Role Selector Wrap */
+.brotar-role-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .brotar-role-select {
-  border: 1px solid #dce5df;
+  border: 1.5px solid #dce5df;
   border-radius: 8px;
-  padding: 0.3rem 0.6rem;
-  font-size: 0.78rem;
-  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
   color: #0e4b34;
   background: #ffffff;
   outline: none;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
+.brotar-role-select:hover:not(:disabled) {
+  border-color: #17913f;
+  background: #f7faf8;
+}
+
+.brotar-role-select:focus {
+  border-color: #17913f;
+  box-shadow: 0 0 0 2px rgba(23, 145, 63, 0.15);
+}
+
+.brotar-role-select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.brotar-role-spin {
+  position: absolute;
+  right: -20px;
+  color: #0e4b34;
+}
+
+/* Role Tags */
 .brotar-role-tag {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 700;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  text-transform: capitalize;
 }
 
 .role-owner {
@@ -254,11 +297,17 @@
   border: 1px solid rgba(14, 75, 52, 0.2);
 }
 
-.role-creator,
-.role-member,
-.role-collaborator {
-  background: #f1f5f2;
+.role-creator {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.role-collaborator,
+.role-member {
+  background: #f1f5f9;
   color: #475569;
+  border: 1px solid #cbd5e1;
 }
 
 .brotar-member-remove-btn {
@@ -274,7 +323,62 @@
   transition: all 0.15s ease;
 }
 
-.brotar-member-remove-btn:hover {
+.brotar-member-remove-btn:hover:not(:disabled) {
   background: #fee2e2;
   color: #dc2626;
+}
+
+.brotar-member-remove-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Inline Removal Confirmation */
+.brotar-member-confirm-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  padding: 3px 8px;
+  border-radius: 8px;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.brotar-confirm-text {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #991b1b;
+}
+
+.brotar-confirm-btn-yes {
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.brotar-confirm-btn-yes:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.brotar-confirm-btn-no {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.brotar-confirm-btn-no:hover:not(:disabled) {
+  background: #f1f5f9;
 }

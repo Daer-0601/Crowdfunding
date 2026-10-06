@@ -30,13 +30,28 @@ export class UpdateOrganizationMemberUseCase {
       throw new ForbiddenException('Solo los administradores o fundadores pueden cambiar roles en la organización');
     }
 
-    // 2. Update role
-    await this.prisma.organization_members.update({
+    const targetMembership = await this.prisma.organization_members.findUnique({
       where: {
         organization_id_user_id: {
           organization_id: orgId,
           user_id: targetUserId,
         },
+      },
+    });
+
+    if (!targetMembership) {
+      throw new NotFoundException('El miembro no pertenece a esta organización');
+    }
+
+    if (targetMembership.role_in_org === 'owner') {
+      throw new BadRequestException('No se puede modificar el rol del fundador');
+    }
+
+    // 2. Update role
+    await this.prisma.organization_members.updateMany({
+      where: {
+        organization_id: orgId,
+        user_id: targetUserId,
       },
       data: {
         role_in_org: dto.role,
@@ -64,7 +79,19 @@ export class UpdateOrganizationMemberUseCase {
       throw new ForbiddenException('No formas parte de esta organización');
     }
 
-    // A user can remove themselves (leave org), or owner/admin can remove other members
+    const targetMembership = await this.prisma.organization_members.findUnique({
+      where: {
+        organization_id_user_id: {
+          organization_id: orgId,
+          user_id: targetUserId,
+        },
+      },
+    });
+
+    if (!targetMembership) {
+      throw new NotFoundException('El miembro no pertenece a esta organización o ya fue removido');
+    }
+
     const isSelf = currentUserId === targetUserId;
     const isOwnerOrAdmin = callerMembership.role_in_org === 'owner' || callerMembership.role_in_org === 'admin';
 
@@ -72,7 +99,12 @@ export class UpdateOrganizationMemberUseCase {
       throw new ForbiddenException('No tienes permisos para remover a este miembro');
     }
 
-    // If owner leaves, make sure they aren't the sole owner or transfer ownership
+    // If caller is admin, they cannot remove the owner
+    if (!isSelf && callerMembership.role_in_org === 'admin' && targetMembership.role_in_org === 'owner') {
+      throw new ForbiddenException('Los administradores no pueden remover al fundador del equipo');
+    }
+
+    // If owner leaves, make sure they aren't the sole owner
     if (isSelf && callerMembership.role_in_org === 'owner') {
       const allOwners = await this.prisma.organization_members.count({
         where: {
@@ -86,12 +118,10 @@ export class UpdateOrganizationMemberUseCase {
       }
     }
 
-    await this.prisma.organization_members.delete({
+    await this.prisma.organization_members.deleteMany({
       where: {
-        organization_id_user_id: {
-          organization_id: orgId,
-          user_id: targetUserId,
-        },
+        organization_id: orgId,
+        user_id: targetUserId,
       },
     });
 
