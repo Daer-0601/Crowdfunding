@@ -20,6 +20,7 @@ import {
   CampaignCreationWizardPage,
   SponsorDashboardPage,
   AdminKycVerificationPage,
+  ProfilePage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
 import type { UserRole } from '../../shared/types/index.ts';
@@ -120,6 +121,22 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   if (cleanPath === '/patrocinador' || cleanPath === '/sponsor') {
     return { route: 'sponsor' };
   }
+  if (
+    cleanPath === '/perfil' ||
+    cleanPath === '/profile' ||
+    cleanPath === '/mi-perfil'
+  ) {
+    return { route: 'profile' };
+  }
+  if (
+    cleanPath === '/organizaciones' ||
+    cleanPath === '/organizations' ||
+    cleanPath === '/equipos' ||
+    cleanPath === '/organizaciones/unirse' ||
+    cleanPath === '/unirse'
+  ) {
+    return { route: 'organizations' };
+  }
   if (cleanPath === '/admin' || cleanPath === '/administration') {
     const menu = searchParams.get('menu');
     return { route: 'administration', adminMenu: menu || undefined };
@@ -170,6 +187,10 @@ function buildUrlPath(
       return options?.campaignId ? `/creador/crear?id=${options.campaignId}` : '/creador/crear';
     case 'sponsor':
       return '/patrocinador';
+    case 'profile':
+      return '/perfil';
+    case 'organizations':
+      return '/organizaciones';
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
     case 'not-found':
@@ -372,6 +393,14 @@ export const AppRouter: FC = () => {
       navigate('creator-verification');
       return;
     }
+    if (itemId === 'profile' || itemId === 'perfil') {
+      navigate('profile');
+      return;
+    }
+    if (itemId === 'organizations' || itemId === 'organizaciones' || itemId === 'equipos') {
+      navigate('organizations');
+      return;
+    }
     if (itemId === 'logout') {
       handleLogout();
     }
@@ -514,6 +543,10 @@ export const AppRouter: FC = () => {
         );
       case 'sponsor':
         return <SponsorDashboardPage onLogout={handleLogout} />;
+      case 'profile':
+        return <ProfilePage initialTab="datos" onNavigate={navigate} />;
+      case 'organizations':
+        return <ProfilePage initialTab="organizaciones" onNavigate={navigate} />;
       case 'administration':
         return (
           <AdminKycVerificationPage

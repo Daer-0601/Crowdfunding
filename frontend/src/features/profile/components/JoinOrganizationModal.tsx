@@ -1,0 +1,153 @@
+import type { FC, FormEvent } from 'react';
+import { useState } from 'react';
+import { X, KeyRound, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
+import { organizationsApi, type OrganizationItem } from '../../../shared/api/organizationsApi.ts';
+import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import './JoinOrganizationModal.css';
+
+interface JoinOrganizationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: (org: OrganizationItem) => void;
+}
+
+export const JoinOrganizationModal: FC<JoinOrganizationModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+}) => {
+  const [code, setCode] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!code.trim()) {
+      setError('Ingresa el código de invitación');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const joined = await organizationsApi.joinByCode(code.trim());
+      onSuccess(joined);
+      onClose();
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Código inválido o equipo no encontrado'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePaste = async () => {
+    try {
+      if (navigator.clipboard) {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          // If it's a URL like /unirse?codigo=XXX, extract code
+          const match = text.match(/codigo=([^&]+)/i);
+          if (match) {
+            setCode(match[1]);
+          } else {
+            setCode(text.trim().toUpperCase());
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div className="brotar-modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="brotar-modal-card">
+        <header className="brotar-modal-header">
+          <div className="brotar-modal-title-wrap">
+            <div className="brotar-modal-icon-badge">
+              <KeyRound size={20} />
+            </div>
+            <div>
+              <h3 className="brotar-modal-title">Unirse a un Equipo</h3>
+              <p className="brotar-modal-subtitle">
+                Ingresa el código de acceso proporcionado por el fundador o administrador.
+              </p>
+            </div>
+          </div>
+          <button type="button" className="brotar-modal-close" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </header>
+
+        {error && (
+          <div className="brotar-modal-error">
+            <AlertCircle size={16} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="brotar-modal-form">
+          <div className="brotar-form-group">
+            <div className="brotar-form-label-row">
+              <label htmlFor="joinCode" className="brotar-form-label">
+                Código de Invitación *
+              </label>
+              <button
+                type="button"
+                className="brotar-paste-btn"
+                onClick={handlePaste}
+              >
+                Pegar del portapapeles
+              </button>
+            </div>
+            <input
+              id="joinCode"
+              type="text"
+              placeholder="Ej: BROTAR-8X2K9"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              className="brotar-form-input brotar-code-input"
+              required
+              autoFocus
+            />
+            <span className="brotar-form-help">
+              El código tiene formato BROTAR-XXXXXX o el enlace directo que te compartieron.
+            </span>
+          </div>
+
+          <footer className="brotar-modal-footer">
+            <button
+              type="button"
+              className="brotar-btn-secondary"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="submit"
+              className="brotar-btn-primary"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={16} className="brotar-spin" />
+                  <span>Verificando código…</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={16} />
+                  <span>Unirme al Equipo</span>
+                </>
+              )}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  );
+};

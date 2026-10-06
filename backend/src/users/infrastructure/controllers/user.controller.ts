@@ -19,6 +19,7 @@ import { UpdateKycStatusUseCase } from '../../application/use-cases/update-kyc-s
 import { CreateUserUseCase } from '../../application/use-cases/create-user.use-case';
 import { UpdateUserStatusUseCase } from '../../application/use-cases/update-user-status.use-case';
 import { SubmitKycUseCase } from '../../application/use-cases/submit-kyc.use-case';
+import { UpdateMyProfileUseCase } from '../../application/use-cases/update-my-profile.use-case';
 import { UpdateKycHttpDto, FilterUsersHttpDto } from './dto/update-kyc.http-dto';
 import { CreateUserHttpDto } from './dto/create-user.http-dto';
 import { UpdateUserStatusHttpDto } from './dto/update-user-status.http-dto';
@@ -40,12 +41,22 @@ export class UserController {
     private readonly createUserUseCase: CreateUserUseCase,
     private readonly updateUserStatusUseCase: UpdateUserStatusUseCase,
     private readonly submitKycUseCase: SubmitKycUseCase,
+    private readonly updateMyProfileUseCase: UpdateMyProfileUseCase,
   ) {}
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
   public async getProfile(@CurrentUser('id') userId: string): Promise<UserResponseDto> {
     return this.getUserByIdUseCase.execute(userId);
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  public async updateProfile(
+    @CurrentUser('id') userId: string,
+    @Body() dto: any,
+  ): Promise<UserResponseDto> {
+    return this.updateMyProfileUseCase.execute(userId, dto);
   }
 
   @Post('me/kyc')

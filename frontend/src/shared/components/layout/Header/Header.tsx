@@ -2,7 +2,7 @@
 import type { FC } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import './HeaderGreen.css';
-import { Leaf, Search, Bell, Menu, X, User as UserIcon, LogOut, LayoutDashboard, FolderKanban } from 'lucide-react';
+import { Leaf, Search, Bell, Menu, X, User as UserIcon, LogOut, LayoutDashboard, FolderKanban, Building2, UserCircle } from 'lucide-react';
 import { Button } from '../../ui/Button/index.ts';
 
 export type HeaderVariant = 'public' | 'creator' | 'sponsor' | 'admin';
@@ -222,6 +222,24 @@ export const Header: FC<HeaderProps> = ({
                   <button
                     type="button"
                     className="brotar-header__dropdown-item"
+                    onClick={() => handleNav('profile')}
+                  >
+                    <UserCircle size={15} />
+                    <span>Mi Perfil</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="brotar-header__dropdown-item"
+                    onClick={() => handleNav('organizations')}
+                  >
+                    <Building2 size={15} />
+                    <span>Mis Organizaciones</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="brotar-header__dropdown-item"
                     onClick={() => handleNav('creator')}
                   >
                     <LayoutDashboard size={15} />
@@ -334,6 +352,20 @@ export const Header: FC<HeaderProps> = ({
             {isAuthenticated ? (
               <>
                 <div className="brotar-header__mobile-divider" />
+                <button
+                  type="button"
+                  className="brotar-header__mobile-link"
+                  onClick={() => handleNav('profile')}
+                >
+                  Mi Perfil
+                </button>
+                <button
+                  type="button"
+                  className="brotar-header__mobile-link"
+                  onClick={() => handleNav('organizations')}
+                >
+                  Mis Organizaciones
+                </button>
                 <button
                   type="button"
                   className="brotar-header__mobile-link"

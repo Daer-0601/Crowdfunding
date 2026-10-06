@@ -1,0 +1,72 @@
+import { apiClient } from './apiClient.ts';
+
+export interface OrganizationMember {
+  userId: string;
+  fullName: string;
+  email: string;
+  avatarUrl: string | null;
+  roleInOrg: string;
+  joinedAt: string;
+}
+
+export interface OrganizationItem {
+  id: string;
+  legalName: string;
+  taxId: string;
+  address: string | null;
+  inviteCode: string;
+  inviteLink: string;
+  createdAt: string;
+  myRole?: string;
+  membersCount: number;
+  members: OrganizationMember[];
+  campaignsCount?: number;
+}
+
+export interface CreateOrganizationPayload {
+  legalName: string;
+  taxId?: string;
+  address?: string;
+  description?: string;
+}
+
+export const organizationsApi = {
+  async getMyOrganizations(): Promise<OrganizationItem[]> {
+    const { data } = await apiClient.get<OrganizationItem[]>('/organizations/my');
+    return data;
+  },
+
+  async createOrganization(payload: CreateOrganizationPayload): Promise<OrganizationItem> {
+    const { data } = await apiClient.post<OrganizationItem>('/organizations', payload);
+    return data;
+  },
+
+  async joinByCode(code: string): Promise<OrganizationItem> {
+    const { data } = await apiClient.post<OrganizationItem>('/organizations/join', { code });
+    return data;
+  },
+
+  async getById(id: string): Promise<OrganizationItem> {
+    const { data } = await apiClient.get<OrganizationItem>(`/organizations/${id}`);
+    return data;
+  },
+
+  async updateMemberRole(
+    orgId: string,
+    targetUserId: string,
+    role: 'admin' | 'creator' | 'member' | 'collaborator',
+  ): Promise<OrganizationItem> {
+    const { data } = await apiClient.patch<OrganizationItem>(
+      `/organizations/${orgId}/members/${targetUserId}`,
+      { role },
+    );
+    return data;
+  },
+
+  async removeMember(orgId: string, targetUserId: string): Promise<OrganizationItem> {
+    const { data } = await apiClient.delete<OrganizationItem>(
+      `/organizations/${orgId}/members/${targetUserId}`,
+    );
+    return data;
+  },
+};
