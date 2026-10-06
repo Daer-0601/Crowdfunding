@@ -240,7 +240,10 @@ export const StoryViewerModal: FC<StoryViewerModalProps> = ({
             <h2 className="brotar-story-project-title">{currentStory.campaignTitle}</h2>
             {currentStory.latestUpdateTitle && (
               <p className="brotar-story-update-caption">
-                {currentStory.latestUpdateTitle}
+                <strong>{currentStory.latestUpdateTitle}</strong>
+                {currentStory.latestUpdateBody && (
+                  <span className="brotar-story-update-body"> — {currentStory.latestUpdateBody}</span>
+                )}
               </p>
             )}
 

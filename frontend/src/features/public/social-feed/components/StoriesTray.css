@@ -122,6 +122,28 @@
   justify-content: center;
 }
 
+.brotar-story-plus-badge {
+  position: absolute;
+  bottom: 0px;
+  right: 0px;
+  background: #17913f;
+  color: #ffffff;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.brotar-story-create-btn:hover .brotar-story-plus-badge {
+  transform: scale(1.12);
+  background: #0e4b34;
+}
+
 .brotar-story-completed-badge {
   position: absolute;
   bottom: -2px;

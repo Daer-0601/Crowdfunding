@@ -314,7 +314,7 @@ export class CampaignController {
   @Post(':id/updates')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('creator')
+  @Roles('creator', 'admin')
   public async createUpdate(
     @Param('id') campaignId: string,
     @Body() dto: CreateCampaignUpdateHttpDto,

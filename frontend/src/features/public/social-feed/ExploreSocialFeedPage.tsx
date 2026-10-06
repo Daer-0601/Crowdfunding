@@ -7,6 +7,7 @@ import {
   RefreshCw,
   AlertCircle,
   Compass,
+  Camera,
 } from 'lucide-react';
 import {
   campaignsApi,
@@ -17,6 +18,7 @@ import {
 import { useAuth } from '../../auth/context/useAuth.ts';
 import { StoriesTray } from './components/StoriesTray.tsx';
 import { StoryViewerModal } from './components/StoryViewerModal.tsx';
+import { CreateStoryModal } from './components/CreateStoryModal.tsx';
 import { SocialFeedPost } from './components/SocialFeedPost.tsx';
 import { SuggestedSidebar } from './components/SuggestedSidebar.tsx';
 import { ExploreProjectsPage } from '../explore-projects/ExploreProjectsPage.tsx';
@@ -68,8 +70,17 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
   const [isLoadingStories, setIsLoadingStories] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Story Viewer Modal state
+  // Story Viewer & Story Creator Modal states
   const [selectedStoryIndex, setSelectedStoryIndex] = useState<number | null>(null);
+  const [isCreateStoryOpen, setIsCreateStoryOpen] = useState(false);
+
+  const handleOpenCreateStory = () => {
+    if (!isAuthenticated) {
+      if (onNavigate) onNavigate('login');
+      return;
+    }
+    setIsCreateStoryOpen(true);
+  };
 
   const fetchData = async () => {
     setError(null);
@@ -194,11 +205,37 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
               stories={stories}
               isLoading={isLoadingStories}
               onSelectStory={(index) => setSelectedStoryIndex(index)}
-              isCreator={user?.role === 'creator'}
-              onCreateUpdate={() => {
-                if (onNavigate) onNavigate('creator-projects');
-              }}
+              currentUserAvatarUrl={user?.avatarUrl}
+              onCreateUpdate={handleOpenCreateStory}
             />
+
+            {/* Quick Story Upload Banner for Authenticated Creators & Users */}
+            {isAuthenticated && (
+              <div
+                className="brotar-quick-story-banner"
+                onClick={handleOpenCreateStory}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') handleOpenCreateStory();
+                }}
+              >
+                <div className="brotar-quick-story-avatar">
+                  {user?.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user.fullName || 'Usuario'} />
+                  ) : (
+                    <Sprout size={18} color="#0e4b34" />
+                  )}
+                </div>
+                <div className="brotar-quick-story-input-mock">
+                  <span>¿Qué avance o novedad lograste hoy en tu proyecto?</span>
+                </div>
+                <button type="button" className="brotar-quick-story-btn">
+                  <Camera size={15} />
+                  <span>Subir Historia</span>
+                </button>
+              </div>
+            )}
 
             {/* Error banner */}
             {error && (
@@ -301,6 +338,14 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
           onSelectCampaign={handleSelectCampaign}
         />
       )}
+
+      {/* Story / Campaign Update Creator Modal */}
+      <CreateStoryModal
+        isOpen={isCreateStoryOpen}
+        onClose={() => setIsCreateStoryOpen(false)}
+        onSuccess={fetchData}
+        onNavigate={onNavigate}
+      />
     </div>
   );
 };

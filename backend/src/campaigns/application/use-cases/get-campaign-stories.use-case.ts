@@ -26,6 +26,8 @@ export class GetCampaignStoriesUseCase {
           take: 1,
           select: {
             title: true,
+            body: true,
+            image_url: true,
           },
         },
       },
@@ -35,6 +37,7 @@ export class GetCampaignStoriesUseCase {
       const goal = Number(c.goal_amount) || 1;
       const current = Number(c.current_amount) || 0;
       const progress = Math.min(100, Math.round((current / goal) * 100));
+      const latestUpdate = c.campaign_updates[0];
 
       return {
         id: `story-${c.id}`,
@@ -42,10 +45,12 @@ export class GetCampaignStoriesUseCase {
         campaignTitle: c.title,
         creatorName: c.users.full_name,
         creatorAvatarUrl: c.users.avatar_url,
-        coverImageUrl: c.cover_image_url,
+        coverImageUrl: latestUpdate?.image_url || c.cover_image_url,
         category: c.category,
         isUnread: true,
-        latestUpdateTitle: c.campaign_updates[0]?.title ?? 'Brote activo',
+        latestUpdateTitle: latestUpdate?.title ?? 'Brote activo',
+        latestUpdateBody: latestUpdate?.body ?? null,
+        latestUpdateImageUrl: latestUpdate?.image_url ?? null,
         progressPercentage: progress,
       };
     });

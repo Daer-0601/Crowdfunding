@@ -9,7 +9,7 @@ interface StoriesTrayProps {
   isLoading?: boolean;
   onSelectStory: (index: number) => void;
   onCreateUpdate?: () => void;
-  isCreator?: boolean;
+  currentUserAvatarUrl?: string | null;
 }
 
 export const StoriesTray: FC<StoriesTrayProps> = ({
@@ -17,7 +17,7 @@ export const StoriesTray: FC<StoriesTrayProps> = ({
   isLoading = false,
   onSelectStory,
   onCreateUpdate,
-  isCreator = false,
+  currentUserAvatarUrl = null,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -45,7 +45,7 @@ export const StoriesTray: FC<StoriesTrayProps> = ({
     );
   }
 
-  if (stories.length === 0 && !isCreator) {
+  if (stories.length === 0 && !onCreateUpdate) {
     return null;
   }
 
@@ -63,17 +63,31 @@ export const StoriesTray: FC<StoriesTrayProps> = ({
 
       {/* Stories Scroll Container */}
       <div className="brotar-stories-tray" ref={scrollRef}>
-        {/* Creator "Publicar Avance" quick bubble if creator */}
-        {isCreator && onCreateUpdate && (
+        {/* "Tu historia" / Upload Story Button */}
+        {onCreateUpdate && (
           <button
             type="button"
             className="brotar-story-item brotar-story-create-btn"
             onClick={onCreateUpdate}
-            aria-label="Publicar actualización rápida"
+            aria-label="Subir una historia o avance"
+            title="Subir una historia o avance"
           >
-            <div className="brotar-story-avatar-wrapper brotar-story-create-wrapper">
-              <div className="brotar-story-create-icon">
-                <Plus size={22} />
+            <div className="brotar-story-avatar-wrapper">
+              <div className="brotar-story-avatar-inner" style={{ background: '#f4faf6' }}>
+                {currentUserAvatarUrl ? (
+                  <img
+                    src={currentUserAvatarUrl}
+                    alt="Tu foto de perfil"
+                    className="brotar-story-img"
+                  />
+                ) : (
+                  <div className="brotar-story-placeholder">
+                    <Sprout size={20} color="#0e4b34" />
+                  </div>
+                )}
+              </div>
+              <div className="brotar-story-plus-badge">
+                <Plus size={13} strokeWidth={3} />
               </div>
             </div>
             <span className="brotar-story-name">Tu historia</span>

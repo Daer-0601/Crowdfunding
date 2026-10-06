@@ -299,6 +299,8 @@ export interface CampaignStoryItem {
   category: string;
   isUnread?: boolean;
   latestUpdateTitle?: string;
+  latestUpdateBody?: string | null;
+  latestUpdateImageUrl?: string | null;
   progressPercentage: number;
 }
 
