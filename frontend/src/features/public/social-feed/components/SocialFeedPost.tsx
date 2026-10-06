@@ -189,6 +189,23 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
         </div>
       </div>
 
+      {/* Caption & Content (Title & body above action bar for natural reading flow) */}
+      <div className="brotar-feed-caption-box">
+        <h3 className="brotar-feed-post-title">{post.title}</h3>
+        <p className="brotar-feed-post-body">
+          {displayBody}{' '}
+          {isLongBody && (
+            <button
+              type="button"
+              className="brotar-feed-more-btn"
+              onClick={() => setShowFullCaption((prev) => !prev)}
+            >
+              {showFullCaption ? 'ver menos' : 'más'}
+            </button>
+          )}
+        </p>
+      </div>
+
       {/* Action Bar (Clean: Favorite Campaign + Share + Support CTA) */}
       <div className="brotar-feed-action-bar">
         <div className="brotar-feed-actions-left">
@@ -236,23 +253,6 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
             <ArrowRight size={15} />
           </button>
         </div>
-      </div>
-
-      {/* Caption & Content */}
-      <div className="brotar-feed-caption-box">
-        <h3 className="brotar-feed-post-title">{post.title}</h3>
-        <p className="brotar-feed-post-body">
-          {displayBody}{' '}
-          {isLongBody && (
-            <button
-              type="button"
-              className="brotar-feed-more-btn"
-              onClick={() => setShowFullCaption((prev) => !prev)}
-            >
-              {showFullCaption ? 'ver menos' : 'más'}
-            </button>
-          )}
-        </p>
       </div>
     </article>
   );
