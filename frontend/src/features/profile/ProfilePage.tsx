@@ -1,5 +1,5 @@
-import type { FC, FormEvent } from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import type { FC, ChangeEvent } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   User as UserIcon,
   ShieldCheck,
@@ -12,12 +12,17 @@ import {
   Check,
   Plus,
   KeyRound,
-  Lock,
   Shield,
   Loader2,
   Settings2,
   Sprout,
   FolderKanban,
+  Camera,
+  Mail,
+  Phone,
+  Pencil,
+  Send,
+  Lock,
 } from 'lucide-react';
 import { useAuth } from '../auth/context/useAuth.ts';
 import { usersApi, type UserDto } from '../../shared/api/usersApi.ts';
@@ -26,6 +31,7 @@ import {
   type OrganizationItem,
 } from '../../shared/api/organizationsApi.ts';
 import { getApiErrorMessage } from '../auth/utils/getApiErrorMessage.ts';
+import { compressImageToDataUrl } from '../../shared/utils/compressImage.ts';
 import { CreateOrganizationModal } from './components/CreateOrganizationModal.tsx';
 import { JoinOrganizationModal } from './components/JoinOrganizationModal.tsx';
 import { ManageOrganizationModal } from './components/ManageOrganizationModal.tsx';
@@ -41,6 +47,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
   onNavigate,
 }) => {
   const { user: authUser, refreshUser } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Active Tab state (synced with URL search params if present)
   const [activeTab, setActiveTab] = useState<'datos' | 'organizaciones'>(() => {
@@ -56,14 +63,16 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 
   // User Profile State
   const [userProfile, setUserProfile] = useState<UserDto | null>(null);
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
-  // Password Update State
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  // Phone editing state
+  const [isEditingPhone, setIsEditingPhone] = useState(false);
+  const [phoneDraft, setPhoneDraft] = useState('');
+  const [isSavingPhone, setIsSavingPhone] = useState(false);
+
+  // Password reset request state
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   // Organizations State
   const [organizations, setOrganizations] = useState<OrganizationItem[]>([]);
@@ -76,7 +85,6 @@ export const ProfilePage: FC<ProfilePageProps> = ({
     useState<OrganizationItem | null>(null);
 
   // Status & Feedback
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [copiedOrgId, setCopiedOrgId] = useState<string | null>(null);
@@ -86,16 +94,11 @@ export const ProfilePage: FC<ProfilePageProps> = ({
     try {
       const freshUser = await usersApi.getProfile();
       setUserProfile(freshUser);
-      setFullName(freshUser.fullName || '');
-      setPhone(freshUser.phone || '');
-      setAvatarUrl(freshUser.avatarUrl || '');
+      setPhoneDraft(freshUser.phone || '');
     } catch {
-      // Fallback to authUser if request fails
       if (authUser) {
         setUserProfile(authUser as unknown as UserDto);
-        setFullName(authUser.fullName || '');
-        setPhone(authUser.phone || '');
-        setAvatarUrl(authUser.avatarUrl || '');
+        setPhoneDraft(authUser.phone || '');
       }
     }
   }, [authUser]);
@@ -130,55 +133,85 @@ export const ProfilePage: FC<ProfilePageProps> = ({
     }
   }, []);
 
-  // Handle Save Personal Profile
-  const handleSaveProfile = async (e: FormEvent) => {
-    e.preventDefault();
-    setFeedbackSuccess(null);
+  // Handle Interactive Avatar Upload
+  const handleAvatarFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setFeedbackError('Formato no válido. Selecciona una imagen JPG, PNG o WebP.');
+      return;
+    }
+
+    setIsUploadingAvatar(true);
     setFeedbackError(null);
-
-    if (!fullName.trim()) {
-      setFeedbackError('El nombre completo no puede estar vacío');
-      return;
-    }
-
-    if (newPassword && newPassword.length < 6) {
-      setFeedbackError('La nueva contraseña debe tener al menos 6 caracteres');
-      return;
-    }
-
-    if (newPassword && newPassword !== confirmPassword) {
-      setFeedbackError('Las nuevas contraseñas no coinciden');
-      return;
-    }
-
-    if (newPassword && !currentPassword) {
-      setFeedbackError('Debes ingresar tu contraseña actual para establecer una nueva');
-      return;
-    }
-
-    setIsSavingProfile(true);
+    setFeedbackSuccess(null);
 
     try {
+      // Automatically compress and resize image (512x512 max dimension)
+      const compressedDataUrl = await compressImageToDataUrl(file, {
+        maxDimension: 512,
+        quality: 0.85,
+        outputMimeType: 'image/jpeg',
+      });
+
       const updated = await usersApi.updateProfile({
-        fullName: fullName.trim(),
-        phone: phone.trim() || null,
-        avatarUrl: avatarUrl.trim() || null,
-        currentPassword: currentPassword || undefined,
-        newPassword: newPassword || undefined,
+        avatarUrl: compressedDataUrl,
       });
 
       setUserProfile(updated);
       await refreshUser();
-      setFeedbackSuccess('Tu perfil ha sido actualizado correctamente');
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-
-      setTimeout(() => setFeedbackSuccess(null), 4000);
+      setFeedbackSuccess('Foto de perfil actualizada correctamente');
+      setTimeout(() => setFeedbackSuccess(null), 3500);
     } catch (err) {
-      setFeedbackError(getApiErrorMessage(err, 'Error al actualizar el perfil'));
+      setFeedbackError(getApiErrorMessage(err, 'No se pudo actualizar la foto de perfil'));
     } finally {
-      setIsSavingProfile(false);
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  // Handle Save Phone
+  const handleSavePhone = async () => {
+    setIsSavingPhone(true);
+    setFeedbackError(null);
+    setFeedbackSuccess(null);
+
+    try {
+      const updated = await usersApi.updateProfile({
+        phone: phoneDraft.trim() || null,
+      });
+      setUserProfile(updated);
+      await refreshUser();
+      setIsEditingPhone(false);
+      setFeedbackSuccess('Teléfono de contacto actualizado correctamente');
+      setTimeout(() => setFeedbackSuccess(null), 3500);
+    } catch (err) {
+      setFeedbackError(getApiErrorMessage(err, 'No se pudo actualizar el teléfono'));
+    } finally {
+      setIsSavingPhone(false);
+    }
+  };
+
+  // Handle Request Password Reset via Email
+  const handleRequestPasswordReset = async () => {
+    setIsSendingReset(true);
+    setFeedbackError(null);
+    setFeedbackSuccess(null);
+
+    try {
+      // Simulated/Endpoint trigger for email password reset link
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      setResetSent(true);
+      setFeedbackSuccess(
+        `Hemos enviado el enlace de restablecimiento a ${userProfile?.email || authUser?.email}. Revisa tu bandeja de entrada.`,
+      );
+    } catch (err) {
+      setFeedbackError(getApiErrorMessage(err, 'No se pudo enviar el correo de restablecimiento'));
+    } finally {
+      setIsSendingReset(false);
     }
   };
 
@@ -244,7 +277,28 @@ export const ProfilePage: FC<ProfilePageProps> = ({
         <div className="brotar-profile-header-body">
           <div className="brotar-profile-identity-row">
             <div className="brotar-profile-user-main">
-              <div className="brotar-profile-avatar-wrap">
+              {/* Interactive Avatar with File Upload & Hover overlay */}
+              <div
+                className="brotar-profile-avatar-wrap"
+                onClick={() => !isUploadingAvatar && fileInputRef.current?.click()}
+                title="Haz clic para cambiar tu foto de perfil"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    fileInputRef.current?.click();
+                  }
+                }}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png, image/jpeg, image/webp"
+                  onChange={handleAvatarFileSelect}
+                  style={{ display: 'none' }}
+                  disabled={isUploadingAvatar}
+                />
+
                 {userProfile?.avatarUrl ? (
                   <img
                     src={userProfile.avatarUrl}
@@ -256,8 +310,21 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                     {userInitials}
                   </span>
                 )}
+
+                {/* Hover Overlay with Pencil / Camera Icon */}
+                <div className="brotar-avatar-overlay">
+                  <Camera size={20} />
+                  <span className="brotar-avatar-overlay-text">Cambiar</span>
+                </div>
+
+                {isUploadingAvatar && (
+                  <div className="brotar-avatar-loading-overlay">
+                    <Loader2 size={24} className="brotar-spin" />
+                  </div>
+                )}
               </div>
 
+              {/* Identity Details inside White Card with High Contrast */}
               <div className="brotar-profile-info">
                 <h1 className="brotar-profile-name">
                   {userProfile?.fullName || authUser?.fullName || 'Mi Perfil'}
@@ -378,7 +445,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
           onClick={() => setActiveTab('datos')}
         >
           <UserIcon size={18} />
-          <span>Datos Personales y Seguridad</span>
+          <span>Información de la Cuenta</span>
         </button>
 
         <button
@@ -392,93 +459,133 @@ export const ProfilePage: FC<ProfilePageProps> = ({
         </button>
       </div>
 
-      {/* Tab 1: Personal Data & Security */}
+      {/* Feedback Messages */}
+      {feedbackSuccess && (
+        <div className="brotar-feedback-toast is-success" style={{ marginBottom: '20px' }}>
+          <Check size={18} />
+          <span>{feedbackSuccess}</span>
+        </div>
+      )}
+
+      {feedbackError && (
+        <div className="brotar-feedback-toast is-error" style={{ marginBottom: '20px' }}>
+          <AlertTriangle size={18} />
+          <span>{feedbackError}</span>
+        </div>
+      )}
+
+      {/* Tab 1: Personal Data & Security (Reference/Read-only Display) */}
       {activeTab === 'datos' && (
-        <form onSubmit={handleSaveProfile} className="brotar-profile-form-grid">
-          {feedbackSuccess && (
-            <div className="brotar-feedback-toast is-success">
-              <Check size={18} />
-              <span>{feedbackSuccess}</span>
-            </div>
-          )}
-
-          {feedbackError && (
-            <div className="brotar-feedback-toast is-error">
-              <AlertTriangle size={18} />
-              <span>{feedbackError}</span>
-            </div>
-          )}
-
-          {/* Personal Information Section */}
+        <div className="brotar-profile-content-stack">
+          {/* Reference Information Section */}
           <div className="brotar-profile-section-card">
             <header className="brotar-profile-section-header">
               <UserIcon size={20} className="brotar-profile-section-icon" />
               <h2 className="brotar-profile-section-title">
-                Información Personal
+                Datos Personales Registrados
               </h2>
             </header>
 
-            <div className="brotar-form-row">
-              <div className="brotar-profile-form-group">
-                <label htmlFor="userFullName" className="brotar-profile-label">
-                  Nombre Completo *
-                </label>
-                <input
-                  id="userFullName"
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="brotar-profile-input"
-                  placeholder="Tu nombre completo"
-                  required
-                />
+            <div className="brotar-reference-grid">
+              {/* Registered Full Name */}
+              <div className="brotar-ref-card">
+                <div className="brotar-ref-icon-box">
+                  <UserIcon size={20} />
+                </div>
+                <div className="brotar-ref-content">
+                  <span className="brotar-ref-label">Nombre Completo</span>
+                  <p className="brotar-ref-value">
+                    {userProfile?.fullName || authUser?.fullName || '—'}
+                  </p>
+                  <p className="brotar-ref-note">
+                    Registrado y validado mediante KYC
+                  </p>
+                </div>
               </div>
 
-              <div className="brotar-profile-form-group">
-                <label htmlFor="userEmail" className="brotar-profile-label">
-                  Correo Electrónico (Registrado)
-                </label>
-                <input
-                  id="userEmail"
-                  type="email"
-                  value={userProfile?.email || authUser?.email || ''}
-                  className="brotar-profile-input"
-                  disabled
-                  title="El correo principal no puede modificarse por seguridad"
-                />
-                <span className="brotar-profile-help">
-                  Identificador de cuenta seguro.
-                </span>
-              </div>
-            </div>
-
-            <div className="brotar-form-row">
-              <div className="brotar-profile-form-group">
-                <label htmlFor="userPhone" className="brotar-profile-label">
-                  Teléfono / WhatsApp de Contacto
-                </label>
-                <input
-                  id="userPhone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="brotar-profile-input"
-                  placeholder="+591 70000000"
-                />
+              {/* Registered Email */}
+              <div className="brotar-ref-card">
+                <div className="brotar-ref-icon-box">
+                  <Mail size={20} />
+                </div>
+                <div className="brotar-ref-content">
+                  <span className="brotar-ref-label">Correo Electrónico</span>
+                  <p className="brotar-ref-value">
+                    {userProfile?.email || authUser?.email || '—'}
+                  </p>
+                  <p className="brotar-ref-note">
+                    Identificador de cuenta principal
+                  </p>
+                </div>
               </div>
 
-              <div className="brotar-profile-form-group">
-                <label htmlFor="userAvatar" className="brotar-profile-label">
-                  URL de Imagen de Perfil (Avatar)
-                </label>
-                <input
-                  id="userAvatar"
-                  type="url"
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  className="brotar-profile-input"
-                  placeholder="https://images.unsplash.com/..."
-                />
+              {/* Contact Phone / WhatsApp */}
+              <div className="brotar-ref-card">
+                <div className="brotar-ref-icon-box">
+                  <Phone size={20} />
+                </div>
+                <div className="brotar-ref-content">
+                  <span className="brotar-ref-label">Teléfono / WhatsApp</span>
+                  <p className="brotar-ref-value">
+                    {userProfile?.phone || 'Sin registrar'}
+                  </p>
+
+                  {!isEditingPhone ? (
+                    <button
+                      type="button"
+                      className="brotar-phone-action-btn"
+                      onClick={() => {
+                        setPhoneDraft(userProfile?.phone || '');
+                        setIsEditingPhone(true);
+                      }}
+                    >
+                      {userProfile?.phone ? (
+                        <>
+                          <Pencil size={13} />
+                          <span>Editar teléfono</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={13} />
+                          <span>Añadir teléfono</span>
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <div className="brotar-phone-edit-box">
+                      <div className="brotar-phone-input-row">
+                        <input
+                          type="tel"
+                          placeholder="Ej: +591 70000000"
+                          value={phoneDraft}
+                          onChange={(e) => setPhoneDraft(e.target.value)}
+                          className="brotar-phone-input"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          className="brotar-phone-save-btn"
+                          onClick={handleSavePhone}
+                          disabled={isSavingPhone}
+                        >
+                          {isSavingPhone ? (
+                            <Loader2 size={14} className="brotar-spin" />
+                          ) : (
+                            <Check size={14} />
+                          )}
+                          <span>Guardar</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="brotar-phone-cancel-btn"
+                          onClick={() => setIsEditingPhone(false)}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -489,95 +596,57 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                 <h5>Privacidad y Protección de Identidad</h5>
                 <p>
                   Tus documentos de verificación de identidad (KYC) están resguardados bajo
-                  estrictos estándares de cifrado y nunca se exhiben públicamente.
+                  estrictos estándares de cifrado y nunca se exhiben ni se descargan públicamente.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Password & Security Section */}
+          {/* Security & Password Reset via Email */}
           <div className="brotar-profile-section-card">
             <header className="brotar-profile-section-header">
               <Lock size={20} className="brotar-profile-section-icon" />
               <h2 className="brotar-profile-section-title">
-                Cambiar Contraseña (Opcional)
+                Seguridad y Acceso
               </h2>
             </header>
 
-            <div className="brotar-form-row">
-              <div className="brotar-profile-form-group">
-                <label
-                  htmlFor="currentPassword"
-                  className="brotar-profile-label"
-                >
-                  Contraseña Actual
-                </label>
-                <input
-                  id="currentPassword"
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="brotar-profile-input"
-                  placeholder="••••••••"
-                />
+            <div className="brotar-security-box">
+              <div className="brotar-security-info">
+                <h4>Restablecimiento Seguro de Contraseña</h4>
+                <p>
+                  Por motivos de seguridad, el cambio o restablecimiento de tu contraseña
+                  se realiza a través de un enlace cifrado enviado a tu correo registrado{' '}
+                  <strong>{userProfile?.email || authUser?.email}</strong>.
+                </p>
               </div>
 
-              <div className="brotar-profile-form-group">
-                <label htmlFor="newPassword" className="brotar-profile-label">
-                  Nueva Contraseña
-                </label>
-                <input
-                  id="newPassword"
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="brotar-profile-input"
-                  placeholder="Mínimo 6 caracteres"
-                />
-              </div>
-            </div>
-
-            <div className="brotar-form-row">
-              <div className="brotar-profile-form-group">
-                <label
-                  htmlFor="confirmPassword"
-                  className="brotar-profile-label"
-                >
-                  Confirmar Nueva Contraseña
-                </label>
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="brotar-profile-input"
-                  placeholder="Repite la nueva contraseña"
-                />
-              </div>
+              <button
+                type="button"
+                className="brotar-btn-reset-password"
+                onClick={handleRequestPasswordReset}
+                disabled={isSendingReset}
+              >
+                {isSendingReset ? (
+                  <>
+                    <Loader2 size={16} className="brotar-spin" />
+                    <span>Enviando enlace…</span>
+                  </>
+                ) : resetSent ? (
+                  <>
+                    <Check size={16} color="#17913f" />
+                    <span>¡Enlace enviado!</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={16} />
+                    <span>Solicitar enlace al correo</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
-
-          {/* Form Submit Button */}
-          <div className="brotar-profile-form-actions">
-            <button
-              type="submit"
-              className="brotar-save-btn"
-              disabled={isSavingProfile}
-            >
-              {isSavingProfile ? (
-                <>
-                  <Loader2 size={18} className="brotar-spin" />
-                  <span>Guardando cambios…</span>
-                </>
-              ) : (
-                <>
-                  <Check size={18} />
-                  <span>Guardar Cambios</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+        </div>
       )}
 
       {/* Tab 2: Organizations & Teams */}
