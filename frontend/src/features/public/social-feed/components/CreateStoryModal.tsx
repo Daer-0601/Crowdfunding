@@ -2,7 +2,6 @@ import type { FC, FormEvent, ChangeEvent } from 'react';
 import { useState, useEffect, useRef } from 'react';
 import {
   X,
-  ArrowLeft,
   Camera,
   Image as ImageIcon,
   Globe,
@@ -23,7 +22,7 @@ import { campaignsApi, type CampaignResponse } from '../../../../shared/api/camp
 import { getApiErrorMessage } from '../../../auth/utils/getApiErrorMessage.ts';
 import { useToast } from '../../../../shared/context/ToastContext.tsx';
 import { useAuth } from '../../../auth/context/useAuth.ts';
-import { compressImageToDataUrl } from '../../../../shared/utils/compressImage.ts';
+import { compressImageToFile } from '../../../../shared/utils/compressImage.ts';
 import './CreateStoryModal.css';
 
 export interface CreateStoryModalProps {
@@ -101,7 +100,12 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
 
   const processFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      setError('Por favor selecciona una imagen válida (JPG, PNG o WebP).');
+      setError('Por favor selecciona una imagen válida (JPG o PNG).');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('La imagen no puede superar 5 MB.');
       return;
     }
 
@@ -109,19 +113,16 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
     setError(null);
 
     try {
-      const compressedDataUrl = await compressImageToDataUrl(file, {
-        maxDimension: 1280,
-        quality: 0.88,
+      const compressed = await compressImageToFile(file, {
+        maxDimension: 1600,
+        quality: 0.82,
         outputMimeType: 'image/jpeg',
       });
-      setImageUrl(compressedDataUrl);
-    } catch {
-      try {
-        const directUrl = await campaignsApi.uploadCoverImage(file);
-        setImageUrl(directUrl);
-      } catch (err) {
-        setError(getApiErrorMessage(err, 'No se pudo procesar la imagen'));
-      }
+
+      const serverUrl = await campaignsApi.uploadCoverImage(compressed);
+      setImageUrl(serverUrl);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudo procesar y subir la imagen. Intenta con otra imagen JPG o PNG.'));
     } finally {
       setIsUploadingImage(false);
       if (fileInputRef.current) {
@@ -235,8 +236,7 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
               onClick={onClose}
               aria-label="Cerrar modal"
             >
-              <ArrowLeft size={20} className="ig-desktop-back" />
-              <X size={22} className="ig-mobile-close" />
+              <X size={22} />
             </button>
           </div>
 
@@ -244,23 +244,7 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
             <h2 className="ig-header-title">Crear nueva historia</h2>
           </div>
 
-          <div className="ig-story-header-right">
-            <button
-              type="button"
-              className="ig-header-share-btn"
-              onClick={() => handleSubmit()}
-              disabled={isSubmitting || isUploadingImage || !selectedCampaignId || !title.trim()}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 size={15} className="brotar-spin" />
-                  <span>Publicando…</span>
-                </>
-              ) : (
-                <span>Compartir</span>
-              )}
-            </button>
-          </div>
+          <div className="ig-story-header-right" />
         </header>
 
         {/* Loading State */}

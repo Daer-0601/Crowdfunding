@@ -176,3 +176,35 @@
     opacity: 0.8;
   }
 }
+
+/* Loading Mode Animations */
+.brotin-accessory-loading {
+  transform-origin: 160px 144px;
+  animation: brotinSproutEnergy 2s ease-in-out infinite alternate;
+}
+
+@keyframes brotinSproutEnergy {
+  0% {
+    transform: scale(0.9) translateY(2px) rotate(-4deg);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.18) translateY(-4px) rotate(6deg);
+    opacity: 1;
+  }
+}
+
+.brotin-loading .brotin-character-group,
+.brotin-growing .brotin-character-group {
+  animation: brotinHappyBounce 2s ease-in-out infinite;
+}
+
+@keyframes brotinHappyBounce {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-9px) scale(1.03);
+  }
+}
+

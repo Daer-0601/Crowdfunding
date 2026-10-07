@@ -302,5 +302,6 @@ export interface CampaignStoryItem {
   latestUpdateBody?: string | null;
   latestUpdateImageUrl?: string | null;
   progressPercentage: number;
+  createdAt?: string;
 }
 

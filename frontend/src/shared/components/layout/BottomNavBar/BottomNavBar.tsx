@@ -5,12 +5,14 @@ import './BottomNavBar.css';
 export interface BottomNavBarProps {
   activeRoute: string;
   onRouteChange: (route: string) => void;
+  onOpenCreateMenu?: () => void;
   isAuthenticated?: boolean;
 }
 
 export const BottomNavBar: FC<BottomNavBarProps> = ({
   activeRoute,
   onRouteChange,
+  onOpenCreateMenu,
   isAuthenticated = false,
 }) => {
   const isExploreActive =
@@ -26,6 +28,14 @@ export const BottomNavBar: FC<BottomNavBarProps> = ({
     activeRoute === 'creator-verification' ||
     activeRoute === 'login' ||
     activeRoute === 'register';
+
+  const handleFabClick = () => {
+    if (onOpenCreateMenu) {
+      onOpenCreateMenu();
+    } else {
+      onRouteChange(isAuthenticated ? 'creator-campaign-create' : 'login');
+    }
+  };
 
   return (
     <nav className="brotar-bottom-nav" aria-label="Navegación móvil inferior">
@@ -52,8 +62,9 @@ export const BottomNavBar: FC<BottomNavBarProps> = ({
           <button
             type="button"
             className="brotar-bottom-nav__fab"
-            onClick={() => onRouteChange(isAuthenticated ? 'creator-campaign-create' : 'login')}
-            aria-label="Crear o publicar proyecto"
+            onClick={handleFabClick}
+            aria-label="Crear publicación o historia"
+            title="Crear historia o proyecto"
           >
             <Plus size={24} strokeWidth={2.6} />
           </button>

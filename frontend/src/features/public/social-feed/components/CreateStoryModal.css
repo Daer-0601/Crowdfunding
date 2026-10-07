@@ -771,9 +771,9 @@
   background: #ffffff;
 }
 
-/* Mobile Bottom Direct Share Bar */
+/* Bottom Direct Share Bar */
 .ig-mobile-bottom-bar {
-  display: none;
+  display: block;
   margin-top: auto;
   padding-top: 14px;
 }

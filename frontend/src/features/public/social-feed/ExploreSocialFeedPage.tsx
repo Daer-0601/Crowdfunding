@@ -7,7 +7,6 @@ import {
   RefreshCw,
   AlertCircle,
   Compass,
-  Camera,
 } from 'lucide-react';
 import {
   campaignsApi,
@@ -22,6 +21,7 @@ import { CreateStoryModal } from './components/CreateStoryModal.tsx';
 import { SocialFeedPost } from './components/SocialFeedPost.tsx';
 import { SuggestedSidebar } from './components/SuggestedSidebar.tsx';
 import { ExploreProjectsPage } from '../explore-projects/ExploreProjectsPage.tsx';
+import { BrotinProcessLoader } from '../../../shared/components/index.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import './ExploreSocialFeedPage.css';
 
@@ -209,34 +209,6 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
               onCreateUpdate={handleOpenCreateStory}
             />
 
-            {/* Quick Story Upload Banner for Authenticated Creators & Users */}
-            {isAuthenticated && (
-              <div
-                className="brotar-quick-story-banner"
-                onClick={handleOpenCreateStory}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleOpenCreateStory();
-                }}
-              >
-                <div className="brotar-quick-story-avatar">
-                  {user?.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={user.fullName || 'Usuario'} />
-                  ) : (
-                    <Sprout size={18} color="#0e4b34" />
-                  )}
-                </div>
-                <div className="brotar-quick-story-input-mock">
-                  <span>¿Qué avance o novedad lograste hoy en tu proyecto?</span>
-                </div>
-                <button type="button" className="brotar-quick-story-btn">
-                  <Camera size={15} />
-                  <span>Subir Historia</span>
-                </button>
-              </div>
-            )}
-
             {/* Error banner */}
             {error && (
               <div className="brotar-social-error-banner">
@@ -252,26 +224,18 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
               </div>
             )}
 
-            {/* Loading Skeletons */}
+            {/* Loading State with Brotín Mascot Process Simulator */}
             {isLoadingFeed && (
-              <div className="brotar-feed-skeletons">
-                {[1, 2, 3].map((idx) => (
-                  <div key={idx} className="brotar-feed-card-skeleton">
-                    <div className="brotar-feed-skeleton-header">
-                      <div className="brotar-feed-skeleton-avatar" />
-                      <div className="brotar-feed-skeleton-line-wrap">
-                        <div className="brotar-feed-skeleton-line w-40" />
-                        <div className="brotar-feed-skeleton-line w-20" />
-                      </div>
-                    </div>
-                    <div className="brotar-feed-skeleton-media" />
-                    <div className="brotar-feed-skeleton-body">
-                      <div className="brotar-feed-skeleton-line w-80" />
-                      <div className="brotar-feed-skeleton-line w-60" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <BrotinProcessLoader
+                variant="inline"
+                title="Cargando tu feed verde"
+                steps={[
+                  'Preparando el huerto comunitario…',
+                  'Conectando con proyectos e iniciativas sostenibles…',
+                  'Cargando historias y novedades ecológicas…',
+                  'Listo para florecer 🌱',
+                ]}
+              />
             )}
 
             {/* Empty State */}

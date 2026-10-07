@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { Navbar, Footer, BottomNavBar } from '../../shared/index.ts';
+import { Navbar, Footer, BottomNavBar, CreateChoiceModal } from '../../shared/index.ts';
+import { CreateStoryModal } from '../../features/public/social-feed/components/CreateStoryModal.tsx';
 import { AUTH_UNAUTHORIZED_EVENT } from '../../shared/api/apiClient.ts';
 import {
   HomePage,
@@ -236,6 +237,20 @@ export const AppRouter: FC = () => {
   const [currentJoinCode, setCurrentJoinCode] = useState<string | null>(initialLoc.joinCode ?? null);
   const [detailBackRoute, setDetailBackRoute] = useState<string>(initialLoc.detailBackRoute ?? 'explore-projects');
   const [adminInitialMenu, setAdminInitialMenu] = useState<string | undefined>(initialLoc.adminMenu);
+  const [isCreateChoiceOpen, setIsCreateChoiceOpen] = useState(false);
+  const [isGlobalCreateStoryOpen, setIsGlobalCreateStoryOpen] = useState(false);
+
+  const handleSelectStoryCreation = () => {
+    if (!isAuthenticated) {
+      navigate('login');
+      return;
+    }
+    setIsGlobalCreateStoryOpen(true);
+  };
+
+  const handleSelectCampaignCreation = () => {
+    navigate(isAuthenticated ? 'creator-campaign-create' : 'login');
+  };
 
   const navigate = useCallback(
     (
@@ -622,6 +637,7 @@ export const AppRouter: FC = () => {
         <BottomNavBar
           activeRoute={activeRoute}
           onRouteChange={navigate}
+          onOpenCreateMenu={() => setIsCreateChoiceOpen(true)}
           isAuthenticated={isAuthenticated}
         />
       </>
@@ -631,6 +647,24 @@ export const AppRouter: FC = () => {
   return (
     <div className="brotar-app-layout">
       {renderShell()}
+
+      <CreateChoiceModal
+        isOpen={isCreateChoiceOpen}
+        onClose={() => setIsCreateChoiceOpen(false)}
+        onSelectStory={handleSelectStoryCreation}
+        onSelectCampaign={handleSelectCampaignCreation}
+      />
+
+      <CreateStoryModal
+        isOpen={isGlobalCreateStoryOpen}
+        onClose={() => setIsGlobalCreateStoryOpen(false)}
+        onSuccess={() => {
+          if (activeRoute === 'explore-feed') {
+            navigate('explore-feed');
+          }
+        }}
+        onNavigate={navigate}
+      />
     </div>
   );
 };

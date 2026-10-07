@@ -14,7 +14,7 @@ import {
   Share2,
   AlertCircle,
 } from 'lucide-react';
-import { formatCurrency, formatPercentage } from '../../../shared/index.ts';
+import { formatCurrency, formatPercentage, BrotinProcessLoader } from '../../../shared/index.ts';
 import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { ProjectQuickPreviewModal } from './components/ProjectQuickPreviewModal.tsx';
@@ -227,20 +227,18 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
               </div>
             ) : null}
 
-            {/* Skeletons Loading State */}
+            {/* Process Simulator Loading State */}
             {isLoading ? (
-              <div className="brotar-cards-grid">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="brotar-skeleton-card">
-                    <div className="brotar-skeleton-media" />
-                    <div className="brotar-skeleton-body">
-                      <div className="brotar-skeleton-line short" />
-                      <div className="brotar-skeleton-line title" />
-                      <div className="brotar-skeleton-meter" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <BrotinProcessLoader
+                variant="inline"
+                title="Descubriendo iniciativas ecológicas"
+                steps={[
+                  'Explorando el catálogo de proyectos sostenibles…',
+                  'Filtrando causas comunitarias y ambientales…',
+                  'Calculando metas y apoyos recaudados…',
+                  'Preparando los proyectos para ti 🌱',
+                ]}
+              />
             ) : null}
 
             {/* Empty State */}
