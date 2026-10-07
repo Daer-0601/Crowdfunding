@@ -257,16 +257,14 @@ export const AppRouter: FC = () => {
         joinCode?: string | null;
         backRoute?: string;
         replace?: boolean;
+        role?: UserRole;
       },
     ) => {
       let targetRoute = route;
+      const role = options?.role ?? user?.role;
 
-      if (isProtectedRoute(route) && !canAccessRoute(route, user?.role)) {
-        if (!user) {
-          targetRoute = 'login';
-        } else {
-          targetRoute = homeRouteForRole(user.role);
-        }
+      if (isProtectedRoute(route) && !canAccessRoute(route, role)) {
+        targetRoute = role ? homeRouteForRole(role) : 'login';
       }
 
       if (targetRoute !== 'creator-campaign-create') {
@@ -529,11 +527,11 @@ export const AppRouter: FC = () => {
         );
       case 'login':
         return (
-          <LoginPage onNavigate={navigate} onSuccess={(route) => navigate(route)} />
+          <LoginPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
         );
       case 'register':
         return (
-          <RegisterPage onNavigate={navigate} onSuccess={(route) => navigate(route)} />
+          <RegisterPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
         );
       case 'recover-password':
         return <RecoverPasswordPage onNavigate={navigate} />;
