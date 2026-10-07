@@ -107,4 +107,20 @@ export const usersApi = {
     const { data } = await apiClient.delete<UserDto>(`/users/${id}`);
     return data;
   },
+
+  async getProfile(): Promise<UserDto> {
+    const { data } = await apiClient.get<UserDto>('/users/me');
+    return data;
+  },
+
+  async updateProfile(payload: {
+    fullName?: string;
+    phone?: string | null;
+    avatarUrl?: string | null;
+    currentPassword?: string;
+    newPassword?: string;
+  }): Promise<UserDto> {
+    const { data } = await apiClient.patch<UserDto>('/users/me', payload);
+    return data;
+  },
 };

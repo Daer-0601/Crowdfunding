@@ -19,8 +19,15 @@ import { GetUsersUseCase } from './application/use-cases/get-users.use-case';
 import { UpdateKycStatusUseCase } from './application/use-cases/update-kyc-status.use-case';
 import { UpdateUserStatusUseCase } from './application/use-cases/update-user-status.use-case';
 import { SubmitKycUseCase } from './application/use-cases/submit-kyc.use-case';
+import { UpdateMyProfileUseCase } from './application/use-cases/update-my-profile.use-case';
+import { CreateOrganizationUseCase } from './application/use-cases/create-organization.use-case';
+import { GetMyOrganizationsUseCase } from './application/use-cases/get-my-organizations.use-case';
+import { GetOrganizationByIdUseCase } from './application/use-cases/get-organization-by-id.use-case';
+import { JoinOrganizationByCodeUseCase } from './application/use-cases/join-organization-by-code.use-case';
+import { UpdateOrganizationMemberUseCase } from './application/use-cases/update-organization-member.use-case';
 import { AuthController } from './infrastructure/controllers/auth.controller';
 import { UserController } from './infrastructure/controllers/user.controller';
+import { OrganizationController } from './infrastructure/controllers/organization.controller';
 
 import { NotificationsModule } from '../notifications/notifications.module';
 
@@ -33,7 +40,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
       signOptions: { expiresIn: '7d' },
     }),
   ],
-  controllers: [AuthController, UserController],
+  controllers: [AuthController, UserController, OrganizationController],
   providers: [
     {
       provide: USER_REPOSITORY_PORT,
@@ -59,6 +66,12 @@ import { NotificationsModule } from '../notifications/notifications.module';
     UpdateKycStatusUseCase,
     UpdateUserStatusUseCase,
     SubmitKycUseCase,
+    UpdateMyProfileUseCase,
+    CreateOrganizationUseCase,
+    GetMyOrganizationsUseCase,
+    GetOrganizationByIdUseCase,
+    JoinOrganizationByCodeUseCase,
+    UpdateOrganizationMemberUseCase,
   ],
   exports: [
     USER_REPOSITORY_PORT,

@@ -4,7 +4,9 @@ import { Navbar, Footer, BottomNavBar } from '../../shared/index.ts';
 import { AUTH_UNAUTHORIZED_EVENT } from '../../shared/api/apiClient.ts';
 import {
   HomePage,
-  ExploreProjectsPage,
+  ExploreSocialFeedPage,
+  NotFound404Page,
+  Forbidden403Page,
   ProjectDetailPage,
   HowItWorksPage,
   ForCreatorsPage,
@@ -18,6 +20,7 @@ import {
   CampaignCreationWizardPage,
   SponsorDashboardPage,
   AdminKycVerificationPage,
+  ProfilePage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
 import type { UserRole } from '../../shared/types/index.ts';
@@ -39,6 +42,7 @@ interface RouteLocation {
   campaignId?: string | null;
   adminMenu?: string;
   detailBackRoute?: string;
+  joinCode?: string | null;
 }
 
 function parseLocation(pathname: string, search: string): RouteLocation {
@@ -48,7 +52,19 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   if (cleanPath === '/' || cleanPath === '') {
     return { route: 'home' };
   }
-  if (cleanPath === '/explorar' || cleanPath === '/explore' || cleanPath === '/explore-projects') {
+  if (
+    cleanPath === '/explorar/campanas' ||
+    cleanPath === '/explorar/catalogo' ||
+    (cleanPath === '/explorar' && searchParams.get('vista') === 'catalogo')
+  ) {
+    return { route: 'explore-catalog' };
+  }
+  if (
+    cleanPath === '/explorar' ||
+    cleanPath === '/explore' ||
+    cleanPath === '/explore-projects' ||
+    cleanPath === '/feed'
+  ) {
     return { route: 'explore-projects' };
   }
   if (cleanPath.startsWith('/proyectos/') || cleanPath.startsWith('/projects/')) {
@@ -106,23 +122,49 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   if (cleanPath === '/patrocinador' || cleanPath === '/sponsor') {
     return { route: 'sponsor' };
   }
+  if (
+    cleanPath === '/perfil' ||
+    cleanPath === '/profile' ||
+    cleanPath === '/mi-perfil'
+  ) {
+    return { route: 'profile' };
+  }
+  if (
+    cleanPath === '/organizaciones' ||
+    cleanPath === '/organizations' ||
+    cleanPath === '/equipos' ||
+    cleanPath === '/organizaciones/unirse' ||
+    cleanPath === '/unirse'
+  ) {
+    const joinCode = searchParams.get('codigo') || searchParams.get('code') || searchParams.get('invite') || null;
+    return { route: 'organizations', joinCode };
+  }
   if (cleanPath === '/admin' || cleanPath === '/administration') {
     const menu = searchParams.get('menu');
     return { route: 'administration', adminMenu: menu || undefined };
   }
+  if (cleanPath === '/404' || cleanPath === '/not-found') {
+    return { route: 'not-found' };
+  }
+  if (cleanPath === '/403' || cleanPath === '/forbidden') {
+    return { route: 'forbidden' };
+  }
 
-  return { route: 'home' };
+  return { route: 'not-found' };
 }
 
 function buildUrlPath(
   route: string,
-  options?: { campaignId?: string | null; adminMenu?: string },
+  options?: { campaignId?: string | null; adminMenu?: string; joinCode?: string | null },
 ): string {
   switch (route) {
     case 'home':
       return '/';
     case 'explore-projects':
+    case 'explore-feed':
       return '/explorar';
+    case 'explore-catalog':
+      return '/explorar/campanas';
     case 'project-detail':
       return options?.campaignId ? `/proyectos/${options.campaignId}` : '/explorar';
     case 'campaigns':
@@ -147,8 +189,18 @@ function buildUrlPath(
       return options?.campaignId ? `/creador/crear?id=${options.campaignId}` : '/creador/crear';
     case 'sponsor':
       return '/patrocinador';
+    case 'profile':
+      return '/perfil';
+    case 'organizations':
+      return options?.joinCode
+        ? `/organizaciones/unirse?codigo=${encodeURIComponent(options.joinCode)}`
+        : '/organizaciones';
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
+    case 'not-found':
+      return '/404';
+    case 'forbidden':
+      return '/403';
     default:
       return '/';
   }
@@ -163,7 +215,7 @@ function resolveAccessibleRoute(
     return route;
   }
   if (isProtectedRoute(route) && !canAccessRoute(route, userRole)) {
-    return userRole ? homeRouteForRole(userRole) : 'login';
+    return userRole ? 'forbidden' : 'login';
   }
   return route;
 }
@@ -181,6 +233,7 @@ export const AppRouter: FC = () => {
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(
     initialLoc.route === 'creator-campaign-create' ? initialLoc.campaignId ?? null : null,
   );
+  const [currentJoinCode, setCurrentJoinCode] = useState<string | null>(initialLoc.joinCode ?? null);
   const [detailBackRoute, setDetailBackRoute] = useState<string>(initialLoc.detailBackRoute ?? 'explore-projects');
   const [adminInitialMenu, setAdminInitialMenu] = useState<string | undefined>(initialLoc.adminMenu);
 
@@ -190,6 +243,7 @@ export const AppRouter: FC = () => {
       options?: {
         campaignId?: string | null;
         adminMenu?: string;
+        joinCode?: string | null;
         backRoute?: string;
         replace?: boolean;
       },
@@ -208,6 +262,12 @@ export const AppRouter: FC = () => {
         setEditingCampaignId(null);
       } else if (options?.campaignId !== undefined) {
         setEditingCampaignId(options.campaignId);
+      }
+
+      if (targetRoute === 'organizations') {
+        setCurrentJoinCode(options?.joinCode ?? null);
+      } else {
+        setCurrentJoinCode(null);
       }
 
       if (targetRoute === 'project-detail') {
@@ -232,12 +292,14 @@ export const AppRouter: FC = () => {
         const url = buildUrlPath(targetRoute, {
           campaignId: options?.campaignId ?? (targetRoute === 'project-detail' ? selectedCampaignId : undefined),
           adminMenu: options?.adminMenu,
+          joinCode: options?.joinCode ?? (targetRoute === 'organizations' ? currentJoinCode : undefined),
         });
 
         const statePayload = {
           route: targetRoute,
           campaignId: options?.campaignId ?? null,
           adminMenu: options?.adminMenu,
+          joinCode: options?.joinCode ?? null,
           backRoute: options?.backRoute ?? detailBackRoute,
         };
 
@@ -248,7 +310,7 @@ export const AppRouter: FC = () => {
         }
       }
     },
-    [user, selectedCampaignId, detailBackRoute],
+    [user, selectedCampaignId, currentJoinCode, detailBackRoute],
   );
 
   // Listen to browser Back and Forward buttons (popstate event)
@@ -263,6 +325,7 @@ export const AppRouter: FC = () => {
         } else {
           setEditingCampaignId(null);
         }
+        setCurrentJoinCode(state.joinCode ?? null);
         setAdminInitialMenu(state.adminMenu);
         if (state.detailBackRoute) {
           setDetailBackRoute(state.detailBackRoute);
@@ -276,6 +339,7 @@ export const AppRouter: FC = () => {
         } else {
           setEditingCampaignId(null);
         }
+        setCurrentJoinCode(parsed.joinCode ?? null);
         setAdminInitialMenu(parsed.adminMenu);
         if (parsed.detailBackRoute) {
           setDetailBackRoute(parsed.detailBackRoute);
@@ -295,12 +359,14 @@ export const AppRouter: FC = () => {
       const url = buildUrlPath(currentRoute, {
         campaignId: selectedCampaignId,
         adminMenu: adminInitialMenu,
+        joinCode: currentJoinCode,
       });
       window.history.replaceState(
         {
           route: currentRoute,
           campaignId: selectedCampaignId,
           adminMenu: adminInitialMenu,
+          joinCode: currentJoinCode,
           detailBackRoute,
         },
         '',
@@ -343,6 +409,14 @@ export const AppRouter: FC = () => {
     }
     if (itemId === 'verification' || itemId === 'creator-verification') {
       navigate('creator-verification');
+      return;
+    }
+    if (itemId === 'profile' || itemId === 'perfil') {
+      navigate('profile');
+      return;
+    }
+    if (itemId === 'organizations' || itemId === 'organizaciones' || itemId === 'equipos') {
+      navigate('organizations');
       return;
     }
     if (itemId === 'logout') {
@@ -388,8 +462,18 @@ export const AppRouter: FC = () => {
           />
         );
       case 'explore-projects':
+      case 'explore-feed':
         return (
-          <ExploreProjectsPage
+          <ExploreSocialFeedPage
+            initialMode="feed"
+            onSelectProject={handleSelectCampaign}
+            onNavigate={navigate}
+          />
+        );
+      case 'explore-catalog':
+        return (
+          <ExploreSocialFeedPage
+            initialMode="catalog"
             onSelectProject={handleSelectCampaign}
             onNavigate={navigate}
           />
@@ -477,6 +561,16 @@ export const AppRouter: FC = () => {
         );
       case 'sponsor':
         return <SponsorDashboardPage onLogout={handleLogout} />;
+      case 'profile':
+        return <ProfilePage initialTab="datos" onNavigate={navigate} />;
+      case 'organizations':
+        return (
+          <ProfilePage
+            initialTab="organizaciones"
+            joinCode={currentJoinCode}
+            onNavigate={navigate}
+          />
+        );
       case 'administration':
         return (
           <AdminKycVerificationPage
@@ -485,13 +579,12 @@ export const AppRouter: FC = () => {
             initialMenu={adminInitialMenu}
           />
         );
+      case 'forbidden':
+        return <Forbidden403Page onNavigate={navigate} />;
+      case 'not-found':
+        return <NotFound404Page onNavigate={navigate} />;
       default:
-        return (
-          <HomePage
-            onNavigate={navigate}
-            onSelectProject={(campaignId) => openCampaignDetail(campaignId, 'home')}
-          />
-        );
+        return <NotFound404Page onNavigate={navigate} />;
     }
   };
 

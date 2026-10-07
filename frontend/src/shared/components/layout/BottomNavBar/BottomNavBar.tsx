@@ -56,10 +56,10 @@ export const BottomNavBar: FC<BottomNavBarProps> = ({
 
         <button
           type="button"
-          className={`brotar-bottom-nav__item ${activeRoute === 'creator' || activeRoute === 'login' || activeRoute === 'register' ? 'is-active' : ''}`}
-          onClick={() => onRouteChange(isAuthenticated ? 'creator' : 'login')}
+          className={`brotar-bottom-nav__item ${activeRoute === 'profile' || activeRoute === 'organizations' || activeRoute === 'creator' || activeRoute === 'login' || activeRoute === 'register' ? 'is-active' : ''}`}
+          onClick={() => onRouteChange(isAuthenticated ? 'profile' : 'login')}
         >
-          <User size={20} strokeWidth={activeRoute === 'creator' ? 2.5 : 2} />
+          <User size={20} strokeWidth={activeRoute === 'profile' || activeRoute === 'organizations' ? 2.5 : 2} />
           <span>Perfil</span>
         </button>
       </div>
