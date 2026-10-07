@@ -3,3 +3,6 @@ export * from './update-campaign.dto';
 export * from './campaign-response.dto';
 export * from './filter-campaigns.dto';
 export * from './campaign-mapper';
+export * from './campaign-reward.dto';
+export * from './campaign-reward-response.dto';
+export * from './campaign-reward-mapper';

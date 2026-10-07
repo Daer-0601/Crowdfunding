@@ -12,6 +12,7 @@ export const paymentStatusLabels: Record<PaymentStatus, string> = {
   expired: 'Expirado',
   failed: 'Fallido',
   refunded: 'Reembolsado',
+  cancelled: 'Cancelado',
 };
 
 /** Clase de color del badge, alineada con los tokens de estado de Brotar. */
@@ -21,6 +22,7 @@ export const paymentStatusTone: Record<PaymentStatus, string> = {
   expired: 'neutral',
   failed: 'error',
   refunded: 'review',
+  cancelled: 'neutral',
 };
 
 export const discrepancyTypeLabels: Record<DiscrepancyType, string> = {

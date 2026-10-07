@@ -1,7 +1,14 @@
 .brotar-footer-public {
+  display: none;
   background: var(--brotar-green-institutional);
   color: rgba(255, 255, 255, 0.85);
   margin-top: 48px;
+}
+
+@media (min-width: 768px) {
+  .brotar-footer-public {
+    display: block;
+  }
 }
 
 .brotar-footer-public__inner {

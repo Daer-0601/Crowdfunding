@@ -5,11 +5,12 @@ import { useAuth } from '../../auth/context/useAuth.ts';
 import { StepCampaignType } from './steps/StepCampaignType.tsx';
 import { StepGeneralInfo } from './steps/StepGeneralInfo.tsx';
 import { StepStoryImpact } from './steps/StepStoryImpact.tsx';
-import { StepUnavailable } from './steps/StepUnavailable.tsx';
+import { StepPlanBudget } from './steps/StepPlanBudget.tsx';
 import { StepFunding } from './steps/StepFunding.tsx';
+import { StepRewards } from './steps/StepRewards.tsx';
 import { StepKycStatus } from './steps/StepKycStatus.tsx';
 import { StepFinalReview } from './steps/StepFinalReview.tsx';
-import { INITIAL_CAMPAIGN_DRAFT } from './state.ts';
+import { INITIAL_CAMPAIGN_DRAFT, INITIAL_PLANNING_DRAFT } from './state.ts';
 import {
   buildCreateCampaignRequest,
   buildUpdateCampaignRequest,
@@ -18,6 +19,7 @@ import { mapCampaignCreateError } from './mapCampaignCreateError.ts';
 import { mapCampaignResponseToDraft } from './mapCampaignResponseToDraft.ts';
 import type {
   CampaignCreationDraft,
+  CampaignPlanningDraft,
   CampaignTypeValue,
   WizardStep,
 } from './types.ts';
@@ -39,6 +41,7 @@ export function CampaignCreationWizardPage({
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [draft, setDraft] = useState<CampaignCreationDraft>(INITIAL_CAMPAIGN_DRAFT);
+  const [planning, setPlanning] = useState<CampaignPlanningDraft>(INITIAL_PLANNING_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(campaignId);
@@ -99,6 +102,10 @@ export function CampaignCreationWizardPage({
     }
     setIsDirty(true);
     setSaveFeedback(null);
+  }, []);
+
+  const patchPlanning = useCallback((patch: Partial<CampaignPlanningDraft>) => {
+    setPlanning((previous) => ({ ...previous, ...patch }));
   }, []);
 
   const handleHeaderNavigate = (itemId: string) => {
@@ -274,10 +281,10 @@ export function CampaignCreationWizardPage({
         );
       case 4:
         return (
-          <StepUnavailable
-            step={4}
-            title="Plan y presupuesto"
-            message="El modelo actual de Campaign no tiene campos persistentes para plan o presupuesto. Puedes continuar sin registrar datos aquí."
+          <StepPlanBudget
+            planning={planning}
+            goalAmount={draft.goalAmount}
+            onChange={patchPlanning}
             onPrevious={() => setCurrentStep(3)}
             onNext={() => setCurrentStep(5)}
           />
@@ -302,10 +309,11 @@ export function CampaignCreationWizardPage({
         );
       case 6:
         return (
-          <StepUnavailable
-            step={6}
-            title="Recompensas"
-            message="Las recompensas no están soportadas por el schema actual. Continúa sin inventar datos."
+          <StepRewards
+            campaignType={draft.campaignType}
+            rewards={planning.rewards}
+            onChange={patchPlanning}
+            onChangeCampaignType={() => setCurrentStep(1)}
             onPrevious={() => setCurrentStep(5)}
             onNext={() => setCurrentStep(7)}
           />
@@ -322,6 +330,7 @@ export function CampaignCreationWizardPage({
         return (
           <StepFinalReview
             draft={draft}
+            rewards={planning.rewards}
             campaignStatus={campaignStatus}
             kycStatus={user?.kycStatus}
             coverImageUrl={coverImageUrl}

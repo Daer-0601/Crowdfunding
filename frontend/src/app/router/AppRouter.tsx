@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { Navbar, Footer } from '../../shared/index.ts';
+import { Navbar, Footer, BottomNavBar } from '../../shared/index.ts';
 import { AUTH_UNAUTHORIZED_EVENT } from '../../shared/api/apiClient.ts';
 import {
   HomePage,
@@ -18,6 +18,7 @@ import {
   CampaignCreationWizardPage,
   SponsorDashboardPage,
   AdminKycVerificationPage,
+  ContributionCheckoutPage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
 import type { UserRole } from '../../shared/types/index.ts';
@@ -34,6 +35,136 @@ const CREATOR_LAYOUT_ROUTES = new Set([
   'creator-campaign-create',
 ]);
 
+interface RouteLocation {
+  route: string;
+  campaignId?: string | null;
+  adminMenu?: string;
+  detailBackRoute?: string;
+}
+
+function parseLocation(pathname: string, search: string): RouteLocation {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const searchParams = new URLSearchParams(search);
+
+  if (cleanPath === '/' || cleanPath === '') {
+    return { route: 'home' };
+  }
+  if (cleanPath === '/explorar' || cleanPath === '/explore' || cleanPath === '/explore-projects') {
+    return { route: 'explore-projects' };
+  }
+  if (cleanPath.startsWith('/proyectos/') || cleanPath.startsWith('/projects/')) {
+    const parts = cleanPath.split('/');
+    const campaignId = parts[2];
+    return {
+      route: 'project-detail',
+      campaignId: campaignId || null,
+      detailBackRoute: 'explore-projects',
+    };
+  }
+  if (cleanPath === '/campanas' || cleanPath === '/campaigns') {
+    return { route: 'campaigns' };
+  }
+  if (cleanPath === '/como-funciona' || cleanPath === '/how-it-works') {
+    return { route: 'how-it-works' };
+  }
+  if (cleanPath === '/para-creadores' || cleanPath === '/for-creators') {
+    return { route: 'for-creators' };
+  }
+  if (cleanPath === '/login' || cleanPath === '/iniciar-sesion') {
+    return { route: 'login' };
+  }
+  if (cleanPath === '/registro' || cleanPath === '/register') {
+    return { route: 'register' };
+  }
+  if (cleanPath === '/recuperar-password' || cleanPath === '/recover-password') {
+    return { route: 'recover-password' };
+  }
+  if (cleanPath === '/creador' || cleanPath === '/creator') {
+    return { route: 'creator' };
+  }
+  if (
+    cleanPath === '/creador/proyectos' ||
+    cleanPath === '/creator/projects' ||
+    cleanPath === '/creator-projects'
+  ) {
+    return { route: 'creator-projects' };
+  }
+  if (
+    cleanPath === '/creador/verificacion' ||
+    cleanPath === '/creator/verification' ||
+    cleanPath === '/creator-verification'
+  ) {
+    return { route: 'creator-verification' };
+  }
+  if (
+    cleanPath === '/creador/crear' ||
+    cleanPath === '/creador/campanas/crear' ||
+    cleanPath === '/creator-campaign-create'
+  ) {
+    const id = searchParams.get('id');
+    return { route: 'creator-campaign-create', campaignId: id || null };
+  }
+  if (cleanPath === '/patrocinador' || cleanPath === '/sponsor') {
+    return { route: 'sponsor' };
+  }
+  if (cleanPath.startsWith('/apoyar/')) {
+    const parts = cleanPath.split('/');
+    return {
+      route: 'contribution-checkout',
+      campaignId: parts[2] || null,
+      detailBackRoute: 'project-detail',
+    };
+  }
+  if (cleanPath === '/admin' || cleanPath === '/administration') {
+    const menu = searchParams.get('menu');
+    return { route: 'administration', adminMenu: menu || undefined };
+  }
+
+  return { route: 'home' };
+}
+
+function buildUrlPath(
+  route: string,
+  options?: { campaignId?: string | null; adminMenu?: string },
+): string {
+  switch (route) {
+    case 'home':
+      return '/';
+    case 'explore-projects':
+      return '/explorar';
+    case 'project-detail':
+      return options?.campaignId ? `/proyectos/${options.campaignId}` : '/explorar';
+    case 'campaigns':
+      return '/campanas';
+    case 'how-it-works':
+      return '/como-funciona';
+    case 'for-creators':
+      return '/para-creadores';
+    case 'login':
+      return '/login';
+    case 'register':
+      return '/registro';
+    case 'recover-password':
+      return '/recuperar-password';
+    case 'creator':
+      return '/creador';
+    case 'creator-projects':
+      return '/creador/proyectos';
+    case 'creator-verification':
+      return '/creador/verificacion';
+    case 'creator-campaign-create':
+      return options?.campaignId ? `/creador/crear?id=${options.campaignId}` : '/creador/crear';
+    case 'sponsor':
+      return '/patrocinador';
+    case 'contribution-checkout':
+      return options?.campaignId ? `/apoyar/${options.campaignId}` : '/explorar';
+    case 'administration':
+      return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
+    default:
+      return '/';
+  }
+}
+
 function resolveAccessibleRoute(
   route: string,
   userRole: UserRole | undefined,
@@ -49,53 +180,167 @@ function resolveAccessibleRoute(
 }
 
 export const AppRouter: FC = () => {
-  const { user, isAuthenticated, isBootstrapping, logout, homeRoute } = useAuth();
-  const [currentRoute, setCurrentRoute] = useState<string>('home');
-  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
-  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
-  const [detailBackRoute, setDetailBackRoute] = useState<string>('explore-projects');
-  const [adminInitialMenu, setAdminInitialMenu] = useState<string | undefined>(undefined);
+  const { user, isAuthenticated, isBootstrapping, logout } = useAuth();
+
+  // Initialize route from current browser window URL
+  const initialLoc = typeof window !== 'undefined'
+    ? parseLocation(window.location.pathname, window.location.search)
+    : { route: 'home' };
+
+  const [currentRoute, setCurrentRoute] = useState<string>(initialLoc.route);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(initialLoc.campaignId ?? null);
+  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(
+    initialLoc.route === 'creator-campaign-create' ? initialLoc.campaignId ?? null : null,
+  );
+  const [detailBackRoute, setDetailBackRoute] = useState<string>(initialLoc.detailBackRoute ?? 'explore-projects');
+  const [adminInitialMenu, setAdminInitialMenu] = useState<string | undefined>(initialLoc.adminMenu);
 
   const navigate = useCallback(
-    (route: string) => {
-      if (route !== 'creator-campaign-create') {
-        setEditingCampaignId(null);
-      }
-      if (route !== 'administration') {
-        setAdminInitialMenu(undefined);
-      }
+    (
+      route: string,
+      options?: {
+        campaignId?: string | null;
+        adminMenu?: string;
+        backRoute?: string;
+        replace?: boolean;
+      },
+    ) => {
+      let targetRoute = route;
+
       if (isProtectedRoute(route) && !canAccessRoute(route, user?.role)) {
         if (!user) {
-          setCurrentRoute('login');
-          return;
+          targetRoute = 'login';
+        } else {
+          targetRoute = homeRouteForRole(user.role);
         }
-        setCurrentRoute(homeRouteForRole(user.role));
-        return;
       }
-      setCurrentRoute(route);
+
+      if (targetRoute !== 'creator-campaign-create') {
+        setEditingCampaignId(null);
+      } else if (options?.campaignId !== undefined) {
+        setEditingCampaignId(options.campaignId);
+      }
+
+      if (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout') {
+        if (options?.campaignId) {
+          setSelectedCampaignId(options.campaignId);
+        }
+        if (options?.backRoute) {
+          setDetailBackRoute(options.backRoute);
+        }
+      }
+
+      if (targetRoute === 'administration') {
+        setAdminInitialMenu(options?.adminMenu);
+      } else {
+        setAdminInitialMenu(undefined);
+      }
+
+      setCurrentRoute(targetRoute);
+
+      // Synchronize browser history and URL bar
+      if (typeof window !== 'undefined') {
+        const url = buildUrlPath(targetRoute, {
+          campaignId:
+            options?.campaignId ??
+            (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout'
+              ? selectedCampaignId
+              : undefined),
+          adminMenu: options?.adminMenu,
+        });
+
+        const statePayload = {
+          route: targetRoute,
+          campaignId: options?.campaignId ?? null,
+          adminMenu: options?.adminMenu,
+          backRoute: options?.backRoute ?? detailBackRoute,
+        };
+
+        if (options?.replace) {
+          window.history.replaceState(statePayload, '', url);
+        } else if (window.location.pathname + window.location.search !== url) {
+          window.history.pushState(statePayload, '', url);
+        }
+      }
     },
-    [user],
+    [user, selectedCampaignId, detailBackRoute],
   );
+
+  // Listen to browser Back and Forward buttons (popstate event)
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as RouteLocation | null;
+      if (state && state.route) {
+        setCurrentRoute(state.route);
+        setSelectedCampaignId(state.campaignId ?? null);
+        if (state.route === 'creator-campaign-create') {
+          setEditingCampaignId(state.campaignId ?? null);
+        } else {
+          setEditingCampaignId(null);
+        }
+        setAdminInitialMenu(state.adminMenu);
+        if (state.detailBackRoute) {
+          setDetailBackRoute(state.detailBackRoute);
+        }
+      } else {
+        const parsed = parseLocation(window.location.pathname, window.location.search);
+        setCurrentRoute(parsed.route);
+        setSelectedCampaignId(parsed.campaignId ?? null);
+        if (parsed.route === 'creator-campaign-create') {
+          setEditingCampaignId(parsed.campaignId ?? null);
+        } else {
+          setEditingCampaignId(null);
+        }
+        setAdminInitialMenu(parsed.adminMenu);
+        if (parsed.detailBackRoute) {
+          setDetailBackRoute(parsed.detailBackRoute);
+        }
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  // Handle initial page load replaceState so current state is in history
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !window.history.state) {
+      const url = buildUrlPath(currentRoute, {
+        campaignId: selectedCampaignId,
+        adminMenu: adminInitialMenu,
+      });
+      window.history.replaceState(
+        {
+          route: currentRoute,
+          campaignId: selectedCampaignId,
+          adminMenu: adminInitialMenu,
+          detailBackRoute,
+        },
+        '',
+        url,
+      );
+    }
+  }, []);
 
   useEffect(() => {
     const onUnauthorized = () => {
-      setCurrentRoute('login');
+      navigate('login', { replace: true });
     };
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
     return () => {
       window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
     };
-  }, []);
+  }, [navigate]);
 
   const handleLogout = () => {
     logout();
-    setCurrentRoute('home');
+    navigate('home', { replace: true });
   };
 
   const openCampaignDetail = (campaignId: string, backRoute: string) => {
-    setSelectedCampaignId(campaignId);
-    setDetailBackRoute(backRoute);
-    setCurrentRoute('project-detail');
+    navigate('project-detail', { campaignId, backRoute });
   };
 
   const handleSelectCampaign = (campaignId: string) => {
@@ -103,15 +348,15 @@ export const AppRouter: FC = () => {
   };
 
   const handleCreatorNavigate = (itemId: string) => {
-    if (itemId === 'panel') {
+    if (itemId === 'panel' || itemId === 'creator') {
       navigate('creator');
       return;
     }
-    if (itemId === 'my-projects') {
+    if (itemId === 'my-projects' || itemId === 'creator-projects') {
       navigate('creator-projects');
       return;
     }
-    if (itemId === 'verification') {
+    if (itemId === 'verification' || itemId === 'creator-verification') {
       navigate('creator-verification');
       return;
     }
@@ -121,13 +366,19 @@ export const AppRouter: FC = () => {
   };
 
   const openCreateCampaign = () => {
-    setEditingCampaignId(null);
     navigate('creator-campaign-create');
   };
 
   const continueCampaign = (campaignId: string) => {
-    setEditingCampaignId(campaignId);
-    setCurrentRoute('creator-campaign-create');
+    navigate('creator-campaign-create', { campaignId });
+  };
+
+  const handleBackFromDetail = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate(detailBackRoute);
+    }
   };
 
   const activeRoute = resolveAccessibleRoute(currentRoute, user?.role, isBootstrapping);
@@ -152,13 +403,30 @@ export const AppRouter: FC = () => {
           />
         );
       case 'explore-projects':
-        return <ExploreProjectsPage onSelectProject={handleSelectCampaign} />;
+        return (
+          <ExploreProjectsPage
+            onSelectProject={handleSelectCampaign}
+            onNavigate={navigate}
+          />
+        );
       case 'project-detail':
         return (
           <ProjectDetailPage
             campaignId={selectedCampaignId}
-            onBack={() => navigate(detailBackRoute)}
-            onSponsor={() => navigate(isAuthenticated ? 'sponsor' : 'login')}
+            onBack={handleBackFromDetail}
+            onSponsor={() =>
+              navigate('contribution-checkout', { campaignId: selectedCampaignId })
+            }
+          />
+        );
+      case 'contribution-checkout':
+        return (
+          <ContributionCheckoutPage
+            campaignId={selectedCampaignId}
+            onBack={() =>
+              navigate('project-detail', { campaignId: selectedCampaignId, backRoute: 'explore-projects' })
+            }
+            onFinished={() => navigate('sponsor')}
           />
         );
       case 'how-it-works':
@@ -228,7 +496,6 @@ export const AppRouter: FC = () => {
             key={editingCampaignId ?? 'new-campaign'}
             campaignId={editingCampaignId}
             onExit={() => {
-              setEditingCampaignId(null);
               navigate('creator-projects');
             }}
             onNavigate={handleCreatorNavigate}
@@ -236,7 +503,16 @@ export const AppRouter: FC = () => {
           />
         );
       case 'sponsor':
-        return <SponsorDashboardPage onLogout={handleLogout} />;
+        return (
+          <SponsorDashboardPage
+            onLogout={handleLogout}
+            onExplore={() => navigate('explore-projects')}
+            onOpenCampaign={(campaignId) =>
+              navigate('project-detail', { campaignId, backRoute: 'sponsor' })
+            }
+            onResumeCheckout={(campaignId) => navigate('contribution-checkout', { campaignId })}
+          />
+        );
       case 'administration':
         return (
           <AdminKycVerificationPage
@@ -286,90 +562,19 @@ export const AppRouter: FC = () => {
         />
         <main className="brotar-main-content">{renderCurrentView()}</main>
         <Footer />
+        <BottomNavBar
+          activeRoute={activeRoute}
+          onRouteChange={navigate}
+          isAuthenticated={isAuthenticated}
+        />
       </>
     );
   };
 
   return (
     <div className="brotar-app-layout">
-      <div className="feature-quick-switcher">
-        <span className="switcher-label">Navegación de Features:</span>
-        <div className="switcher-buttons">
-          <button
-            className={`switch-tag ${activeRoute === 'home' ? 'active' : ''}`}
-            onClick={() => navigate('home')}
-          >
-            Home
-          </button>
-          <button
-            className={`switch-tag ${activeRoute === 'explore-projects' ? 'active' : ''}`}
-            onClick={() => navigate('explore-projects')}
-          >
-            Explorar
-          </button>
-          <button
-            className={`switch-tag ${activeRoute === 'campaigns' ? 'active' : ''}`}
-            onClick={() => navigate('campaigns')}
-          >
-            Campañas
-          </button>
-          <button
-            className={`switch-tag ${activeRoute === 'login' ? 'active' : ''}`}
-            onClick={() => navigate('login')}
-          >
-            Auth (Login)
-          </button>
-          <button
-            className={`switch-tag ${activeRoute === 'creator' ? 'active' : ''}`}
-            onClick={() => navigate('creator')}
-          >
-            Creator Panel
-          </button>
-          <button
-            className={`switch-tag ${activeRoute === 'creator-projects' ? 'active' : ''}`}
-            onClick={() => navigate('creator-projects')}
-          >
-            Mis proyectos
-          </button>
-          <button
-            className={`switch-tag ${activeRoute === 'creator-verification' ? 'active' : ''}`}
-            onClick={() => navigate('creator-verification')}
-          >
-            Verificación
-          </button>
-          <button
-            className={`switch-tag ${activeRoute === 'creator-campaign-create' ? 'active' : ''}`}
-            onClick={() => navigate('creator-campaign-create')}
-          >
-            Crear campaña
-          </button>
-          <button
-            className={`switch-tag ${activeRoute === 'administration' ? 'active' : ''}`}
-            onClick={() => {
-              setAdminInitialMenu(undefined);
-              navigate('administration');
-            }}
-          >
-            Admin
-          </button>
-          <button
-            className="switch-tag"
-            onClick={() => {
-              setAdminInitialMenu('revision');
-              navigate('administration');
-            }}
-          >
-            Admin Review
-          </button>
-          {isAuthenticated ? (
-            <button className="switch-tag" onClick={handleLogout}>
-              Logout ({homeRoute})
-            </button>
-          ) : null}
-        </div>
-      </div>
-
       {renderShell()}
     </div>
   );
 };
+

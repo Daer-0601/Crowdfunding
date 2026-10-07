@@ -1,17 +1,58 @@
 import type { FC } from 'react';
-import { useEffect, useState } from 'react';
-import { Card, Button, formatCurrency, formatPercentage } from '../../../shared/index.ts';
+import { useEffect, useState, useMemo } from 'react';
+import {
+  X,
+  Sprout,
+  Sparkles,
+  ChevronRight,
+  Bookmark,
+  Users,
+  Heart,
+  Target,
+  Plus,
+  Compass,
+  Share2,
+  AlertCircle,
+} from 'lucide-react';
+import { formatCurrency, formatPercentage } from '../../../shared/index.ts';
 import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { ProjectQuickPreviewModal } from './components/ProjectQuickPreviewModal.tsx';
+import { useAuth } from '../../auth/context/useAuth.ts';
+import './ExploreProjectsPage.css';
 
 export interface ExploreProjectsPageProps {
   onSelectProject?: (projectId: string) => void;
+  onNavigate?: (route: string) => void;
 }
 
-export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({ onSelectProject }) => {
+const CATEGORIES = [
+  { id: 'all', label: 'Para ti' },
+  { id: 'ambiental', label: 'Naturaleza' },
+  { id: 'social', label: 'Comunidad' },
+  { id: 'educacion', label: 'Educación' },
+  { id: 'productivo', label: 'Productivo' },
+  { id: 'salud', label: 'Salud' },
+  { id: 'cultura', label: 'Cultura' },
+];
+
+export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
+  onSelectProject,
+  onNavigate,
+}) => {
+  const { isAuthenticated } = useAuth();
   const [campaigns, setCampaigns] = useState<CampaignResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Search & Filter
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+
+  // Quick Preview modal
+  const [previewCampaign, setPreviewCampaign] = useState<CampaignResponse | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,70 +80,400 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({ onSelectProj
     };
   }, []);
 
+  const handleToggleBookmark = (campaignId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(campaignId)) {
+        next.delete(campaignId);
+      } else {
+        next.add(campaignId);
+      }
+      return next;
+    });
+  };
+
+  const handleOpenPreview = (campaign: CampaignResponse, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setPreviewCampaign(campaign);
+    setIsPreviewOpen(true);
+  };
+
+  const handleClosePreview = () => {
+    setIsPreviewOpen(false);
+    setPreviewCampaign(null);
+  };
+
+  const filteredCampaigns = useMemo(() => {
+    return campaigns.filter((camp) => {
+      const matchesCategory =
+        selectedCategory === 'all' ||
+        camp.category.toLowerCase() === selectedCategory.toLowerCase();
+
+      const query = searchQuery.trim().toLowerCase();
+      const matchesQuery =
+        !query ||
+        camp.title.toLowerCase().includes(query) ||
+        (camp.shortSummary && camp.shortSummary.toLowerCase().includes(query)) ||
+        (camp.location && camp.location.toLowerCase().includes(query));
+
+      return matchesCategory && matchesQuery;
+    });
+  }, [campaigns, selectedCategory, searchQuery]);
+
   return (
-    <div className="feature-page explore-page">
-      <div className="page-header">
-        <h1 className="page-title">Explorar Proyectos Verdes</h1>
-        <p className="page-subtitle">
-          Descubre iniciativas ecológicas publicadas y apóyalas directamente.
-        </p>
-      </div>
+    <div className="brotar-explore-root">
+      <div className="brotar-explore-layout">
+        {/* Main Feed Column */}
+        <div className="brotar-explore-main">
+          {/* Hero Banner Card */}
+          <section className="brotar-hero-banner">
+            <div className="brotar-hero-banner__ring-1" />
+            <div className="brotar-hero-banner__ring-2" />
 
-      {isLoading ? <p>Cargando proyectos publicados…</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
-      {!isLoading && !error && campaigns.length === 0 ? (
-        <p>No hay proyectos publicados por ahora.</p>
-      ) : null}
+            <div className="brotar-hero-banner__content">
+              <div className="brotar-hero-banner__badge">
+                <Sparkles size={14} />
+                <span>Impacto que sí se siente</span>
+              </div>
 
-      <div className="projects-grid">
-        {campaigns.map((campaign) => {
-          const currency = campaign.currency || 'BOB';
-          const percentage = formatPercentage(campaign.currentAmount, campaign.goalAmount);
-          return (
-            <Card key={campaign.id} className="project-card" padding="lg">
-              {campaign.coverImageUrl ? (
-                <img
-                  src={campaign.coverImageUrl}
-                  alt=""
-                  style={{ width: '100%', maxHeight: 140, objectFit: 'cover', borderRadius: 8 }}
-                />
-              ) : (
-                <div className="project-icon-banner">🌱</div>
-              )}
-              <div className="project-category-badge">{campaign.category}</div>
-              <h3 className="project-title">{campaign.title}</h3>
-              <p className="project-desc">
-                {campaign.shortSummary || 'Campaña publicada en Brotar.'}
+              <h1 className="brotar-hero-banner__title">
+                Lo que crece contigo,
+                <br />
+                <span className="brotar-hero-banner__title--highlight">
+                  transforma Bolivia.
+                </span>
+              </h1>
+
+              <p className="brotar-hero-banner__desc">
+                Descubre proyectos reales, conoce a quienes los hacen posibles y elige dónde dejar tu huella.
               </p>
 
-              <div className="project-progress-container">
-                <div className="progress-bar-bg">
-                  <div className="progress-bar-fill" style={{ width: `${percentage}%` }} />
+              <button
+                type="button"
+                className="brotar-hero-banner__cta"
+                onClick={() => {
+                  const exploreEl = document.getElementById('explorar-seccion');
+                  exploreEl?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                <span>Explorar proyectos</span>
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </section>
+
+          {/* Discover Header */}
+          <section id="explorar-seccion" className="brotar-discover-section">
+            <div className="brotar-discover-header">
+              <div>
+                <p className="brotar-discover-eyebrow">Descubre</p>
+                <h2 className="brotar-discover-title">Proyectos cerca de ti</h2>
+              </div>
+
+              <button
+                type="button"
+                className="brotar-discover-view-all"
+                onClick={() => {
+                  setSelectedCategory('all');
+                  setSearchQuery('');
+                }}
+              >
+                <span>Ver todos</span>
+                <ChevronRight size={15} />
+              </button>
+            </div>
+
+            {/* Active search tag if query present */}
+            {searchQuery ? (
+              <div className="brotar-active-search-chip">
+                <span>Resultados para: <strong>"{searchQuery}"</strong></span>
+                <button
+                  type="button"
+                  className="brotar-search-chip-close"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Limpiar búsqueda"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            ) : null}
+
+            {/* Category Filter Pills (No search box in body) */}
+            <div className="brotar-category-pills">
+              {CATEGORIES.map((cat) => {
+                const isSelected = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={`brotar-pill ${isSelected ? 'brotar-pill--active' : ''}`}
+                    onClick={() => setSelectedCategory(cat.id)}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {error ? (
+              <div className="brotar-alert-error" role="alert">
+                <AlertCircle size={16} />
+                <span>{error}</span>
+              </div>
+            ) : null}
+
+            {/* Skeletons Loading State */}
+            {isLoading ? (
+              <div className="brotar-cards-grid">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="brotar-skeleton-card">
+                    <div className="brotar-skeleton-media" />
+                    <div className="brotar-skeleton-body">
+                      <div className="brotar-skeleton-line short" />
+                      <div className="brotar-skeleton-line title" />
+                      <div className="brotar-skeleton-meter" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Empty State */}
+            {!isLoading && !error && filteredCampaigns.length === 0 ? (
+              <div className="brotar-empty-state">
+                <div className="brotar-empty-state__icon">
+                  <Sprout size={36} />
                 </div>
-                <div className="progress-metrics">
-                  <span className="metric-current">
-                    {formatCurrency(campaign.currentAmount, currency)}
-                  </span>
-                  <span className="metric-percentage">{percentage}%</span>
+                <h3>No hay proyectos en esta categoría</h3>
+                <p>Prueba seleccionando otra categoría o limpiando la búsqueda.</p>
+                <button
+                  type="button"
+                  className="brotar-btn-green"
+                  onClick={() => {
+                    setSelectedCategory('all');
+                    setSearchQuery('');
+                  }}
+                >
+                  Ver todos los proyectos
+                </button>
+              </div>
+            ) : null}
+
+            {/* Campaign Cards Grid */}
+            {!isLoading && !error && filteredCampaigns.length > 0 ? (
+              <div className="brotar-cards-grid">
+                {filteredCampaigns.map((camp) => {
+                  const currency = camp.currency || 'BOB';
+                  const progress = formatPercentage(camp.currentAmount, camp.goalAmount);
+                  const isSaved = savedIds.has(camp.id);
+                  const categoryLabel =
+                    camp.category.charAt(0).toUpperCase() + camp.category.slice(1);
+
+                  // Extract author initials
+                  const authorInitials = camp.title
+                    .split(' ')
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0].toUpperCase())
+                    .join('') || 'BR';
+
+                  return (
+                    <article
+                      key={camp.id}
+                      className="brotar-project-card"
+                      onClick={() => onSelectProject?.(camp.id)}
+                    >
+                      {/* Media Image */}
+                      <div className="brotar-project-card__media">
+                        {camp.coverImageUrl ? (
+                          <img
+                            src={camp.coverImageUrl}
+                            alt={camp.title}
+                            loading="lazy"
+                            className="brotar-project-card__img"
+                          />
+                        ) : (
+                          <div className="brotar-project-card__placeholder">
+                            <Sprout size={36} />
+                          </div>
+                        )}
+
+                        <div className="brotar-project-card__overlay">
+                          <span className="brotar-project-card__category-badge">
+                            {categoryLabel}
+                          </span>
+
+                          <button
+                            type="button"
+                            className={`brotar-project-card__bookmark ${
+                              isSaved ? 'is-saved' : ''
+                            }`}
+                            onClick={(e) => handleToggleBookmark(camp.id, e)}
+                            aria-label="Guardar proyecto"
+                          >
+                            <Bookmark size={16} fill={isSaved ? '#0E4B34' : 'none'} />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Content Body */}
+                      <div className="brotar-project-card__body">
+                        {/* Creator & Location meta */}
+                        <div className="brotar-project-card__meta">
+                          <span className="brotar-project-card__initials">
+                            {authorInitials}
+                          </span>
+                          <span className="brotar-project-card__author">
+                            {camp.location || 'Bolivia'}
+                          </span>
+                        </div>
+
+                        {/* Title */}
+                        <h3 className="brotar-project-card__title" title={camp.title}>
+                          {camp.title}
+                        </h3>
+
+                        {/* Financial Metrics */}
+                        <div className="brotar-project-card__funding">
+                          <div>
+                            <p className="brotar-funding-amount">
+                              {formatCurrency(camp.currentAmount, currency)}
+                            </p>
+                            <p className="brotar-funding-target">
+                              recaudados de {formatCurrency(camp.goalAmount, currency)}
+                            </p>
+                          </div>
+                          <span className="brotar-funding-percentage">
+                            {progress}%
+                          </span>
+                        </div>
+
+                        {/* Gradient Progress Bar */}
+                        <div className="brotar-progress-track">
+                          <div
+                            className="brotar-progress-fill"
+                            style={{ width: `${Math.min(100, progress)}%` }}
+                          />
+                        </div>
+
+                        {/* Card Footer */}
+                        <div className="brotar-project-card__footer">
+                          <span className="brotar-footer-stat">
+                            <Users size={14} />
+                            <span>Comunidad</span>
+                          </span>
+
+                          <span className="brotar-footer-stat">
+                            {camp.fundingModel === 'flexible' ? 'Flexible' : 'Todo o Nada'}
+                          </span>
+
+                          <button
+                            type="button"
+                            className="brotar-card-action-btn"
+                            onClick={(e) => handleOpenPreview(camp, e)}
+                          >
+                            <Heart size={14} />
+                            <span>Explorar</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : null}
+          </section>
+        </div>
+
+        {/* Right Sidebar Column (Desktop) */}
+        <aside className="brotar-explore-sidebar">
+          <div className="brotar-sidebar-sticky">
+            {/* User Impact Card */}
+            <section className="brotar-sidebar-card">
+              <div className="brotar-sidebar-card__header">
+                <h3 className="brotar-sidebar-card__title">Tu impacto</h3>
+                <span className="brotar-sidebar-card__icon-box">
+                  <Target size={18} />
+                </span>
+              </div>
+
+              <p className="brotar-sidebar-card__amount">
+                {isAuthenticated ? 'Bs 450' : 'Bs 0'}
+              </p>
+              <p className="brotar-sidebar-card__subtext">aportados este año</p>
+
+              <div className="brotar-sidebar-highlight-box">
+                <div className="brotar-sidebar-highlight-box__avatar">
+                  <Sprout size={16} />
+                </div>
+                <div>
+                  <p className="brotar-sidebar-highlight-box__title">
+                    Tu brote está creciendo
+                  </p>
+                  <p className="brotar-sidebar-highlight-box__desc">
+                    {isAuthenticated ? 'Has apoyado 3 proyectos' : 'Únete a la comunidad verde'}
+                  </p>
                 </div>
               </div>
 
-              <div className="project-footer">
-                <span className="backers-count">
-                  Meta {formatCurrency(campaign.goalAmount, currency)}
-                </span>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => onSelectProject?.(campaign.id)}
-                >
-                  Ver Detalles
-                </Button>
+              <button
+                type="button"
+                className="brotar-sidebar-link-btn"
+                onClick={() => onNavigate?.(isAuthenticated ? 'sponsor' : 'login')}
+              >
+                <span>Ver mi impacto</span>
+                <ChevronRight size={15} />
+              </button>
+            </section>
+
+            {/* Create Project CTA Card */}
+            <section className="brotar-sidebar-card brotar-sidebar-card--green">
+              <div className="brotar-sidebar-card__plus-box">
+                <Plus size={20} />
               </div>
-            </Card>
-          );
-        })}
+
+              <h3 className="brotar-sidebar-card__cta-title">
+                ¿Tienes una idea que puede brotar?
+              </h3>
+
+              <p className="brotar-sidebar-card__cta-desc">
+                Convierte tu proyecto en un movimiento con el apoyo de tu comunidad.
+              </p>
+
+              <button
+                type="button"
+                className="brotar-sidebar-publish-btn"
+                onClick={() =>
+                  onNavigate?.(isAuthenticated ? 'creator-campaign-create' : 'login')
+                }
+              >
+                Publicar proyecto
+              </button>
+            </section>
+
+            {/* Footer Metadata */}
+            <div className="brotar-sidebar-meta-row">
+              <span className="brotar-sidebar-meta-item">
+                <Compass size={13} />
+                <span>Bolivia</span>
+              </span>
+              <span className="brotar-sidebar-meta-item">
+                <Share2 size={13} />
+                <span>Impacto compartido</span>
+              </span>
+            </div>
+          </div>
+        </aside>
       </div>
+
+      {/* Quick Preview Modal */}
+      <ProjectQuickPreviewModal
+        campaign={previewCampaign}
+        isOpen={isPreviewOpen}
+        onClose={handleClosePreview}
+        onViewFullDetail={(id) => onSelectProject?.(id)}
+      />
     </div>
   );
 };

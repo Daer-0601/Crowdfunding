@@ -8,40 +8,41 @@ datasource db {
 }
 
 model Campaign {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  owner_user_id     String            @db.Uuid
-  organization_id   String?           @db.Uuid
-  category          campaign_category
-  title             String
-  slug              String            @unique
-  location          String?
-  short_summary     String?
-  cover_image_url   String?
-  campaign_type     campaign_type
-  funding_model     funding_model
-  goal_amount       Decimal           @db.Decimal(12, 2)
-  current_amount    Decimal           @default(0) @db.Decimal(12, 2)
-  currency          String            @default("BOB")
-  start_date        DateTime?         @db.Date
-  end_date          DateTime?         @db.Date
-  status            campaign_status   @default(draft)
-  problem           String?
-  solution          String?
-  beneficiaries     String?
-  expected_impact   String?
-  impact_indicators String?
-  review_notes              String?
-  review_rejection_reason   String?
-  created_at        DateTime          @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime          @default(now()) @db.Timestamptz(6)
-  published_at      DateTime?         @db.Timestamptz(6)
-  campaign_media    campaign_media[]
-  campaign_reviews  campaign_reviews[]
-  organizations     organizations?    @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  users             users             @relation(fields: [owner_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  contributions     contributions[]
-  disbursements     disbursements[]
-  disputes          disputes[]
+  id                      String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_user_id           String             @db.Uuid
+  organization_id         String?            @db.Uuid
+  category                campaign_category
+  title                   String
+  slug                    String             @unique
+  location                String?
+  short_summary           String?
+  cover_image_url         String?
+  campaign_type           campaign_type
+  funding_model           funding_model
+  goal_amount             Decimal            @db.Decimal(12, 2)
+  current_amount          Decimal            @default(0) @db.Decimal(12, 2)
+  currency                String             @default("BOB")
+  start_date              DateTime?          @db.Date
+  end_date                DateTime?          @db.Date
+  status                  campaign_status    @default(draft)
+  problem                 String?
+  solution                String?
+  beneficiaries           String?
+  expected_impact         String?
+  impact_indicators       String?
+  review_notes            String?
+  review_rejection_reason String?
+  created_at              DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime           @default(now()) @db.Timestamptz(6)
+  published_at            DateTime?          @db.Timestamptz(6)
+  campaign_media          campaign_media[]
+  campaign_reviews        campaign_reviews[]
+  campaign_updates        campaign_updates[]
+  organizations           organizations?     @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                   users              @relation(fields: [owner_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  contributions           contributions[]
+  disbursements           disbursements[]
+  disputes                disputes[]
 
   @@index([category], map: "idx_campaigns_category")
   @@index([status], map: "idx_campaigns_status")
@@ -73,6 +74,26 @@ model campaign_media {
   campaigns   Campaign   @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([campaign_id], map: "idx_campaign_media_campaign_id")
+}
+
+model campaign_updates {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id    String           @db.Uuid
+  author_user_id String           @db.Uuid
+  title          String
+  body           String
+  image_url      String?
+  visibility     visibility_scope @default(public)
+  published_at   DateTime?        @db.Timestamptz(6)
+  created_at     DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime         @default(now()) @db.Timestamptz(6)
+
+  campaigns Campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  author    users    @relation("campaign_update_author", fields: [author_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([campaign_id], map: "idx_campaign_updates_campaign_id")
+  @@index([created_at], map: "idx_campaign_updates_created_at")
+  @@map("campaign_updates")
 }
 
 model organization_members {
@@ -128,7 +149,8 @@ model users {
   created_at            DateTime                @default(now()) @db.Timestamptz(6)
   updated_at            DateTime                @default(now()) @db.Timestamptz(6)
   campaigns             Campaign[]
-  campaign_reviews      campaign_reviews[]          @relation("campaign_reviewer")
+  campaign_reviews      campaign_reviews[]      @relation("campaign_reviewer")
+  campaign_updates      campaign_updates[]      @relation("campaign_update_author")
   organization_members  organization_members[]
   password_reset_tokens password_reset_tokens[]
 
@@ -200,6 +222,11 @@ enum kyc_status {
   requires_documentation
 }
 
+enum visibility_scope {
+  public
+  supporters_only
+}
+
 // ============================================================================
 // MODULO DE FINANZAS (ADMINISTRACION)
 // Tablas nuevas. No se modifica ninguna columna existente del equipo: en los
@@ -225,6 +252,18 @@ model contributions {
   created_at        DateTime            @default(now()) @db.Timestamptz(6)
   updated_at        DateTime            @default(now()) @db.Timestamptz(6)
 
+  // --- Flujo de aporte del patrocinador ---
+  contribution_type contribution_type @default(donation)
+  /// Recompensa elegida. Queda sin clave foranea a proposito: la tabla
+  /// campaign_rewards todavia no existe en la base. Cuando Eduardo la suba,
+  /// se agrega la relacion en una migracion aparte.
+  reward_id         String?           @db.Uuid
+  supporter_message String?
+  is_anonymous      Boolean           @default(false)
+  cancelled_at      DateTime?         @db.Timestamptz(6)
+  /// Motivo del rechazo que devolvio la pasarela.
+  failure_reason    String?
+
   campaigns       Campaign                  @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users           users                     @relation(fields: [sponsor_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   reconciliations payment_reconciliations[]
@@ -233,6 +272,8 @@ model contributions {
   @@index([campaign_id], map: "idx_contributions_campaign_id")
   @@index([status], map: "idx_contributions_status")
   @@index([paid_at], map: "idx_contributions_paid_at")
+  @@index([sponsor_user_id], map: "idx_contributions_sponsor_user_id")
+  @@index([reward_id], map: "idx_contributions_reward_id")
 }
 
 /// Discrepancias entre lo registrado en Brotar y lo que reporta la pasarela.
@@ -336,6 +377,16 @@ enum contribution_status {
   expired
   failed
   refunded
+  cancelled
+}
+
+/// Que esta comprando el patrocinador. Se guarda en el aporte en vez de
+/// deducirse de la campana, porque el tipo de la campana puede cambiar y el
+/// aporte tiene que seguir reflejando lo que se acordo al pagarlo.
+enum contribution_type {
+  donation
+  reward
+  presale
 }
 
 enum discrepancy_type {

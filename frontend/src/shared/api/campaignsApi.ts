@@ -110,6 +110,8 @@ export interface CampaignResponse {
   impactIndicators: string | null;
   reviewNotes: string | null;
   reviewRejectionReason: string | null;
+  creatorName?: string | null;
+  organizationName?: string | null;
   progressPercentage: number;
   createdAt: string;
   updatedAt: string;
@@ -194,4 +196,47 @@ export const campaignsApi = {
     const { data } = await apiClient.post<{ url: string }>('/campaigns/cover-image', formData);
     return data.url;
   },
+
+  async getUpdates(campaignId: string): Promise<CampaignUpdateItem[]> {
+    const { data } = await apiClient.get<CampaignUpdateItem[]>(`/campaigns/${campaignId}/updates`);
+    return data;
+  },
+
+  async createUpdate(
+    campaignId: string,
+    payload: CreateCampaignUpdatePayload,
+  ): Promise<CampaignUpdateItem> {
+    const { data } = await apiClient.post<CampaignUpdateItem>(
+      `/campaigns/${campaignId}/updates`,
+      payload,
+    );
+    return data;
+  },
+
+  async deleteUpdate(campaignId: string, updateId: string): Promise<void> {
+    await apiClient.delete(`/campaigns/${campaignId}/updates/${updateId}`);
+  },
 };
+
+export interface CampaignUpdateItem {
+  id: string;
+  campaignId: string;
+  authorUserId: string;
+  authorName?: string;
+  authorAvatarUrl?: string | null;
+  title: string;
+  body: string;
+  imageUrl: string | null;
+  visibility: 'public' | 'supporters_only';
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCampaignUpdatePayload {
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  visibility?: 'public' | 'supporters_only';
+}
+

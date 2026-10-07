@@ -12,8 +12,16 @@ function decimalToNumber(value: Prisma.Decimal | number): number {
   return value.toNumber();
 }
 
+export type PrismaCampaignWithRelations = PrismaCampaign & {
+  users?: { full_name?: string | null; organization_name?: string | null } | null;
+  organizations?: { legal_name?: string | null } | null;
+};
+
 export class PrismaCampaignMapper {
-  public static toDomain(raw: PrismaCampaign): Campaign {
+  public static toDomain(raw: PrismaCampaignWithRelations): Campaign {
+    const creatorName = raw.users?.full_name ?? null;
+    const organizationName = raw.organizations?.legal_name ?? raw.users?.organization_name ?? null;
+
     return Campaign.reconstitute({
       id: raw.id,
       ownerUserId: raw.owner_user_id,
@@ -39,6 +47,8 @@ export class PrismaCampaignMapper {
       impactIndicators: raw.impact_indicators,
       reviewNotes: raw.review_notes ?? null,
       reviewRejectionReason: raw.review_rejection_reason ?? null,
+      creatorName,
+      organizationName,
       createdAt: raw.created_at,
       updatedAt: raw.updated_at,
       publishedAt: raw.published_at,

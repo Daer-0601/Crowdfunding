@@ -1,0 +1,361 @@
+import type { ChangeEvent } from 'react';
+import { Button, Input } from '../../../../shared/index.ts';
+import { CampaignCreationNav } from '../components/CampaignCreationNav.tsx';
+import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
+import { useItemEditor } from '../hooks/useItemEditor.ts';
+import {
+  EMPTY_ACTIVITY_FORM,
+  EMPTY_BUDGET_FORM,
+  createLocalId,
+  formatBob,
+  formatIsoDate,
+  validateActivity,
+  validateBudgetItem,
+} from '../planningValidation.ts';
+import type { BudgetItem, CampaignPlanningDraft, PlanActivity } from '../types.ts';
+import '../components/WizardPanel.css';
+
+export interface StepPlanBudgetProps {
+  planning: CampaignPlanningDraft;
+  goalAmount: number | null;
+  onChange: (patch: Partial<CampaignPlanningDraft>) => void;
+  onNext: () => void;
+  onPrevious: () => void;
+}
+
+export function StepPlanBudget({
+  planning,
+  goalAmount,
+  onChange,
+  onNext,
+  onPrevious,
+}: StepPlanBudgetProps) {
+  const activityEditor = useItemEditor(EMPTY_ACTIVITY_FORM, validateActivity);
+  const budgetEditor = useItemEditor(EMPTY_BUDGET_FORM, validateBudgetItem);
+  const { activities, budgetItems } = planning;
+
+  const totalBudget = budgetItems.reduce((sum, item) => sum + item.amount, 0);
+  const exceedsGoal = goalAmount !== null && goalAmount > 0 && totalBudget > goalAmount;
+
+  const saveActivity = () => {
+    activityEditor.submit((values, editingId) => {
+      const activity: PlanActivity = {
+        id: editingId ?? createLocalId(),
+        name: values.name.trim(),
+        description: values.description.trim(),
+        startDate: values.startDate,
+        endDate: values.endDate,
+      };
+      onChange({
+        activities: editingId
+          ? activities.map((item) => (item.id === editingId ? activity : item))
+          : [...activities, activity],
+      });
+    });
+  };
+
+  const removeActivity = (id: string) => {
+    if (activityEditor.editingId === id) {
+      activityEditor.reset();
+    }
+    onChange({ activities: activities.filter((item) => item.id !== id) });
+  };
+
+  const saveBudgetItem = () => {
+    budgetEditor.submit((values, editingId) => {
+      const item: BudgetItem = {
+        id: editingId ?? createLocalId(),
+        concept: values.concept.trim(),
+        amount: Number(values.amount),
+      };
+      onChange({
+        budgetItems: editingId
+          ? budgetItems.map((current) => (current.id === editingId ? item : current))
+          : [...budgetItems, item],
+      });
+    });
+  };
+
+  const removeBudgetItem = (id: string) => {
+    if (budgetEditor.editingId === id) {
+      budgetEditor.reset();
+    }
+    onChange({ budgetItems: budgetItems.filter((item) => item.id !== id) });
+  };
+
+  return (
+    <section className="wizard-wide">
+      <CampaignStepProgress step={4} />
+
+      <div className="wizard-wide__layout">
+        <CampaignCreationNav currentStep={4} />
+
+        <div className="wizard-wide__content">
+          <header className="wizard-wide__header">
+            <h1>Plan de trabajo y presupuesto</h1>
+            <p>Qué se va a hacer, cuándo y con cuánto.</p>
+          </header>
+
+          <div className="wizard-wide__grid">
+            <section className="wizard-panel" aria-labelledby="plan-activities-title">
+              <div className="wizard-panel__head">
+                <h2 className="wizard-panel__title" id="plan-activities-title">
+                  Actividades y cronograma
+                </h2>
+                <span className="wizard-panel__count">
+                  {activities.length} {activities.length === 1 ? 'actividad' : 'actividades'}
+                </span>
+              </div>
+
+              {activities.length === 0 ? (
+                <p className="wizard-panel__empty">
+                  Aún no registraste actividades. Agrega las fases principales del proyecto.
+                </p>
+              ) : (
+                <ol className="wizard-list">
+                  {activities.map((activity, index) => (
+                    <li
+                      key={activity.id}
+                      className={`wizard-item ${activityEditor.editingId === activity.id ? 'is-editing' : ''}`}
+                    >
+                      <div className="wizard-item__head">
+                        <p className="wizard-item__title">
+                          Fase {index + 1}: {activity.name}
+                        </p>
+                      </div>
+                      {activity.description ? (
+                        <p className="wizard-item__desc">{activity.description}</p>
+                      ) : null}
+                      <div className="wizard-item__meta">
+                        <div>
+                          <span className="wizard-item__meta-label">Inicio</span>
+                          <span className="wizard-item__meta-value">
+                            {formatIsoDate(activity.startDate)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="wizard-item__meta-label">Fin</span>
+                          <span className="wizard-item__meta-value">
+                            {formatIsoDate(activity.endDate)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="wizard-item__actions">
+                        <button
+                          type="button"
+                          className="wizard-link-btn"
+                          onClick={() =>
+                            activityEditor.startEdit(activity.id, {
+                              name: activity.name,
+                              description: activity.description,
+                              startDate: activity.startDate,
+                              endDate: activity.endDate,
+                            })
+                          }
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="wizard-link-btn wizard-link-btn--danger"
+                          onClick={() => removeActivity(activity.id)}
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              <h3 className="wizard-panel__subtitle">
+                {activityEditor.editingId ? 'Editar actividad' : 'Nueva actividad'}
+              </h3>
+              <div className="wizard-form">
+                <Input
+                  label="Actividad o fase"
+                  name="plan-activity-name"
+                  required
+                  maxLength={120}
+                  value={activityEditor.values.name}
+                  placeholder="Nombre de la actividad"
+                  error={activityEditor.errors.name}
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                    activityEditor.setField('name', event.target.value)
+                  }
+                />
+                <div className="wizard-field">
+                  <label className="wizard-field__label" htmlFor="plan-activity-description">
+                    Descripción
+                  </label>
+                  <textarea
+                    id="plan-activity-description"
+                    className="wizard-textarea"
+                    rows={3}
+                    maxLength={500}
+                    value={activityEditor.values.description}
+                    placeholder="Qué se realizará en esta fase"
+                    onChange={(event) =>
+                      activityEditor.setField('description', event.target.value)
+                    }
+                  />
+                </div>
+                <div className="wizard-form__row">
+                  <Input
+                    label="Inicio"
+                    name="plan-activity-start"
+                    type="date"
+                    required
+                    value={activityEditor.values.startDate}
+                    error={activityEditor.errors.startDate}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                      activityEditor.setField('startDate', event.target.value)
+                    }
+                  />
+                  <Input
+                    label="Fin"
+                    name="plan-activity-end"
+                    type="date"
+                    required
+                    min={activityEditor.values.startDate || undefined}
+                    value={activityEditor.values.endDate}
+                    error={activityEditor.errors.endDate}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                      activityEditor.setField('endDate', event.target.value)
+                    }
+                  />
+                </div>
+                <div className="wizard-form__actions">
+                  {activityEditor.editingId ? (
+                    <Button variant="tertiary" onClick={activityEditor.reset}>
+                      Cancelar
+                    </Button>
+                  ) : null}
+                  <Button variant="secondary" onClick={saveActivity}>
+                    {activityEditor.editingId ? 'Guardar cambios' : 'Añadir actividad'}
+                  </Button>
+                </div>
+              </div>
+            </section>
+
+            <section className="wizard-panel" aria-labelledby="plan-budget-title">
+              <div className="wizard-panel__head">
+                <h2 className="wizard-panel__title" id="plan-budget-title">
+                  Presupuesto y gastos
+                </h2>
+              </div>
+
+              {budgetItems.length === 0 ? (
+                <p className="wizard-panel__empty">Aún no registraste gastos.</p>
+              ) : (
+                <ul className="wizard-budget-list">
+                  {budgetItems.map((item) => (
+                    <li key={item.id} className="wizard-budget-row">
+                      <span className="wizard-budget-row__concept">{item.concept}</span>
+                      <span className="wizard-budget-row__right">
+                        <span className="wizard-budget-row__amount">{formatBob(item.amount)}</span>
+                        <button
+                          type="button"
+                          className="wizard-link-btn"
+                          aria-label={`Editar gasto ${item.concept}`}
+                          onClick={() =>
+                            budgetEditor.startEdit(item.id, {
+                              concept: item.concept,
+                              amount: String(item.amount),
+                            })
+                          }
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="wizard-link-btn wizard-link-btn--danger"
+                          aria-label={`Eliminar gasto ${item.concept}`}
+                          onClick={() => removeBudgetItem(item.id)}
+                        >
+                          Quitar
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="wizard-budget-total" aria-live="polite">
+                <span className="wizard-budget-total__label">Total requerido</span>
+                <strong className="wizard-budget-total__value">{formatBob(totalBudget)}</strong>
+              </div>
+
+              {goalAmount !== null && goalAmount > 0 ? (
+                <p className={`wizard-note ${exceedsGoal ? 'wizard-note--warning' : ''}`}>
+                  {exceedsGoal
+                    ? `El presupuesto supera la meta de financiamiento definida (${formatBob(goalAmount)}).`
+                    : `Meta de financiamiento definida: ${formatBob(goalAmount)}.`}
+                </p>
+              ) : null}
+
+              <h3 className="wizard-panel__subtitle">
+                {budgetEditor.editingId ? 'Editar gasto' : 'Nuevo gasto'}
+              </h3>
+              <div className="wizard-form">
+                <Input
+                  label="Concepto"
+                  name="budget-concept"
+                  required
+                  maxLength={80}
+                  value={budgetEditor.values.concept}
+                  placeholder="Categoría o concepto del gasto"
+                  error={budgetEditor.errors.concept}
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                    budgetEditor.setField('concept', event.target.value)
+                  }
+                />
+                <Input
+                  label="Monto (Bs.)"
+                  name="budget-amount"
+                  type="number"
+                  required
+                  min={0}
+                  step="0.01"
+                  inputMode="decimal"
+                  value={budgetEditor.values.amount}
+                  placeholder="0"
+                  error={budgetEditor.errors.amount}
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                    budgetEditor.setField('amount', event.target.value)
+                  }
+                />
+                <div className="wizard-form__actions">
+                  {budgetEditor.editingId ? (
+                    <Button variant="tertiary" onClick={budgetEditor.reset}>
+                      Cancelar
+                    </Button>
+                  ) : null}
+                  <Button variant="secondary" onClick={saveBudgetItem}>
+                    {budgetEditor.editingId ? 'Guardar cambios' : 'Añadir gasto'}
+                  </Button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <p className="wizard-note">
+            El plan y el presupuesto se conservan mientras completas el asistente. Todavía no se
+            guardan con el borrador de la campaña.
+          </p>
+
+          <div className="wizard-wide__actions">
+            <Button variant="tertiary" onClick={onPrevious}>
+              Atrás
+            </Button>
+            <div className="wizard-wide__actions-right">
+              <Button variant="primary" onClick={onNext}>
+                Siguiente
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

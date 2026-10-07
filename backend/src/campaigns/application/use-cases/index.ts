@@ -9,3 +9,7 @@ export * from './review-campaign.use-case';
 export * from './publish-campaign.use-case';
 export * from './upload-campaign-cover.use-case';
 export * from './get-campaign-reviews.use-case';
+export * from './create-campaign-reward.use-case';
+export * from './update-campaign-reward.use-case';
+export * from './delete-campaign-reward.use-case';
+export * from './list-campaign-rewards.use-case';
