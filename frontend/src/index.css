@@ -23,11 +23,55 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Modern thin transparent scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(14, 75, 52, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 75, 52, 0.5);
+}
+
+/* Hide scrollbars on mobile / touch viewport (<768px) to eliminate white side gap */
+@media (max-width: 768px) {
+  html,
+  body,
+  #root,
+  .brotar-app-layout,
+  .brotar-main-content,
+  .brotar-explore-social-page {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  #root::-webkit-scrollbar,
+  .brotar-app-layout::-webkit-scrollbar,
+  .brotar-main-content::-webkit-scrollbar,
+  .brotar-explore-social-page::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}
+
 #root,
 .brotar-app-layout {
   width: 100%;
   max-width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   position: relative;
   display: flex;
