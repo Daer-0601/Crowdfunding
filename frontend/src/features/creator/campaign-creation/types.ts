@@ -39,6 +39,7 @@ export interface PlanActivity {
 
 export interface BudgetItem {
   id: string;
+  category: string;
   concept: string;
   amount: number;
 }
@@ -55,8 +56,8 @@ export interface CampaignReward {
 }
 
 /**
- * Data for steps 4 and 6. Work plan and budget have no tables yet and stay in
- * the wizard; rewards are synced with `/campaigns/:id/rewards` on save.
+ * Data for steps 4 and 6. Activities and budget items are saved with
+ * `PUT /campaigns/:id/plan`; rewards are synced with `/campaigns/:id/rewards`.
  */
 export interface CampaignPlanningDraft {
   activities: PlanActivity[];

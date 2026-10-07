@@ -24,6 +24,8 @@ import { Button } from '../../../shared/components/Button.tsx';
 import { formatCurrency, formatPercentage } from '../../../shared/index.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { CAMPAIGN_STATUS_LABELS } from '../../campaigns/campaignStatusLabels.ts';
+import { CampaignPlanBudgetView } from '../../campaigns/components/CampaignPlanBudgetView.tsx';
+import { useCampaignPlan } from '../../campaigns/hooks/useCampaignPlan.ts';
 import {
   CAMPAIGN_CATEGORY_OPTIONS,
   CAMPAIGN_TYPE_OPTIONS,
@@ -57,6 +59,7 @@ const SECTION_NOTE_FIELDS: Array<{ key: keyof CampaignReviewSectionNotes; label:
   { key: 'cover', label: 'Portada' },
   { key: 'generalInfo', label: 'Información general' },
   { key: 'storyImpact', label: 'Historia e impacto' },
+  { key: 'planBudget', label: 'Plan y presupuesto' },
   { key: 'funding', label: 'Financiamiento' },
   { key: 'rewards', label: 'Recompensas' },
   { key: 'other', label: 'Otras observaciones' },
@@ -76,7 +79,15 @@ const REVIEW_ACTION_LABELS: Record<CampaignReviewHistoryItem['action'], string> 
 };
 
 function emptySectionNotes(): CampaignReviewSectionNotes {
-  return { cover: '', generalInfo: '', storyImpact: '', funding: '', rewards: '', other: '' };
+  return {
+    cover: '',
+    generalInfo: '',
+    storyImpact: '',
+    planBudget: '',
+    funding: '',
+    rewards: '',
+    other: '',
+  };
 }
 
 function hasAnySectionNote(notes: CampaignReviewSectionNotes): boolean {
@@ -146,6 +157,11 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
   const [history, setHistory] = useState<CampaignReviewHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const {
+    plan,
+    isLoading: planLoading,
+    error: planError,
+  } = useCampaignPlan(initialCampaign.id);
   const {
     rewards,
     isLoading: rewardsLoading,
@@ -401,6 +417,24 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
               <TextBlock label="Beneficiarios" value={campaign.beneficiaries} />
               <TextBlock label="Impacto esperado" value={campaign.expectedImpact} />
               <TextBlock label="Indicadores de impacto" value={campaign.impactIndicators} />
+            </section>
+
+            <section className="campaign-review-section">
+              <div className="detail-section-title">Plan y presupuesto</div>
+              {planLoading ? (
+                <p className="campaign-review-history-empty">Cargando plan y presupuesto…</p>
+              ) : planError ? (
+                <p className="campaign-review-history-empty" role="alert">
+                  {planError}
+                </p>
+              ) : plan ? (
+                <CampaignPlanBudgetView
+                  activities={plan.activities}
+                  budgetItems={plan.budgetItems}
+                  goalAmount={campaign.goalAmount}
+                  currency={campaign.currency || 'BOB'}
+                />
+              ) : null}
             </section>
 
             <section className="campaign-review-section">

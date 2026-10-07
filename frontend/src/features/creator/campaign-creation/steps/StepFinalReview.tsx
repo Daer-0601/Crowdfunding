@@ -1,7 +1,8 @@
 import { Button } from '../../../../shared/index.ts';
 import { CampaignCreationNav } from '../components/CampaignCreationNav.tsx';
 import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
-import type { CampaignCreationDraft, CampaignReward } from '../types.ts';
+import { CampaignPlanBudgetView } from '../../../campaigns/components/CampaignPlanBudgetView.tsx';
+import type { CampaignCreationDraft, CampaignPlanningDraft } from '../types.ts';
 import {
   CAMPAIGN_CATEGORY_OPTIONS,
   CAMPAIGN_TYPE_OPTIONS,
@@ -14,7 +15,7 @@ import '../components/WizardPanel.css';
 
 export interface StepFinalReviewProps {
   draft: CampaignCreationDraft;
-  rewards: CampaignReward[];
+  planning: CampaignPlanningDraft;
   pendingRewardIds: ReadonlySet<string>;
   rewardsLoadError: string | null;
   campaignStatus: string | null;
@@ -41,7 +42,7 @@ function labelOf<T extends string>(
 
 export function StepFinalReview({
   draft,
-  rewards,
+  planning,
   pendingRewardIds,
   rewardsLoadError,
   campaignStatus,
@@ -56,6 +57,7 @@ export function StepFinalReview({
   onSaveDraft,
   onSubmitReview,
 }: StepFinalReviewProps) {
+  const { rewards, activities, budgetItems } = planning;
   const canSubmit =
     canCreateCampaign(draft) &&
     !isSubmitting &&
@@ -123,9 +125,16 @@ export function StepFinalReview({
 
             <section>
               <h3>Plan y presupuesto</h3>
-              <p className="meta-text">
-                No hay información estructurada persistible en el modelo actual.
-              </p>
+              <CampaignPlanBudgetView
+                activities={activities}
+                budgetItems={budgetItems.map((item) => ({
+                  id: item.id,
+                  category: item.category,
+                  description: item.concept,
+                  amount: item.amount,
+                }))}
+                goalAmount={draft.goalAmount}
+              />
             </section>
 
             <section>

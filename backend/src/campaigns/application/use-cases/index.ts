@@ -13,3 +13,5 @@ export * from './create-campaign-reward.use-case';
 export * from './update-campaign-reward.use-case';
 export * from './delete-campaign-reward.use-case';
 export * from './list-campaign-rewards.use-case';
+export * from './get-campaign-plan.use-case';
+export * from './save-campaign-plan.use-case';

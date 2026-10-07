@@ -6,3 +6,5 @@ export * from './campaign-mapper';
 export * from './campaign-reward.dto';
 export * from './campaign-reward-response.dto';
 export * from './campaign-reward-mapper';
+export * from './campaign-plan.dto';
+export * from './campaign-plan-mapper';

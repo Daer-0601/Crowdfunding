@@ -19,6 +19,7 @@ import {
 } from './buildCreateCampaignRequest.ts';
 import { mapCampaignCreateError } from './mapCampaignCreateError.ts';
 import { mapCampaignResponseToDraft } from './mapCampaignResponseToDraft.ts';
+import { buildSavePlanRequest, mapPlanResponseToPlanning } from './planMapping.ts';
 import {
   fromRewardResponse,
   isRewardSyncPlanEmpty,
@@ -56,6 +57,7 @@ export function CampaignCreationWizardPage({
   const [planning, setPlanning] = useState<CampaignPlanningDraft>(INITIAL_PLANNING_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [isPlanDirty, setIsPlanDirty] = useState(false);
   const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(campaignId);
   const [campaignStatus, setCampaignStatus] = useState<string | null>(null);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
@@ -112,11 +114,16 @@ export function CampaignCreationWizardPage({
 
     void (async () => {
       try {
-        const campaign = await campaignsApi.getById(campaignId);
+        const [campaign, plan] = await Promise.all([
+          campaignsApi.getById(campaignId),
+          campaignsApi.getPlan(campaignId),
+        ]);
         if (cancelled) {
           return;
         }
         setDraft(mapCampaignResponseToDraft(campaign));
+        setPlanning((previous) => ({ ...previous, ...mapPlanResponseToPlanning(plan) }));
+        setIsPlanDirty(false);
         setCreatedCampaignId(campaign.id);
         setCampaignStatus(campaign.status);
         setCoverImageUrl(campaign.coverImageUrl);
@@ -157,7 +164,7 @@ export function CampaignCreationWizardPage({
       ]),
     [rewardPlan],
   );
-  const hasUnsavedChanges = isDirty || rewardsPending;
+  const hasUnsavedChanges = isDirty || isPlanDirty || rewardsPending;
 
   const patchDraft = useCallback((patch: Partial<CampaignCreationDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
@@ -170,7 +177,10 @@ export function CampaignCreationWizardPage({
 
   const patchPlanning = useCallback((patch: Partial<CampaignPlanningDraft>) => {
     setPlanning((previous) => ({ ...previous, ...patch }));
-    if (patch.rewards) {
+    if (patch.activities || patch.budgetItems) {
+      setIsPlanDirty(true);
+    }
+    if (patch.activities || patch.budgetItems || patch.rewards) {
       setSaveFeedback(null);
     }
   }, []);
@@ -271,6 +281,13 @@ export function CampaignCreationWizardPage({
       feedback = 'created';
     } else if (isDirty) {
       feedback = 'updated';
+    }
+
+    if (isPlanDirty) {
+      const savedPlan = await campaignsApi.savePlan(savedCampaignId, buildSavePlanRequest(planning));
+      setPlanning((previous) => ({ ...previous, ...mapPlanResponseToPlanning(savedPlan) }));
+      setIsPlanDirty(false);
+      feedback = feedback ?? 'updated';
     }
 
     rewardsChanged = (await runRewardSync(savedCampaignId, 'upserts')) || rewardsChanged;
@@ -511,7 +528,7 @@ export function CampaignCreationWizardPage({
         return (
           <StepFinalReview
             draft={draft}
-            rewards={planning.rewards}
+            planning={planning}
             pendingRewardIds={pendingRewardIds}
             rewardsLoadError={rewardsLoadError}
             campaignStatus={campaignStatus}

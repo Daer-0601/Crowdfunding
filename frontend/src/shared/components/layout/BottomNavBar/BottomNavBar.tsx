@@ -1,20 +1,44 @@
 import type { FC } from 'react';
-import { Home, Search, Plus, Heart, User } from 'lucide-react';
+import { Home, Compass, Plus, Heart, User } from 'lucide-react';
 import './BottomNavBar.css';
 
 export interface BottomNavBarProps {
   activeRoute: string;
   onRouteChange: (route: string) => void;
+  onOpenCreateMenu?: () => void;
   isAuthenticated?: boolean;
 }
 
 export const BottomNavBar: FC<BottomNavBarProps> = ({
   activeRoute,
   onRouteChange,
+  onOpenCreateMenu,
   isAuthenticated = false,
 }) => {
+  const isExploreActive =
+    activeRoute === 'explore-projects' ||
+    activeRoute === 'explore-feed' ||
+    activeRoute === 'explore-catalog' ||
+    activeRoute === 'project-detail';
+
+  const isProfileActive =
+    activeRoute === 'profile' ||
+    activeRoute === 'organizations' ||
+    activeRoute === 'creator-projects' ||
+    activeRoute === 'creator-verification' ||
+    activeRoute === 'login' ||
+    activeRoute === 'register';
+
+  const handleFabClick = () => {
+    if (onOpenCreateMenu) {
+      onOpenCreateMenu();
+    } else {
+      onRouteChange(isAuthenticated ? 'creator-campaign-create' : 'login');
+    }
+  };
+
   return (
-    <nav className="brotar-bottom-nav" aria-label="Navegación móvil">
+    <nav className="brotar-bottom-nav" aria-label="Navegación móvil inferior">
       <div className="brotar-bottom-nav__inner">
         <button
           type="button"
@@ -27,10 +51,10 @@ export const BottomNavBar: FC<BottomNavBarProps> = ({
 
         <button
           type="button"
-          className={`brotar-bottom-nav__item ${activeRoute === 'explore-projects' ? 'is-active' : ''}`}
-          onClick={() => onRouteChange('explore-projects')}
+          className={`brotar-bottom-nav__item ${isExploreActive ? 'is-active' : ''}`}
+          onClick={() => onRouteChange('explore-feed')}
         >
-          <Search size={20} strokeWidth={activeRoute === 'explore-projects' ? 2.5 : 2} />
+          <Compass size={20} strokeWidth={isExploreActive ? 2.5 : 2} />
           <span>Explorar</span>
         </button>
 
@@ -38,8 +62,9 @@ export const BottomNavBar: FC<BottomNavBarProps> = ({
           <button
             type="button"
             className="brotar-bottom-nav__fab"
-            onClick={() => onRouteChange(isAuthenticated ? 'creator-campaign-create' : 'login')}
-            aria-label="Crear o publicar proyecto"
+            onClick={handleFabClick}
+            aria-label="Crear publicación o historia"
+            title="Crear historia o proyecto"
           >
             <Plus size={24} strokeWidth={2.6} />
           </button>
@@ -56,10 +81,10 @@ export const BottomNavBar: FC<BottomNavBarProps> = ({
 
         <button
           type="button"
-          className={`brotar-bottom-nav__item ${activeRoute === 'profile' || activeRoute === 'organizations' || activeRoute === 'creator' || activeRoute === 'login' || activeRoute === 'register' ? 'is-active' : ''}`}
+          className={`brotar-bottom-nav__item ${isProfileActive ? 'is-active' : ''}`}
           onClick={() => onRouteChange(isAuthenticated ? 'profile' : 'login')}
         >
-          <User size={20} strokeWidth={activeRoute === 'profile' || activeRoute === 'organizations' ? 2.5 : 2} />
+          <User size={20} strokeWidth={isProfileActive ? 2.5 : 2} />
           <span>Perfil</span>
         </button>
       </div>

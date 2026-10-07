@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import './BrotinIllustration.css';
 
-export type BrotinVariant = '404' | '403' | 'friendly' | 'thinking';
+export type BrotinVariant = '404' | '403' | 'friendly' | 'thinking' | 'loading' | 'growing';
 
 interface BrotinIllustrationProps {
   variant?: BrotinVariant;
@@ -178,6 +178,27 @@ export const BrotinIllustration: FC<BrotinIllustrationProps> = ({
                 <path d="M162 142 V137 C162 134 172 134 172 137 V142" stroke="#0E4B34" strokeWidth="2.5" fill="none" strokeLinecap="round" />
                 <circle cx="167" cy="150" r="2" fill="#0E4B34" />
                 <line x1="167" y1="152" x2="167" y2="156" stroke="#0E4B34" strokeWidth="1.5" strokeLinecap="round" />
+              </g>
+            </g>
+          ) : variant === 'loading' || variant === 'growing' ? (
+            /* Loading / Growing Mode: Cheerful Watering & Sprouting Energy */
+            <g className="brotin-face brotin-face-loading">
+              {/* Joyful Animated Eyes */}
+              <path d="M104 163 Q108 157 112 163" stroke="#0E4B34" strokeWidth="3.2" strokeLinecap="round" fill="none" className="brotin-loading-eye-left" />
+              <path d="M128 163 Q132 157 136 163" stroke="#0E4B34" strokeWidth="3.2" strokeLinecap="round" fill="none" className="brotin-loading-eye-right" />
+
+              {/* Gentle Happy Mouth */}
+              <ellipse cx="120" cy="173" rx="3.5" ry="3" fill="#0E4B34" />
+
+              {/* Rosy Cheeks */}
+              <circle cx="98" cy="167" r="4" fill="#8CC63F" opacity="0.8" />
+              <circle cx="142" cy="167" r="4" fill="#8CC63F" opacity="0.8" />
+
+              {/* Sprouting Energy Charm */}
+              <g className="brotin-accessory-loading">
+                <circle cx="160" cy="144" r="9" fill="#8CC63F" opacity="0.2" />
+                <path d="M157 146 C157 141 163 140 163 144 C163 147 157 146 157 146 Z" fill="#8CC63F" />
+                <path d="M160 148 V142" stroke="#0E4B34" strokeWidth="1.5" strokeLinecap="round" />
               </g>
             </g>
           ) : (

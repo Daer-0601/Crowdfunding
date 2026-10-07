@@ -12,6 +12,15 @@ interface StoriesTrayProps {
   currentUserAvatarUrl?: string | null;
 }
 
+function formatStoryDisplayName(name: string): string {
+  if (!name) return '';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length > 2) {
+    return `${parts[0]} ${parts[1]}`;
+  }
+  return name;
+}
+
 export const StoriesTray: FC<StoriesTrayProps> = ({
   stories,
   isLoading = false,
@@ -97,7 +106,8 @@ export const StoriesTray: FC<StoriesTrayProps> = ({
         {/* Stories list */}
         {stories.map((story, index) => {
           const avatarUrl = story.creatorAvatarUrl || story.coverImageUrl;
-          const displayName = story.creatorName || story.campaignTitle;
+          const rawName = story.creatorName || story.campaignTitle;
+          const displayName = formatStoryDisplayName(rawName);
 
           return (
             <button
@@ -105,7 +115,7 @@ export const StoriesTray: FC<StoriesTrayProps> = ({
               type="button"
               className={`brotar-story-item ${story.isUnread ? 'is-unread' : 'is-viewed'}`}
               onClick={() => onSelectStory(index)}
-              title={`${displayName}: ${story.latestUpdateTitle || story.campaignTitle}`}
+              title={`${rawName}: ${story.latestUpdateTitle || story.campaignTitle}`}
             >
               <div className="brotar-story-avatar-wrapper">
                 <div className="brotar-story-ring">
@@ -113,7 +123,7 @@ export const StoriesTray: FC<StoriesTrayProps> = ({
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
-                        alt={displayName}
+                        alt={rawName}
                         className="brotar-story-img"
                         loading="lazy"
                         onError={(e) => {

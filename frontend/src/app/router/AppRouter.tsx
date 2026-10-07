@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { Navbar, Footer, BottomNavBar } from '../../shared/index.ts';
+import { Navbar, Footer, BottomNavBar, CreateChoiceModal } from '../../shared/index.ts';
+import { CreateStoryModal } from '../../features/public/social-feed/components/CreateStoryModal.tsx';
 import { AUTH_UNAUTHORIZED_EVENT } from '../../shared/api/apiClient.ts';
 import {
   HomePage,
@@ -20,8 +21,8 @@ import {
   CampaignCreationWizardPage,
   SponsorDashboardPage,
   AdminKycVerificationPage,
-  ProfilePage,
   ContributionCheckoutPage,
+  ProfilePage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
 import type { UserRole } from '../../shared/types/index.ts';
@@ -260,6 +261,20 @@ export const AppRouter: FC = () => {
   const [resumeContributionId, setResumeContributionId] = useState<string | null>(
     initialLoc.contributionId ?? null,
   );
+  const [isCreateChoiceOpen, setIsCreateChoiceOpen] = useState(false);
+  const [isGlobalCreateStoryOpen, setIsGlobalCreateStoryOpen] = useState(false);
+
+  const handleSelectStoryCreation = () => {
+    if (!isAuthenticated) {
+      navigate('login');
+      return;
+    }
+    setIsGlobalCreateStoryOpen(true);
+  };
+
+  const handleSelectCampaignCreation = () => {
+    navigate(isAuthenticated ? 'creator-campaign-create' : 'login');
+  };
 
   const navigate = useCallback(
     (
@@ -271,16 +286,14 @@ export const AppRouter: FC = () => {
         backRoute?: string;
         replace?: boolean;
         contributionId?: string | null;
+        role?: UserRole;
       },
     ) => {
       let targetRoute = route;
+      const role = options?.role ?? user?.role;
 
-      if (isProtectedRoute(route) && !canAccessRoute(route, user?.role)) {
-        if (!user) {
-          targetRoute = 'login';
-        } else {
-          targetRoute = homeRouteForRole(user.role);
-        }
+      if (isProtectedRoute(route) && !canAccessRoute(route, role)) {
+        targetRoute = role ? homeRouteForRole(role) : 'login';
       }
 
       if (targetRoute !== 'creator-campaign-create') {
@@ -555,11 +568,11 @@ export const AppRouter: FC = () => {
         );
       case 'login':
         return (
-          <LoginPage onNavigate={navigate} onSuccess={(route) => navigate(route)} />
+          <LoginPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
         );
       case 'register':
         return (
-          <RegisterPage onNavigate={navigate} onSuccess={(route) => navigate(route)} />
+          <RegisterPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
         );
       case 'recover-password':
         return <RecoverPasswordPage onNavigate={navigate} />;
@@ -686,6 +699,7 @@ export const AppRouter: FC = () => {
         <BottomNavBar
           activeRoute={activeRoute}
           onRouteChange={navigate}
+          onOpenCreateMenu={() => setIsCreateChoiceOpen(true)}
           isAuthenticated={isAuthenticated}
         />
       </>
@@ -695,6 +709,24 @@ export const AppRouter: FC = () => {
   return (
     <div className="brotar-app-layout">
       {renderShell()}
+
+      <CreateChoiceModal
+        isOpen={isCreateChoiceOpen}
+        onClose={() => setIsCreateChoiceOpen(false)}
+        onSelectStory={handleSelectStoryCreation}
+        onSelectCampaign={handleSelectCampaignCreation}
+      />
+
+      <CreateStoryModal
+        isOpen={isGlobalCreateStoryOpen}
+        onClose={() => setIsGlobalCreateStoryOpen(false)}
+        onSuccess={() => {
+          if (activeRoute === 'explore-feed') {
+            navigate('explore-feed');
+          }
+        }}
+        onNavigate={navigate}
+      />
     </div>
   );
 };

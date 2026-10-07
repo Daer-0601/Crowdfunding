@@ -118,16 +118,18 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
               {post.creator.isVerified && (
                 <CheckCircle2 size={14} className="brotar-feed-verified-badge" />
               )}
+            </div>
+            <div className="brotar-feed-sub-row">
+              <button
+                type="button"
+                className="brotar-feed-campaign-link"
+                onClick={() => onSelectCampaign(post.campaignId)}
+              >
+                {post.campaignTitle}
+              </button>
               <span className="brotar-feed-dot">•</span>
               <span className="brotar-feed-time">{timeAgo(post.createdAt)}</span>
             </div>
-            <button
-              type="button"
-              className="brotar-feed-campaign-link"
-              onClick={() => onSelectCampaign(post.campaignId)}
-            >
-              {post.campaignTitle}
-            </button>
           </div>
         </div>
 

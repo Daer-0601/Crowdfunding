@@ -11,5 +11,7 @@ export interface CampaignStoryItemDto {
   latestUpdateBody?: string | null;
   latestUpdateImageUrl?: string | null;
   progressPercentage: number;
+  createdAt?: string;
 }
+
 

@@ -26,6 +26,7 @@ export type CampaignStatus =
 export interface CampaignReviewSectionNotes {
   generalInfo?: string;
   storyImpact?: string;
+  planBudget?: string;
   funding?: string;
   rewards?: string;
   cover?: string;
@@ -80,6 +81,53 @@ export interface CampaignReviewHistoryItem {
   reason: string | null;
   sectionNotes: CampaignReviewSectionNotes | null;
   createdAt: string;
+}
+
+export interface CampaignPlanActivity {
+  id: string;
+  name: string;
+  description: string | null;
+  /** Calendar date in YYYY-MM-DD format. */
+  startDate: string;
+  /** Calendar date in YYYY-MM-DD format. */
+  endDate: string;
+  status: string;
+  progressPercent: number;
+  displayOrder: number;
+}
+
+export interface CampaignPlanBudgetItem {
+  id: string;
+  category: string;
+  description: string;
+  amount: number;
+  displayOrder: number;
+}
+
+export interface CampaignPlanResponse {
+  campaignId: string;
+  currency: string;
+  goalAmount: number;
+  totalBudget: number;
+  exceedsGoal: boolean;
+  activities: CampaignPlanActivity[];
+  budgetItems: CampaignPlanBudgetItem[];
+}
+
+export interface SaveCampaignPlanRequest {
+  activities: Array<{
+    id?: string;
+    name: string;
+    description?: string;
+    startDate: string;
+    endDate: string;
+  }>;
+  budgetItems: Array<{
+    id?: string;
+    category: string;
+    description: string;
+    amount: number;
+  }>;
 }
 
 export interface CreateCampaignRequest {
@@ -180,6 +228,16 @@ export const campaignsApi = {
     const { data } = await apiClient.get<CampaignResponse[]>('/campaigns', {
       params: category ? { category } : undefined,
     });
+    return data;
+  },
+
+  async getPlan(id: string): Promise<CampaignPlanResponse> {
+    const { data } = await apiClient.get<CampaignPlanResponse>(`/campaigns/${id}/plan`);
+    return data;
+  },
+
+  async savePlan(id: string, payload: SaveCampaignPlanRequest): Promise<CampaignPlanResponse> {
+    const { data } = await apiClient.put<CampaignPlanResponse>(`/campaigns/${id}/plan`, payload);
     return data;
   },
 
@@ -373,5 +431,6 @@ export interface CampaignStoryItem {
   latestUpdateBody?: string | null;
   latestUpdateImageUrl?: string | null;
   progressPercentage: number;
+  createdAt?: string;
 }
 

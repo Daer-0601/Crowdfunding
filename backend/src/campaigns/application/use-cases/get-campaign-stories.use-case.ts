@@ -13,7 +13,14 @@ export class GetCampaignStoriesUseCase {
       },
       orderBy: { updated_at: 'desc' },
       take: limit,
-      include: {
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        cover_image_url: true,
+        goal_amount: true,
+        current_amount: true,
+        updated_at: true,
         users: {
           select: {
             full_name: true,
@@ -28,6 +35,7 @@ export class GetCampaignStoriesUseCase {
             title: true,
             body: true,
             image_url: true,
+            created_at: true,
           },
         },
       },
@@ -52,6 +60,7 @@ export class GetCampaignStoriesUseCase {
         latestUpdateBody: latestUpdate?.body ?? null,
         latestUpdateImageUrl: latestUpdate?.image_url ?? null,
         progressPercentage: progress,
+        createdAt: latestUpdate?.created_at?.toISOString() || c.updated_at.toISOString(),
       };
     });
   }

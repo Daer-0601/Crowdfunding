@@ -28,4 +28,8 @@ export type { ResponsiveContainerProps } from './ResponsiveContainer.tsx';
 
 export { BottomNavBar } from './layout/BottomNavBar/BottomNavBar.tsx';
 export type { BottomNavBarProps } from './layout/BottomNavBar/BottomNavBar.tsx';
+export { CreateChoiceModal } from './layout/CreateChoiceModal/CreateChoiceModal.tsx';
+export type { CreateChoiceModalProps } from './layout/CreateChoiceModal/CreateChoiceModal.tsx';
+export { BrotinProcessLoader } from './ui/BrotinProcessLoader/index.ts';
+export type { BrotinProcessLoaderProps } from './ui/BrotinProcessLoader/index.ts';
 
