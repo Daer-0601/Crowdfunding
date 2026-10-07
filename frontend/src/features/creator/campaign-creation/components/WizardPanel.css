@@ -192,6 +192,11 @@
   white-space: nowrap;
 }
 
+.wizard-chip--pending {
+  color: var(--brotar-warning);
+  background: var(--brotar-warning-soft);
+}
+
 .wizard-link-btn {
   border: none;
   background: transparent;

@@ -30,6 +30,12 @@ export class CampaignReviewSectionNotesHttpDto {
   @IsOptional()
   @IsString()
   @MaxLength(1000)
+  rewards?: string;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
   other?: string;
 }
 

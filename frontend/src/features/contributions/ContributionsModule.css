@@ -179,6 +179,11 @@
   border-color: var(--brotar-green-action);
 }
 
+.brotar-checkout__amount:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .brotar-checkout__amount.is-active {
   background: var(--brotar-green-institutional);
   border-color: var(--brotar-green-institutional);

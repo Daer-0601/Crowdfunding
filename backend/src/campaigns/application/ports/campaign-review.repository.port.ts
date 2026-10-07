@@ -7,6 +7,7 @@ export interface CampaignReviewSectionNotes {
   storyImpact?: string;
   funding?: string;
   cover?: string;
+  rewards?: string;
   other?: string;
 }
 
@@ -44,6 +45,7 @@ export function formatSectionNotesAsText(
     generalInfo: 'Información general',
     storyImpact: 'Historia e impacto',
     funding: 'Financiamiento',
+    rewards: 'Recompensas',
     other: 'Otras observaciones',
   };
   const lines: string[] = [];

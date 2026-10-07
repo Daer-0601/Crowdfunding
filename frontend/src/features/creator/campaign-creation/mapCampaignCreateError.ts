@@ -1,5 +1,10 @@
 import axios from 'axios';
 
+function backendMessage(data: unknown): string | null {
+  const message = (data as { message?: unknown } | undefined)?.message;
+  return typeof message === 'string' && message.trim() ? message : null;
+}
+
 export function mapCampaignCreateError(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
@@ -14,10 +19,16 @@ export function mapCampaignCreateError(error: unknown): string {
       return 'La campaña no se encontró.';
     }
     if (status === 409) {
-      return 'Esta campaña ya no se puede editar.';
+      return backendMessage(error.response?.data) ?? 'Esta campaña ya no se puede editar.';
     }
     if (status === 400) {
       return 'Revisa la información ingresada.';
+    }
+    if (status === 503) {
+      return (
+        backendMessage(error.response?.data) ??
+        'El servicio no está disponible en este momento. Intenta más tarde.'
+      );
     }
   }
 

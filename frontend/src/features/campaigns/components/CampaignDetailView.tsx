@@ -27,6 +27,8 @@ import { CAMPAIGN_STATUS_LABELS } from '../campaignStatusLabels.ts';
 import { useAuth } from '../../auth/context/useAuth.ts';
 import { CampaignUpdatesFeed } from './CampaignUpdatesFeed.tsx';
 import { CreateCampaignUpdateModal } from './CreateCampaignUpdateModal.tsx';
+import { CampaignRewardList } from './CampaignRewardList.tsx';
+import { useCampaignRewards } from '../hooks/useCampaignRewards.ts';
 import './CampaignDetailView.css';
 
 export interface CampaignDetailViewProps {
@@ -77,6 +79,8 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
       .join('') || 'BR';
 
   const isFlexible = campaign.fundingModel === 'flexible';
+  const isRewardCampaign = campaign.campaignType === 'reward';
+  const rewardsState = useCampaignRewards(campaign.id, isRewardCampaign);
 
   const loadUpdates = async () => {
     try {
@@ -384,6 +388,18 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
                             </span>
                           ))}
                       </div>
+                    </section>
+                  ) : null}
+
+                  {isRewardCampaign ? (
+                    <section className="brotar-story-section">
+                      <h3 className="brotar-story-subheading">Recompensas</h3>
+                      <CampaignRewardList
+                        rewards={rewardsState.rewards}
+                        isLoading={rewardsState.isLoading}
+                        error={rewardsState.error}
+                        onRetry={rewardsState.reload}
+                      />
                     </section>
                   ) : null}
 

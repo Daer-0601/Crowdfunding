@@ -6,8 +6,8 @@ import {
 } from '../ports/contribution.repository.port';
 
 /**
- * El patrocinador abandona un checkout a medias. Cancelar libera el cupo de la
- * recompensa, que se cuenta sobre los aportes pendientes y confirmados.
+ * El patrocinador abandona un checkout a medias. Solo se cancela un aporte
+ * pendiente, que nunca ocupo cupo de recompensa.
  */
 @Injectable()
 export class CancelContributionUseCase {

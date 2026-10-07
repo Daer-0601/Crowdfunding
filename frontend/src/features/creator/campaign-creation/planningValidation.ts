@@ -63,6 +63,22 @@ export function todayIsoDate(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
+const LA_PAZ_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/La_Paz',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Today's date on the America/La_Paz calendar, the one the API uses for rewards. */
+export function todayLaPazIsoDate(): string {
+  return LA_PAZ_DATE_FORMATTER.format(new Date());
+}
+
+function hasAtMostTwoDecimals(raw: string): boolean {
+  return /^\d+(\.\d{1,2})?$/.test(raw.trim());
+}
+
 function isValidIsoDate(value: string): boolean {
   const match = ISO_DATE_PATTERN.exec(value);
   if (!match) return false;
@@ -102,16 +118,29 @@ export function validateBudgetItem(values: BudgetFormValues): FormErrors<BudgetF
   return errors;
 }
 
-export function validateReward(values: RewardFormValues): FormErrors<RewardFormValues> {
+/**
+ * `savedDelivery` is the date already stored when editing: keeping it unchanged
+ * is allowed even if it is now in the past; a new date must not be.
+ */
+export function validateReward(
+  values: RewardFormValues,
+  savedDelivery: string | null = null,
+): FormErrors<RewardFormValues> {
   const errors: FormErrors<RewardFormValues> = {};
   if (!values.title.trim()) {
     errors.title = 'Indica el título de la recompensa.';
+  } else if (values.title.trim().length > 120) {
+    errors.title = 'El título no puede exceder 120 caracteres.';
   }
   if (!values.description.trim()) {
     errors.description = 'Describe qué recibirá el patrocinador.';
+  } else if (values.description.trim().length > 500) {
+    errors.description = 'La descripción no puede exceder 500 caracteres.';
   }
   if (parsePositiveNumber(values.minimumContribution) === null) {
     errors.minimumContribution = 'El aporte mínimo debe ser mayor a 0.';
+  } else if (!hasAtMostTwoDecimals(values.minimumContribution)) {
+    errors.minimumContribution = 'El aporte mínimo admite como máximo dos decimales.';
   }
   if (values.quantityMode === 'limited') {
     const quantity = parsePositiveNumber(values.availableQuantity);
@@ -123,7 +152,10 @@ export function validateReward(values: RewardFormValues): FormErrors<RewardFormV
     errors.estimatedDelivery = 'Indica la fecha estimada de entrega.';
   } else if (!isValidIsoDate(values.estimatedDelivery)) {
     errors.estimatedDelivery = 'Indica una fecha válida.';
-  } else if (values.estimatedDelivery < todayIsoDate()) {
+  } else if (
+    values.estimatedDelivery !== savedDelivery &&
+    values.estimatedDelivery < todayLaPazIsoDate()
+  ) {
     errors.estimatedDelivery = 'La fecha de entrega no puede ser anterior a hoy.';
   }
   return errors;
@@ -133,10 +165,15 @@ export function hasErrors<T>(errors: FormErrors<T>): boolean {
   return Object.values(errors).some(Boolean);
 }
 
+/** UUID v4: reward ids are sent to the API so a retried create is not duplicated. */
 export function createLocalId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = Math.floor(Math.random() * 16);
+    return (char === 'x' ? random : (random & 0x3) | 0x8).toString(16);
+  });
 }
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('es-BO', {

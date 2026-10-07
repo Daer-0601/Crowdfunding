@@ -15,6 +15,8 @@ import '../components/WizardPanel.css';
 export interface StepFinalReviewProps {
   draft: CampaignCreationDraft;
   rewards: CampaignReward[];
+  pendingRewardIds: ReadonlySet<string>;
+  rewardsLoadError: string | null;
   campaignStatus: string | null;
   kycStatus?: string | null;
   coverImageUrl?: string | null;
@@ -40,6 +42,8 @@ function labelOf<T extends string>(
 export function StepFinalReview({
   draft,
   rewards,
+  pendingRewardIds,
+  rewardsLoadError,
   campaignStatus,
   kycStatus,
   coverImageUrl,
@@ -140,16 +144,26 @@ export function StepFinalReview({
                   No aplica: la campaña es de tipo{' '}
                   {labelOf(CAMPAIGN_TYPE_OPTIONS, draft.campaignType)}.
                 </p>
+              ) : rewardsLoadError ? (
+                <p className="meta-text" role="alert">
+                  {rewardsLoadError}
+                </p>
               ) : (
                 <>
                   {rewards.length === 0 ? (
-                    <p className="meta-text">Aún no agregaste recompensas.</p>
+                    <p className="meta-text">
+                      Aún no agregaste recompensas. Necesitas al menos una guardada para enviar la
+                      campaña a revisión.
+                    </p>
                   ) : (
                     <ul className="wizard-list">
                       {rewards.map((reward) => (
                         <li key={reward.id} className="wizard-item">
                           <div className="wizard-item__head">
                             <p className="wizard-item__title">{reward.title}</p>
+                            {pendingRewardIds.has(reward.id) ? (
+                              <span className="wizard-chip wizard-chip--pending">Sin guardar</span>
+                            ) : null}
                             <span className="wizard-chip">
                               {formatBob(reward.minimumContribution)}
                             </span>
@@ -173,10 +187,11 @@ export function StepFinalReview({
                       ))}
                     </ul>
                   )}
-                  <p className="wizard-note">
-                    Las recompensas se conservan solo mientras completas el asistente. Todavía no
-                    se guardan con el borrador de la campaña.
-                  </p>
+                  {pendingRewardIds.size > 0 ? (
+                    <p className="wizard-note wizard-note--warning">
+                      Hay recompensas sin guardar: se guardarán antes de enviar a revisión.
+                    </p>
+                  ) : null}
                 </>
               )}
             </section>

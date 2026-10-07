@@ -55,8 +55,8 @@ export interface CampaignReward {
 }
 
 /**
- * Wizard-only data for steps 4 and 6. The Campaign schema has no tables for
- * work plan, budget or rewards yet, so this is never sent to the API.
+ * Data for steps 4 and 6. Work plan and budget have no tables yet and stay in
+ * the wizard; rewards are synced with `/campaigns/:id/rewards` on save.
  */
 export interface CampaignPlanningDraft {
   activities: PlanActivity[];

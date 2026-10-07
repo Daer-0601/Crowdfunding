@@ -18,6 +18,7 @@ function parseSectionNotes(value: Prisma.JsonValue | null): CampaignReviewSectio
   if (typeof raw.storyImpact === 'string') notes.storyImpact = raw.storyImpact;
   if (typeof raw.funding === 'string') notes.funding = raw.funding;
   if (typeof raw.cover === 'string') notes.cover = raw.cover;
+  if (typeof raw.rewards === 'string') notes.rewards = raw.rewards;
   if (typeof raw.other === 'string') notes.other = raw.other;
   return Object.keys(notes).length > 0 ? notes : null;
 }

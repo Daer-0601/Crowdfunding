@@ -50,15 +50,19 @@ describe('Campaign workflow use cases', () => {
     expect(result[0].ownerUserId).toBe(ownerId);
   });
 
+  const rewardRepository = {
+    findByCampaignId: jest.fn().mockResolvedValue([]),
+  } as never;
+
   it('submits owned draft for review', async () => {
-    const useCase = new SubmitCampaignForReviewUseCase(mockRepository);
+    const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository);
     const result = await useCase.execute(campaign.getId(), ownerId);
     expect(result.status).toBe('pending_review');
     expect(mockRepository.update).toHaveBeenCalledTimes(1);
   });
 
   it('forbids submit for non-owner', async () => {
-    const useCase = new SubmitCampaignForReviewUseCase(mockRepository);
+    const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository);
     await expect(useCase.execute(campaign.getId(), otherUserId)).rejects.toBeInstanceOf(
       ForbiddenException,
     );

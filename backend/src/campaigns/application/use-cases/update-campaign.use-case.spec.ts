@@ -34,7 +34,9 @@ describe('UpdateCampaignUseCase', () => {
       delete: jest.fn(),
     };
 
-    useCase = new UpdateCampaignUseCase(mockRepository);
+    useCase = new UpdateCampaignUseCase(mockRepository, {
+      findByCampaignId: jest.fn().mockResolvedValue([]),
+    } as never);
   });
 
   it('updates a draft owned by the authenticated creator', async () => {

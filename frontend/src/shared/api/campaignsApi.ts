@@ -27,8 +27,45 @@ export interface CampaignReviewSectionNotes {
   generalInfo?: string;
   storyImpact?: string;
   funding?: string;
+  rewards?: string;
   cover?: string;
   other?: string;
+}
+
+export interface CampaignRewardResponse {
+  id: string;
+  campaignId: string;
+  title: string;
+  description: string;
+  minimumContribution: number;
+  currency: string;
+  /** Cupo total; `null` = ilimitado. No es la disponibilidad restante. */
+  quantityTotal: number | null;
+  /** Cupos adjudicados por aportes confirmados. */
+  quantityClaimed: number;
+  /** `null` = ilimitado. */
+  quantityRemaining: number | null;
+  isSoldOut: boolean;
+  isActive: boolean;
+  /** YYYY-MM-DD. */
+  estimatedDeliveryOn: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CampaignRewardPayload {
+  title: string;
+  description: string;
+  minimumContribution: number;
+  /** `null` = ilimitado. */
+  quantityTotal: number | null;
+  /** YYYY-MM-DD. */
+  estimatedDeliveryOn: string;
+}
+
+export interface CreateCampaignRewardRequest extends CampaignRewardPayload {
+  /** UUID generado en el cliente: reintentar con el mismo id no duplica la recompensa. */
+  id?: string;
 }
 
 export type CampaignReviewAction = 'approved' | 'rejected' | 'changes_requested';
@@ -195,6 +232,40 @@ export const campaignsApi = {
     formData.append('file', file);
     const { data } = await apiClient.post<{ url: string }>('/campaigns/cover-image', formData);
     return data.url;
+  },
+
+  async listRewards(campaignId: string): Promise<CampaignRewardResponse[]> {
+    const { data } = await apiClient.get<CampaignRewardResponse[]>(
+      `/campaigns/${campaignId}/rewards`,
+    );
+    return data;
+  },
+
+  async createReward(
+    campaignId: string,
+    payload: CreateCampaignRewardRequest,
+  ): Promise<CampaignRewardResponse> {
+    const { data } = await apiClient.post<CampaignRewardResponse>(
+      `/campaigns/${campaignId}/rewards`,
+      payload,
+    );
+    return data;
+  },
+
+  async updateReward(
+    campaignId: string,
+    rewardId: string,
+    payload: Partial<CampaignRewardPayload>,
+  ): Promise<CampaignRewardResponse> {
+    const { data } = await apiClient.patch<CampaignRewardResponse>(
+      `/campaigns/${campaignId}/rewards/${rewardId}`,
+      payload,
+    );
+    return data;
+  },
+
+  async deleteReward(campaignId: string, rewardId: string): Promise<void> {
+    await apiClient.delete(`/campaigns/${campaignId}/rewards/${rewardId}`);
   },
 
   async getUpdates(campaignId: string): Promise<CampaignUpdateItem[]> {

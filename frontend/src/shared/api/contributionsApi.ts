@@ -27,6 +27,9 @@ export interface Contribution {
   currency: string;
   contributionType: ContributionType;
   rewardId: string | null;
+  rewardTitle: string | null;
+  /** YYYY-MM-DD. */
+  rewardEstimatedDeliveryOn: string | null;
   supporterMessage: string | null;
   isAnonymous: boolean;
   status: ContributionStatus;
@@ -50,7 +53,7 @@ export interface CampaignSupportSummary {
   supportersCount: number;
   confirmedAmount: number;
   currency: string;
-  /** Cupos ya tomados por recompensa. */
+  /** Cupos adjudicados por recompensa (solo aportes confirmados). */
   claimedByReward: Record<string, number>;
 }
 

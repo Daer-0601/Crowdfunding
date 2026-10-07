@@ -17,6 +17,7 @@ import {
   type CampaignResponse,
   type CampaignReviewHistoryItem,
   type CampaignReviewSectionNotes,
+  type CampaignRewardResponse,
   type CampaignStatus,
 } from '../../../shared/api/campaignsApi.ts';
 import { Button } from '../../../shared/components/Button.tsx';
@@ -28,6 +29,8 @@ import {
   CAMPAIGN_TYPE_OPTIONS,
   FUNDING_MODEL_OPTIONS,
 } from '../../creator/campaign-creation/types.ts';
+import { formatIsoDate } from '../../creator/campaign-creation/planningValidation.ts';
+import { useCampaignRewards } from '../../campaigns/hooks/useCampaignRewards.ts';
 
 export interface CampaignReviewDrawerProps {
   campaign: CampaignResponse;
@@ -55,8 +58,16 @@ const SECTION_NOTE_FIELDS: Array<{ key: keyof CampaignReviewSectionNotes; label:
   { key: 'generalInfo', label: 'Información general' },
   { key: 'storyImpact', label: 'Historia e impacto' },
   { key: 'funding', label: 'Financiamiento' },
+  { key: 'rewards', label: 'Recompensas' },
   { key: 'other', label: 'Otras observaciones' },
 ];
+
+function rewardSlotsLabel(reward: CampaignRewardResponse): string {
+  if (reward.quantityTotal === null) {
+    return `Ilimitados · ${reward.quantityClaimed} adjudicados`;
+  }
+  return `${reward.quantityRemaining ?? 0} disponibles de ${reward.quantityTotal} · ${reward.quantityClaimed} adjudicados`;
+}
 
 const REVIEW_ACTION_LABELS: Record<CampaignReviewHistoryItem['action'], string> = {
   approved: 'Aprobada',
@@ -65,7 +76,7 @@ const REVIEW_ACTION_LABELS: Record<CampaignReviewHistoryItem['action'], string> 
 };
 
 function emptySectionNotes(): CampaignReviewSectionNotes {
-  return { cover: '', generalInfo: '', storyImpact: '', funding: '', other: '' };
+  return { cover: '', generalInfo: '', storyImpact: '', funding: '', rewards: '', other: '' };
 }
 
 function hasAnySectionNote(notes: CampaignReviewSectionNotes): boolean {
@@ -135,6 +146,16 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
   const [history, setHistory] = useState<CampaignReviewHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const {
+    rewards,
+    isLoading: rewardsLoading,
+    error: rewardsError,
+    reload: reloadRewards,
+  } = useCampaignRewards(initialCampaign.id, true);
+  const isRewardCampaign = campaign.campaignType === 'reward';
+  const noteFields = SECTION_NOTE_FIELDS.filter(
+    ({ key }) => key !== 'rewards' || isRewardCampaign,
+  );
 
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -421,6 +442,41 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
               </div>
             </section>
 
+            {isRewardCampaign || rewards.length > 0 ? (
+              <section className="campaign-review-section">
+                <div className="detail-section-title">Recompensas</div>
+                {rewardsLoading ? (
+                  <p className="campaign-review-history-empty">Cargando recompensas…</p>
+                ) : rewardsError ? (
+                  <div role="alert">
+                    <p className="campaign-review-history-empty">{rewardsError}</p>
+                    <Button variant="ghost" size="sm" onClick={reloadRewards}>
+                      Reintentar
+                    </Button>
+                  </div>
+                ) : rewards.length === 0 ? (
+                  <p className="campaign-review-history-empty">
+                    La campaña no tiene recompensas guardadas.
+                  </p>
+                ) : (
+                  rewards.map((reward) => (
+                    <div key={reward.id} className="campaign-review-text-block">
+                      <h4>
+                        {reward.title} · desde{' '}
+                        {formatCurrency(reward.minimumContribution, reward.currency)}
+                        {reward.isActive ? '' : ' · deshabilitada'}
+                      </h4>
+                      <p>{reward.description}</p>
+                      <p>
+                        Cupos: {rewardSlotsLabel(reward)} · Entrega estimada:{' '}
+                        {formatIsoDate(reward.estimatedDeliveryOn)}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </section>
+            ) : null}
+
             <section className="campaign-review-section">
               <div className="detail-section-title">
                 <History size={15} style={{ marginRight: 6, verticalAlign: 'text-bottom' }} />
@@ -554,7 +610,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                       <div className="decision-interactive-form">
                         <label className="form-input-label">Notas por sección:</label>
                         <div className="campaign-review-section-notes">
-                          {SECTION_NOTE_FIELDS.map(({ key, label }) => (
+                          {noteFields.map(({ key, label }) => (
                             <label key={key} className="campaign-review-form-field">
                               <span>{label}</span>
                               <textarea

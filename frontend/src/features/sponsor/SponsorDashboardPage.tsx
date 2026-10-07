@@ -10,7 +10,7 @@ import { MyContributionsPanel } from '../contributions/index.ts';
 export interface SponsorDashboardPageProps {
   onLogout?: () => void;
   onOpenCampaign?: (campaignId: string) => void;
-  onResumeCheckout?: (campaignId: string) => void;
+  onResumeCheckout?: (campaignId: string, contributionId: string) => void;
   onExplore?: () => void;
 }
 

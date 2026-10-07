@@ -41,6 +41,6 @@ export class ListCampaignRewardsUseCase {
     }
 
     const rewards = await this.campaignRewardRepository.findByCampaignId(campaign.getId());
-    return rewards.map((reward) => toCampaignRewardResponseDto(reward, campaign.getCurrency()));
+    return rewards.map((reward) => toCampaignRewardResponseDto(reward));
   }
 }

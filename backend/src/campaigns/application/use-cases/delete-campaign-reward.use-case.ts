@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { CampaignRewardInUseError } from '../../domain/errors/campaign-reward-in-use.error';
 import { CAMPAIGN_REPOSITORY_PORT } from '../ports/campaign.repository.port';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import { CAMPAIGN_REWARD_REPOSITORY_PORT } from '../ports/campaign-reward.repository.port';
@@ -47,6 +48,13 @@ export class DeleteCampaignRewardUseCase {
       throw new NotFoundException('La recompensa no fue encontrada en esta campaña.');
     }
 
-    await this.campaignRewardRepository.delete(reward.getId());
+    try {
+      await this.campaignRewardRepository.delete(reward.getId());
+    } catch (error) {
+      if (error instanceof CampaignRewardInUseError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
   }
 }

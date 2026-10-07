@@ -8,6 +8,7 @@ describe('CampaignReward', () => {
 
   const validCommand = {
     campaignId,
+    currency: 'BOB',
     title: '  Kit de semillas nativas  ',
     description: '  Paquete con 10 variedades de semillas nativas.  ',
     minimumContribution: 50,
@@ -28,11 +29,22 @@ describe('CampaignReward', () => {
       expect(reward.getMinimumContribution()).toBe(50);
       expect(reward.getQuantityTotal()).toBe(100);
       expect(reward.getEstimatedDeliveryOn()).toBe('2026-12-15');
+      expect(reward.getCurrency()).toBe('BOB');
+      expect(reward.getQuantityClaimed()).toBe(0);
+      expect(reward.getQuantityRemaining()).toBe(100);
+      expect(reward.isActive()).toBe(true);
     });
 
     it('accepts null quantityTotal as unlimited availability', () => {
       const reward = CampaignReward.create({ ...validCommand, quantityTotal: null }, NOW);
       expect(reward.getQuantityTotal()).toBeNull();
+      expect(reward.getQuantityRemaining()).toBeNull();
+      expect(reward.isSoldOut()).toBe(false);
+    });
+
+    it('keeps a client-supplied id so retried creates do not duplicate', () => {
+      const id = '99999999-9999-4999-8999-999999999999';
+      expect(CampaignReward.create({ ...validCommand, id }, NOW).getId()).toBe(id);
     });
 
     // 0.29 * 100 and 19.99 * 100 are not integers in floating point, so a
@@ -121,7 +133,10 @@ describe('CampaignReward', () => {
         title: 'Recompensa antigua',
         description: 'Creada cuando la fecha todavía era futura.',
         minimumContribution: 30,
+        currency: 'BOB',
         quantityTotal: 5,
+        quantityClaimed: 0,
+        isActive: true,
         estimatedDeliveryOn: '2025-01-10',
         createdAt: new Date('2024-12-01T00:00:00.000Z'),
         updatedAt: new Date('2024-12-01T00:00:00.000Z'),
@@ -159,12 +174,60 @@ describe('CampaignReward', () => {
       title: 'Recompensa entregada',
       description: 'Fecha estimada ya pasada.',
       minimumContribution: 10,
+      currency: 'BOB',
       quantityTotal: null,
+      quantityClaimed: 3,
+      isActive: true,
       estimatedDeliveryOn: '2020-05-01',
       createdAt: new Date('2020-01-01T00:00:00.000Z'),
       updatedAt: new Date('2020-01-01T00:00:00.000Z'),
     });
 
     expect(reward.getEstimatedDeliveryOn()).toBe('2020-05-01');
+  });
+
+  describe('availability and review validity', () => {
+    const stored = (overrides: Partial<Parameters<typeof CampaignReward.reconstitute>[0]> = {}) =>
+      CampaignReward.reconstitute({
+        id: 'reward-1',
+        campaignId,
+        title: 'Canasta',
+        description: 'Canasta mensual del huerto.',
+        minimumContribution: 5,
+        currency: 'BOB',
+        quantityTotal: 10,
+        quantityClaimed: 4,
+        isActive: true,
+        estimatedDeliveryOn: '2020-05-01',
+        createdAt: new Date('2020-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2020-01-01T00:00:00.000Z'),
+        ...overrides,
+      });
+
+    it('distinguishes total, claimed and remaining slots', () => {
+      const reward = stored();
+      expect(reward.getQuantityTotal()).toBe(10);
+      expect(reward.getQuantityClaimed()).toBe(4);
+      expect(reward.getQuantityRemaining()).toBe(6);
+      expect(reward.isSoldOut()).toBe(false);
+    });
+
+    it('is sold out when every slot is claimed, without deactivating it', () => {
+      const reward = stored({ quantityClaimed: 10 });
+      expect(reward.getQuantityRemaining()).toBe(0);
+      expect(reward.isSoldOut()).toBe(true);
+      expect(reward.isActive()).toBe(true);
+    });
+
+    it('counts a stored reward with a past date as valid for review', () => {
+      expect(stored().isValidForReview()).toBe(true);
+    });
+
+    it('does not count inactive or broken rewards as valid for review', () => {
+      expect(stored({ isActive: false }).isValidForReview()).toBe(false);
+      expect(stored({ description: '' }).isValidForReview()).toBe(false);
+      expect(stored({ minimumContribution: 0 }).isValidForReview()).toBe(false);
+      expect(stored({ estimatedDeliveryOn: '2020-02-30' }).isValidForReview()).toBe(false);
+    });
   });
 });

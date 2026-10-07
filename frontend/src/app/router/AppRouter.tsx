@@ -44,6 +44,7 @@ interface RouteLocation {
   adminMenu?: string;
   detailBackRoute?: string;
   joinCode?: string | null;
+  contributionId?: string | null;
 }
 
 function parseLocation(pathname: string, search: string): RouteLocation {
@@ -146,6 +147,7 @@ function parseLocation(pathname: string, search: string): RouteLocation {
       route: 'contribution-checkout',
       campaignId: parts[2] || null,
       detailBackRoute: 'project-detail',
+      contributionId: searchParams.get('aporte'),
     };
   }
   if (cleanPath === '/admin' || cleanPath === '/administration') {
@@ -164,7 +166,12 @@ function parseLocation(pathname: string, search: string): RouteLocation {
 
 function buildUrlPath(
   route: string,
-  options?: { campaignId?: string | null; adminMenu?: string; joinCode?: string | null },
+  options?: {
+    campaignId?: string | null;
+    adminMenu?: string;
+    joinCode?: string | null;
+    contributionId?: string | null;
+  },
 ): string {
   switch (route) {
     case 'home':
@@ -205,7 +212,10 @@ function buildUrlPath(
         ? `/organizaciones/unirse?codigo=${encodeURIComponent(options.joinCode)}`
         : '/organizaciones';
     case 'contribution-checkout':
-      return options?.campaignId ? `/apoyar/${options.campaignId}` : '/explorar';
+      if (!options?.campaignId) return '/explorar';
+      return options.contributionId
+        ? `/apoyar/${options.campaignId}?aporte=${encodeURIComponent(options.contributionId)}`
+        : `/apoyar/${options.campaignId}`;
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
     case 'not-found':
@@ -247,6 +257,9 @@ export const AppRouter: FC = () => {
   const [currentJoinCode, setCurrentJoinCode] = useState<string | null>(initialLoc.joinCode ?? null);
   const [detailBackRoute, setDetailBackRoute] = useState<string>(initialLoc.detailBackRoute ?? 'explore-projects');
   const [adminInitialMenu, setAdminInitialMenu] = useState<string | undefined>(initialLoc.adminMenu);
+  const [resumeContributionId, setResumeContributionId] = useState<string | null>(
+    initialLoc.contributionId ?? null,
+  );
 
   const navigate = useCallback(
     (
@@ -257,6 +270,7 @@ export const AppRouter: FC = () => {
         joinCode?: string | null;
         backRoute?: string;
         replace?: boolean;
+        contributionId?: string | null;
       },
     ) => {
       let targetRoute = route;
@@ -296,6 +310,10 @@ export const AppRouter: FC = () => {
         setAdminInitialMenu(undefined);
       }
 
+      const nextContributionId =
+        targetRoute === 'contribution-checkout' ? (options?.contributionId ?? null) : null;
+      setResumeContributionId(nextContributionId);
+
       setCurrentRoute(targetRoute);
 
       // Synchronize browser history and URL bar
@@ -308,6 +326,7 @@ export const AppRouter: FC = () => {
               : undefined),
           adminMenu: options?.adminMenu,
           joinCode: options?.joinCode ?? (targetRoute === 'organizations' ? currentJoinCode : undefined),
+          contributionId: nextContributionId,
         });
 
         const statePayload = {
@@ -316,6 +335,7 @@ export const AppRouter: FC = () => {
           adminMenu: options?.adminMenu,
           joinCode: options?.joinCode ?? null,
           backRoute: options?.backRoute ?? detailBackRoute,
+          contributionId: nextContributionId,
         };
 
         if (options?.replace) {
@@ -342,6 +362,7 @@ export const AppRouter: FC = () => {
         }
         setCurrentJoinCode(state.joinCode ?? null);
         setAdminInitialMenu(state.adminMenu);
+        setResumeContributionId(state.contributionId ?? null);
         if (state.detailBackRoute) {
           setDetailBackRoute(state.detailBackRoute);
         }
@@ -356,6 +377,7 @@ export const AppRouter: FC = () => {
         }
         setCurrentJoinCode(parsed.joinCode ?? null);
         setAdminInitialMenu(parsed.adminMenu);
+        setResumeContributionId(parsed.contributionId ?? null);
         if (parsed.detailBackRoute) {
           setDetailBackRoute(parsed.detailBackRoute);
         }
@@ -375,6 +397,7 @@ export const AppRouter: FC = () => {
         campaignId: selectedCampaignId,
         adminMenu: adminInitialMenu,
         joinCode: currentJoinCode,
+        contributionId: resumeContributionId,
       });
       window.history.replaceState(
         {
@@ -383,6 +406,7 @@ export const AppRouter: FC = () => {
           adminMenu: adminInitialMenu,
           joinCode: currentJoinCode,
           detailBackRoute,
+          contributionId: resumeContributionId,
         },
         '',
         url,
@@ -506,7 +530,9 @@ export const AppRouter: FC = () => {
       case 'contribution-checkout':
         return (
           <ContributionCheckoutPage
+            key={`${selectedCampaignId ?? 'none'}:${resumeContributionId ?? 'new'}`}
             campaignId={selectedCampaignId}
+            resumeContributionId={resumeContributionId}
             onBack={() =>
               navigate('project-detail', { campaignId: selectedCampaignId, backRoute: 'explore-projects' })
             }
@@ -594,7 +620,9 @@ export const AppRouter: FC = () => {
             onOpenCampaign={(campaignId) =>
               navigate('project-detail', { campaignId, backRoute: 'sponsor' })
             }
-            onResumeCheckout={(campaignId) => navigate('contribution-checkout', { campaignId })}
+            onResumeCheckout={(campaignId, contributionId) =>
+              navigate('contribution-checkout', { campaignId, contributionId })
+            }
           />
         );
       case 'profile':

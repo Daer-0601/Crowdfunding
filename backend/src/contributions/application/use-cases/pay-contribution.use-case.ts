@@ -1,4 +1,12 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { isRewardSoldOut } from '../../domain/contribution-validation.rules';
 import {
   CONTRIBUTION_REPOSITORY_PORT,
   type ContributionRepositoryPort,
@@ -26,9 +34,9 @@ export interface PayContributionResult {
 
 /**
  * Segundo paso del checkout: cobra el aporte pendiente contra la pasarela.
- * Si se aprueba, el repositorio confirma el aporte y suma el monto a la
- * campana en una sola transaccion; si se rechaza, el aporte queda fallido con
- * el motivo, sin tocar el recaudado.
+ * Si se aprueba, el repositorio confirma el aporte, adjudica el cupo y suma el
+ * monto a la campana en una sola transaccion; si se rechaza, el aporte queda
+ * fallido con el motivo, sin tocar el recaudado.
  */
 @Injectable()
 export class PayContributionUseCase {
@@ -49,6 +57,15 @@ export class PayContributionUseCase {
     }
     if (contribution.status !== 'pending') {
       throw new BadRequestException('Este aporte ya fue procesado');
+    }
+
+    // Evita cobrar cuando ya se sabe que no hay cupo. La garantia real es la
+    // comprobacion atomica de confirmPayment: este dato puede quedar viejo.
+    if (contribution.rewardId) {
+      const reward = await this.contributionRepository.findRewardForCheckout(contribution.rewardId);
+      if (!reward || !reward.isActive || isRewardSoldOut(reward)) {
+        throw new ConflictException('La recompensa elegida ya no esta disponible');
+      }
     }
 
     const result = await this.paymentGateway.charge({

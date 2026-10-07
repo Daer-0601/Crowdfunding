@@ -8,6 +8,7 @@ import {
   type PaginatedContributions,
 } from '../../shared/api/contributionsApi.ts';
 import { getApiErrorMessage } from '../auth/utils/getApiErrorMessage.ts';
+import { formatIsoDate } from '../creator/campaign-creation/planningValidation.ts';
 import {
   contributionStatusLabels,
   contributionStatusTone,
@@ -20,8 +21,8 @@ import './ContributionsModule.css';
 export interface MyContributionsPanelProps {
   /** Abre el detalle de la campaña aportada. */
   onOpenCampaign?: (campaignId: string) => void;
-  /** Reanuda el checkout de un aporte que quedó pendiente de pago. */
-  onResumeCheckout?: (campaignId: string) => void;
+  /** Reanuda el checkout con los datos del aporte (campaña, tipo y recompensa). */
+  onResumeCheckout?: (campaignId: string, contributionId: string) => void;
 }
 
 const FILTERS: { id: ContributionStatus | ''; label: string }[] = [
@@ -131,6 +132,15 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
                 {contribution.gatewayReference ? ` · ${contribution.gatewayReference}` : ''}
               </p>
 
+              {contribution.rewardTitle ? (
+                <p className="brotar-contribution-card__meta">
+                  Recompensa: <strong>{contribution.rewardTitle}</strong>
+                  {contribution.rewardEstimatedDeliveryOn
+                    ? ` · entrega estimada ${formatIsoDate(contribution.rewardEstimatedDeliveryOn)}`
+                    : ''}
+                </p>
+              ) : null}
+
               {contribution.status === 'failed' && contribution.failureReason ? (
                 <p className="brotar-contribution-card__reason">{contribution.failureReason}</p>
               ) : null}
@@ -161,7 +171,7 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
                     <button
                       type="button"
                       className="brotar-contributions__link"
-                      onClick={() => onResumeCheckout?.(contribution.campaignId)}
+                      onClick={() => onResumeCheckout?.(contribution.campaignId, contribution.id)}
                     >
                       <Receipt size={13} /> Completar pago
                     </button>
@@ -180,7 +190,7 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
                   <button
                     type="button"
                     className="brotar-contributions__link"
-                    onClick={() => onResumeCheckout?.(contribution.campaignId)}
+                    onClick={() => onResumeCheckout?.(contribution.campaignId, contribution.id)}
                   >
                     <RotateCcw size={13} /> Reintentar
                   </button>

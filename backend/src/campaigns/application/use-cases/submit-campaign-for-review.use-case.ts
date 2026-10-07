@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { CAMPAIGN_REPOSITORY_PORT } from '../ports/campaign.repository.port';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
+import { CAMPAIGN_REWARD_REPOSITORY_PORT } from '../ports/campaign-reward.repository.port';
+import type { CampaignRewardRepositoryPort } from '../ports/campaign-reward.repository.port';
 import type { CampaignResponseDto } from '../dto/campaign-response.dto';
 import { toCampaignResponseDto } from '../dto/campaign-mapper';
 
@@ -15,6 +17,8 @@ export class SubmitCampaignForReviewUseCase {
   constructor(
     @Inject(CAMPAIGN_REPOSITORY_PORT)
     private readonly campaignRepository: CampaignRepositoryPort,
+    @Inject(CAMPAIGN_REWARD_REPOSITORY_PORT)
+    private readonly campaignRewardRepository: CampaignRewardRepositoryPort,
   ) {}
 
   public async execute(
@@ -36,6 +40,15 @@ export class SubmitCampaignForReviewUseCase {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'No se pudo enviar a revisión.';
       throw new ConflictException(message);
+    }
+
+    if (campaign.getCampaignType() === 'reward') {
+      const rewards = await this.campaignRewardRepository.findByCampaignId(campaign.getId());
+      if (!rewards.some((reward) => reward.isValidForReview())) {
+        throw new ConflictException(
+          'Una campaña de recompensas necesita al menos una recompensa válida guardada para enviarse a revisión.',
+        );
+      }
     }
 
     const saved = await this.campaignRepository.update(campaign);
