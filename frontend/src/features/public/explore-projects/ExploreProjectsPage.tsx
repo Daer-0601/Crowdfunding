@@ -82,6 +82,10 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
 
   const handleToggleBookmark = (campaignId: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!isAuthenticated) {
+      onNavigate?.('login');
+      return;
+    }
     setSavedIds((prev) => {
       const next = new Set(prev);
       if (next.has(campaignId)) {

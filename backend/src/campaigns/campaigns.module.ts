@@ -22,6 +22,9 @@ import { GetCampaignReviewsUseCase } from './application/use-cases/get-campaign-
 import { CreateCampaignUpdateUseCase } from './application/use-cases/create-campaign-update.use-case';
 import { GetCampaignUpdatesUseCase } from './application/use-cases/get-campaign-updates.use-case';
 import { DeleteCampaignUpdateUseCase } from './application/use-cases/delete-campaign-update.use-case';
+import { GetSocialFeedUseCase } from './application/use-cases/get-social-feed.use-case';
+import { GetCampaignStoriesUseCase } from './application/use-cases/get-campaign-stories.use-case';
+import { GetSuggestedCampaignsUseCase } from './application/use-cases/get-suggested-campaigns.use-case';
 import { CampaignController } from './infrastructure/controllers/campaign.controller';
 
 @Module({
@@ -58,6 +61,9 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     CreateCampaignUpdateUseCase,
     GetCampaignUpdatesUseCase,
     DeleteCampaignUpdateUseCase,
+    GetSocialFeedUseCase,
+    GetCampaignStoriesUseCase,
+    GetSuggestedCampaignsUseCase,
   ],
   exports: [
     CAMPAIGN_REPOSITORY_PORT,
@@ -77,6 +83,9 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     CreateCampaignUpdateUseCase,
     GetCampaignUpdatesUseCase,
     DeleteCampaignUpdateUseCase,
+    GetSocialFeedUseCase,
+    GetCampaignStoriesUseCase,
+    GetSuggestedCampaignsUseCase,
   ],
 })
 export class CampaignsModule {}

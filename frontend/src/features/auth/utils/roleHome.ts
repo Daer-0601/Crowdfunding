@@ -14,6 +14,8 @@ export function homeRouteForRole(role: UserRole | string): string {
 }
 
 export const PROTECTED_ROUTE_ROLES: Record<string, UserRole[]> = {
+  profile: ['creator', 'sponsor', 'admin'],
+  organizations: ['creator', 'sponsor', 'admin'],
   creator: ['creator'],
   'creator-projects': ['creator'],
   'creator-verification': ['creator'],

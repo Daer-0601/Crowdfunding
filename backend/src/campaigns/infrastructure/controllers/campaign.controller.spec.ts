@@ -82,6 +82,15 @@ describe('CampaignController', () => {
     const deleteCampaignUpdateUseCase = {
       execute: jest.fn().mockResolvedValue(undefined),
     };
+    const getSocialFeedUseCase = {
+      execute: jest.fn().mockResolvedValue([]),
+    };
+    const getCampaignStoriesUseCase = {
+      execute: jest.fn().mockResolvedValue([]),
+    };
+    const getSuggestedCampaignsUseCase = {
+      execute: jest.fn().mockResolvedValue([]),
+    };
 
     controller = new CampaignController(
       createCampaignUseCase as unknown as CreateCampaignUseCase,
@@ -98,6 +107,9 @@ describe('CampaignController', () => {
       createCampaignUpdateUseCase as unknown as any,
       getCampaignUpdatesUseCase as unknown as any,
       deleteCampaignUpdateUseCase as unknown as any,
+      getSocialFeedUseCase as unknown as any,
+      getCampaignStoriesUseCase as unknown as any,
+      getSuggestedCampaignsUseCase as unknown as any,
     );
   });
 
