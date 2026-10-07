@@ -6,9 +6,24 @@ export interface ActivityFormValues {
 }
 
 export interface BudgetFormValues {
+  category: string;
   concept: string;
   amount: string;
 }
+
+/** Must match `BUDGET_CATEGORIES` in the backend plan validation rules. */
+export const BUDGET_CATEGORY_OPTIONS = [
+  'Materiales',
+  'Mano de obra',
+  'Equipamiento',
+  'Logística',
+  'Servicios',
+  'Capacitación',
+  'Difusión',
+  'Otros',
+] as const;
+
+export const MAX_BUDGET_CONCEPT_LENGTH = 300;
 
 export type RewardQuantityMode = 'limited' | 'unlimited';
 
@@ -31,6 +46,7 @@ export const EMPTY_ACTIVITY_FORM: ActivityFormValues = {
 };
 
 export const EMPTY_BUDGET_FORM: BudgetFormValues = {
+  category: '',
   concept: '',
   amount: '',
 };
@@ -93,11 +109,17 @@ export function validateActivity(values: ActivityFormValues): FormErrors<Activit
 
 export function validateBudgetItem(values: BudgetFormValues): FormErrors<BudgetFormValues> {
   const errors: FormErrors<BudgetFormValues> = {};
+  if (!(BUDGET_CATEGORY_OPTIONS as readonly string[]).includes(values.category)) {
+    errors.category = 'Elige la categoría del gasto.';
+  }
   if (!values.concept.trim()) {
     errors.concept = 'Indica el concepto del gasto.';
   }
-  if (parsePositiveNumber(values.amount) === null) {
+  const amount = parsePositiveNumber(values.amount);
+  if (amount === null) {
     errors.amount = 'El monto debe ser mayor a 0.';
+  } else if (Math.round(amount * 100) !== amount * 100) {
+    errors.amount = 'El monto admite como máximo 2 decimales.';
   }
   return errors;
 }

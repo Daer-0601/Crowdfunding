@@ -17,6 +17,7 @@ import {
 } from './buildCreateCampaignRequest.ts';
 import { mapCampaignCreateError } from './mapCampaignCreateError.ts';
 import { mapCampaignResponseToDraft } from './mapCampaignResponseToDraft.ts';
+import { buildSavePlanRequest, mapPlanResponseToPlanning } from './planMapping.ts';
 import type {
   CampaignCreationDraft,
   CampaignPlanningDraft,
@@ -44,6 +45,7 @@ export function CampaignCreationWizardPage({
   const [planning, setPlanning] = useState<CampaignPlanningDraft>(INITIAL_PLANNING_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [isPlanDirty, setIsPlanDirty] = useState(false);
   const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(campaignId);
   const [campaignStatus, setCampaignStatus] = useState<string | null>(null);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
@@ -65,11 +67,16 @@ export function CampaignCreationWizardPage({
 
     void (async () => {
       try {
-        const campaign = await campaignsApi.getById(campaignId);
+        const [campaign, plan] = await Promise.all([
+          campaignsApi.getById(campaignId),
+          campaignsApi.getPlan(campaignId),
+        ]);
         if (cancelled) {
           return;
         }
         setDraft(mapCampaignResponseToDraft(campaign));
+        setPlanning((previous) => ({ ...previous, ...mapPlanResponseToPlanning(plan) }));
+        setIsPlanDirty(false);
         setCreatedCampaignId(campaign.id);
         setCampaignStatus(campaign.status);
         setCoverImageUrl(campaign.coverImageUrl);
@@ -106,7 +113,13 @@ export function CampaignCreationWizardPage({
 
   const patchPlanning = useCallback((patch: Partial<CampaignPlanningDraft>) => {
     setPlanning((previous) => ({ ...previous, ...patch }));
+    if (patch.activities || patch.budgetItems) {
+      setIsPlanDirty(true);
+      setSaveFeedback(null);
+    }
   }, []);
+
+  const hasUnsavedChanges = isDirty || isPlanDirty;
 
   const handleHeaderNavigate = (itemId: string) => {
     if (itemId === 'panel') {
@@ -122,6 +135,19 @@ export function CampaignCreationWizardPage({
     campaignStatus === 'changes_requested';
 
   const persistDraftIfNeeded = async (): Promise<string | null> => {
+    const savedCampaignId = await persistCampaignIfNeeded();
+    if (!savedCampaignId || !isPlanDirty) {
+      return savedCampaignId;
+    }
+
+    const savedPlan = await campaignsApi.savePlan(savedCampaignId, buildSavePlanRequest(planning));
+    setPlanning((previous) => ({ ...previous, ...mapPlanResponseToPlanning(savedPlan) }));
+    setIsPlanDirty(false);
+    setSaveFeedback((previous) => previous ?? 'updated');
+    return savedCampaignId;
+  };
+
+  const persistCampaignIfNeeded = async (): Promise<string | null> => {
     if (createdCampaignId && !isDirty) {
       return createdCampaignId;
     }
@@ -302,7 +328,7 @@ export function CampaignCreationWizardPage({
             isSubmitting={isSubmitting}
             createdCampaignId={createdCampaignId}
             submitError={submitError}
-            isDirty={isDirty}
+            isDirty={hasUnsavedChanges}
             saveFeedback={saveFeedback === 'submitted' ? null : saveFeedback}
             disableEdit={!isEditableStatus}
           />
@@ -330,12 +356,12 @@ export function CampaignCreationWizardPage({
         return (
           <StepFinalReview
             draft={draft}
-            rewards={planning.rewards}
+            planning={planning}
             campaignStatus={campaignStatus}
             kycStatus={user?.kycStatus}
             coverImageUrl={coverImageUrl}
             isSubmitting={isSubmitting}
-            isDirty={isDirty}
+            isDirty={hasUnsavedChanges}
             createdCampaignId={createdCampaignId}
             submitError={submitError}
             saveFeedback={saveFeedback}

@@ -4,8 +4,10 @@ import { CampaignCreationNav } from '../components/CampaignCreationNav.tsx';
 import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
 import { useItemEditor } from '../hooks/useItemEditor.ts';
 import {
+  BUDGET_CATEGORY_OPTIONS,
   EMPTY_ACTIVITY_FORM,
   EMPTY_BUDGET_FORM,
+  MAX_BUDGET_CONCEPT_LENGTH,
   createLocalId,
   formatBob,
   formatIsoDate,
@@ -65,6 +67,7 @@ export function StepPlanBudget({
     budgetEditor.submit((values, editingId) => {
       const item: BudgetItem = {
         id: editingId ?? createLocalId(),
+        category: values.category,
         concept: values.concept.trim(),
         amount: Number(values.amount),
       };
@@ -251,7 +254,9 @@ export function StepPlanBudget({
                 <ul className="wizard-budget-list">
                   {budgetItems.map((item) => (
                     <li key={item.id} className="wizard-budget-row">
-                      <span className="wizard-budget-row__concept">{item.concept}</span>
+                      <span className="wizard-budget-row__concept">
+                        <span className="wizard-chip">{item.category}</span> {item.concept}
+                      </span>
                       <span className="wizard-budget-row__right">
                         <span className="wizard-budget-row__amount">{formatBob(item.amount)}</span>
                         <button
@@ -260,6 +265,7 @@ export function StepPlanBudget({
                           aria-label={`Editar gasto ${item.concept}`}
                           onClick={() =>
                             budgetEditor.startEdit(item.id, {
+                              category: item.category,
                               concept: item.concept,
                               amount: String(item.amount),
                             })
@@ -298,11 +304,33 @@ export function StepPlanBudget({
                 {budgetEditor.editingId ? 'Editar gasto' : 'Nuevo gasto'}
               </h3>
               <div className="wizard-form">
+                <div className="wizard-field">
+                  <label className="wizard-field__label" htmlFor="budget-category">
+                    Categoría <span className="wizard-field__required">*</span>
+                  </label>
+                  <select
+                    id="budget-category"
+                    className={`wizard-select ${budgetEditor.errors.category ? 'wizard-select--error' : ''}`}
+                    value={budgetEditor.values.category}
+                    aria-invalid={Boolean(budgetEditor.errors.category)}
+                    onChange={(event) => budgetEditor.setField('category', event.target.value)}
+                  >
+                    <option value="">Selecciona una categoría</option>
+                    {BUDGET_CATEGORY_OPTIONS.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                  {budgetEditor.errors.category ? (
+                    <span className="wizard-field__error">{budgetEditor.errors.category}</span>
+                  ) : null}
+                </div>
                 <Input
                   label="Concepto"
                   name="budget-concept"
                   required
-                  maxLength={80}
+                  maxLength={MAX_BUDGET_CONCEPT_LENGTH}
                   value={budgetEditor.values.concept}
                   placeholder="Categoría o concepto del gasto"
                   error={budgetEditor.errors.concept}
@@ -340,8 +368,8 @@ export function StepPlanBudget({
           </div>
 
           <p className="wizard-note">
-            El plan y el presupuesto se conservan mientras completas el asistente. Todavía no se
-            guardan con el borrador de la campaña.
+            El plan y el presupuesto se guardan junto con el borrador cuando presionas
+            &quot;Guardar&quot; en Financiamiento o en la Revisión final.
           </p>
 
           <div className="wizard-wide__actions">
