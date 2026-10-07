@@ -12,6 +12,8 @@ import { ReviewCampaignUseCase } from '../../application/use-cases/review-campai
 import { PublishCampaignUseCase } from '../../application/use-cases/publish-campaign.use-case';
 import { UploadCampaignCoverUseCase } from '../../application/use-cases/upload-campaign-cover.use-case';
 import { GetCampaignReviewsUseCase } from '../../application/use-cases/get-campaign-reviews.use-case';
+import { GetCampaignPlanUseCase } from '../../application/use-cases/get-campaign-plan.use-case';
+import { SaveCampaignPlanUseCase } from '../../application/use-cases/save-campaign-plan.use-case';
 import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 
@@ -28,6 +30,8 @@ describe('CampaignController', () => {
   let publishCampaignUseCase: { execute: jest.Mock };
   let uploadCampaignCoverUseCase: { execute: jest.Mock };
   let getCampaignReviewsUseCase: { execute: jest.Mock };
+  let getCampaignPlanUseCase: { execute: jest.Mock };
+  let saveCampaignPlanUseCase: { execute: jest.Mock };
 
   const httpDto = {
     title: 'Bosque nativo del valle',
@@ -91,6 +95,12 @@ describe('CampaignController', () => {
     const getSuggestedCampaignsUseCase = {
       execute: jest.fn().mockResolvedValue([]),
     };
+    getCampaignPlanUseCase = {
+      execute: jest.fn().mockResolvedValue({ campaignId: 'campaign-1' }),
+    };
+    saveCampaignPlanUseCase = {
+      execute: jest.fn().mockResolvedValue({ campaignId: 'campaign-1' }),
+    };
 
     controller = new CampaignController(
       createCampaignUseCase as unknown as CreateCampaignUseCase,
@@ -110,6 +120,8 @@ describe('CampaignController', () => {
       getSocialFeedUseCase as unknown as any,
       getCampaignStoriesUseCase as unknown as any,
       getSuggestedCampaignsUseCase as unknown as any,
+      getCampaignPlanUseCase as unknown as GetCampaignPlanUseCase,
+      saveCampaignPlanUseCase as unknown as SaveCampaignPlanUseCase,
     );
   });
 
@@ -237,5 +249,27 @@ describe('CampaignController', () => {
       sectionNotes: { funding: 'Ajusta la meta de financiamiento.' },
     });
     expect(publishCampaignUseCase.execute).toHaveBeenCalledWith('campaign-1');
+  });
+
+  it('passes viewer context into getPlan', async () => {
+    await controller.getPlan('campaign-1', null);
+    expect(getCampaignPlanUseCase.execute).toHaveBeenCalledWith('campaign-1', null);
+  });
+
+  it('saves the plan with the authenticated user id, not one from the body', async () => {
+    const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const activities = [
+      { name: 'Preparar terreno', startDate: '2026-11-01', endDate: '2026-11-15' },
+    ];
+    const budgetItems = [{ category: 'Materiales', description: 'Plantines', amount: 1200 }];
+
+    await controller.savePlan('campaign-1', { activities, budgetItems }, userId);
+
+    expect(saveCampaignPlanUseCase.execute).toHaveBeenCalledWith({
+      campaignId: 'campaign-1',
+      authenticatedUserId: userId,
+      activities,
+      budgetItems,
+    });
   });
 });

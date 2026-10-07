@@ -10,6 +10,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UploadedFile,
@@ -38,6 +39,9 @@ import { DeleteCampaignUpdateUseCase } from '../../application/use-cases/delete-
 import { GetSocialFeedUseCase } from '../../application/use-cases/get-social-feed.use-case';
 import { GetCampaignStoriesUseCase } from '../../application/use-cases/get-campaign-stories.use-case';
 import { GetSuggestedCampaignsUseCase } from '../../application/use-cases/get-suggested-campaigns.use-case';
+import { GetCampaignPlanUseCase } from '../../application/use-cases/get-campaign-plan.use-case';
+import { SaveCampaignPlanUseCase } from '../../application/use-cases/save-campaign-plan.use-case';
+import type { CampaignPlanResponseDto } from '../../application/dto/campaign-plan.dto';
 import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
 import type { UpdateCampaignCommand } from '../../application/dto/update-campaign.dto';
 import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
@@ -49,6 +53,7 @@ import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 import { FilterCampaignsHttpDto } from './dto/filter-campaigns.http-dto';
 import { ReviewCampaignHttpDto } from './dto/review-campaign.http-dto';
 import { CreateCampaignUpdateHttpDto } from './dto/create-campaign-update.http-dto';
+import { SaveCampaignPlanHttpDto } from './dto/save-campaign-plan.http-dto';
 import { JwtAuthGuard } from '../../../users/infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../../users/infrastructure/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
@@ -78,6 +83,8 @@ export class CampaignController {
     private readonly getSocialFeedUseCase: GetSocialFeedUseCase,
     private readonly getCampaignStoriesUseCase: GetCampaignStoriesUseCase,
     private readonly getSuggestedCampaignsUseCase: GetSuggestedCampaignsUseCase,
+    private readonly getCampaignPlanUseCase: GetCampaignPlanUseCase,
+    private readonly saveCampaignPlanUseCase: SaveCampaignPlanUseCase,
   ) {}
 
   @Get('feed')
@@ -228,6 +235,35 @@ export class CampaignController {
       changes: dto,
     };
     return this.updateCampaignUseCase.execute(command);
+  }
+
+  @Get(':id/plan')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getPlan(
+    @Param('id') campaignId: string,
+    @CurrentUser() user?: { id: string; role: string } | null,
+  ): Promise<CampaignPlanResponseDto> {
+    return this.getCampaignPlanUseCase.execute(
+      campaignId,
+      user ? { id: user.id, role: user.role } : null,
+    );
+  }
+
+  @Put(':id/plan')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
+  public async savePlan(
+    @Param('id') campaignId: string,
+    @Body() dto: SaveCampaignPlanHttpDto,
+    @CurrentUser('id') userId: string,
+  ): Promise<CampaignPlanResponseDto> {
+    return this.saveCampaignPlanUseCase.execute({
+      campaignId,
+      authenticatedUserId: userId,
+      activities: dto.activities,
+      budgetItems: dto.budgetItems,
+    });
   }
 
   @Post(':id/submit-review')
