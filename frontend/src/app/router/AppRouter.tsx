@@ -21,6 +21,7 @@ import {
   CampaignCreationWizardPage,
   SponsorDashboardPage,
   AdminKycVerificationPage,
+  ContributionCheckoutPage,
   ProfilePage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
@@ -123,6 +124,14 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   if (cleanPath === '/patrocinador' || cleanPath === '/sponsor') {
     return { route: 'sponsor' };
   }
+  if (cleanPath.startsWith('/apoyar/')) {
+    const parts = cleanPath.split('/');
+    return {
+      route: 'contribution-checkout',
+      campaignId: parts[2] || null,
+      detailBackRoute: 'project-detail',
+    };
+  }
   if (
     cleanPath === '/perfil' ||
     cleanPath === '/profile' ||
@@ -190,6 +199,8 @@ function buildUrlPath(
       return options?.campaignId ? `/creador/crear?id=${options.campaignId}` : '/creador/crear';
     case 'sponsor':
       return '/patrocinador';
+    case 'contribution-checkout':
+      return options?.campaignId ? `/apoyar/${options.campaignId}` : '/explorar';
     case 'profile':
       return '/perfil';
     case 'organizations':
@@ -261,16 +272,14 @@ export const AppRouter: FC = () => {
         joinCode?: string | null;
         backRoute?: string;
         replace?: boolean;
+        role?: UserRole;
       },
     ) => {
       let targetRoute = route;
+      const role = options?.role ?? user?.role;
 
-      if (isProtectedRoute(route) && !canAccessRoute(route, user?.role)) {
-        if (!user) {
-          targetRoute = 'login';
-        } else {
-          targetRoute = homeRouteForRole(user.role);
-        }
+      if (isProtectedRoute(route) && !canAccessRoute(route, role)) {
+        targetRoute = role ? homeRouteForRole(role) : 'login';
       }
 
       if (targetRoute !== 'creator-campaign-create') {
@@ -285,7 +294,7 @@ export const AppRouter: FC = () => {
         setCurrentJoinCode(null);
       }
 
-      if (targetRoute === 'project-detail') {
+      if (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout') {
         if (options?.campaignId) {
           setSelectedCampaignId(options.campaignId);
         }
@@ -305,7 +314,11 @@ export const AppRouter: FC = () => {
       // Synchronize browser history and URL bar
       if (typeof window !== 'undefined') {
         const url = buildUrlPath(targetRoute, {
-          campaignId: options?.campaignId ?? (targetRoute === 'project-detail' ? selectedCampaignId : undefined),
+          campaignId:
+            options?.campaignId ??
+            (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout'
+              ? selectedCampaignId
+              : undefined),
           adminMenu: options?.adminMenu,
           joinCode: options?.joinCode ?? (targetRoute === 'organizations' ? currentJoinCode : undefined),
         });
@@ -498,7 +511,19 @@ export const AppRouter: FC = () => {
           <ProjectDetailPage
             campaignId={selectedCampaignId}
             onBack={handleBackFromDetail}
-            onSponsor={() => navigate(isAuthenticated ? 'sponsor' : 'login')}
+            onSponsor={() =>
+              navigate('contribution-checkout', { campaignId: selectedCampaignId })
+            }
+          />
+        );
+      case 'contribution-checkout':
+        return (
+          <ContributionCheckoutPage
+            campaignId={selectedCampaignId}
+            onBack={() =>
+              navigate('project-detail', { campaignId: selectedCampaignId, backRoute: 'explore-projects' })
+            }
+            onFinished={() => navigate('sponsor')}
           />
         );
       case 'how-it-works':
@@ -517,11 +542,11 @@ export const AppRouter: FC = () => {
         );
       case 'login':
         return (
-          <LoginPage onNavigate={navigate} onSuccess={(route) => navigate(route)} />
+          <LoginPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
         );
       case 'register':
         return (
-          <RegisterPage onNavigate={navigate} onSuccess={(route) => navigate(route)} />
+          <RegisterPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
         );
       case 'recover-password':
         return <RecoverPasswordPage onNavigate={navigate} />;
@@ -575,7 +600,16 @@ export const AppRouter: FC = () => {
           />
         );
       case 'sponsor':
-        return <SponsorDashboardPage onLogout={handleLogout} />;
+        return (
+          <SponsorDashboardPage
+            onLogout={handleLogout}
+            onExplore={() => navigate('explore-projects')}
+            onOpenCampaign={(campaignId) =>
+              navigate('project-detail', { campaignId, backRoute: 'sponsor' })
+            }
+            onResumeCheckout={(campaignId) => navigate('contribution-checkout', { campaignId })}
+          />
+        );
       case 'profile':
         return <ProfilePage initialTab="datos" onNavigate={navigate} />;
       case 'organizations':

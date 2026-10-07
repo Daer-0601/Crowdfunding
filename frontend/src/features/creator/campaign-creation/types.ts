@@ -39,6 +39,7 @@ export interface PlanActivity {
 
 export interface BudgetItem {
   id: string;
+  category: string;
   concept: string;
   amount: number;
 }
@@ -46,15 +47,17 @@ export interface BudgetItem {
 export interface CampaignReward {
   id: string;
   title: string;
+  description: string;
   minimumContribution: number;
-  availableQuantity: number;
-  /** Month in YYYY-MM format. */
+  /** `null` means unlimited availability. */
+  availableQuantity: number | null;
+  /** Calendar date in YYYY-MM-DD format. */
   estimatedDelivery: string;
 }
 
 /**
- * Wizard-only data for steps 4 and 6. The Campaign schema has no tables for
- * work plan, budget or rewards yet, so this is never sent to the API.
+ * Data for steps 4 and 6. Activities and budget items are saved with
+ * `PUT /campaigns/:id/plan`; rewards are not persisted yet.
  */
 export interface CampaignPlanningDraft {
   activities: PlanActivity[];

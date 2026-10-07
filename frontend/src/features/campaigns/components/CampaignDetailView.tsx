@@ -19,6 +19,7 @@ import {
   Lock,
   Info,
   X,
+  ClipboardList,
 } from 'lucide-react';
 import { formatCurrency, formatPercentage } from '../../../shared/index.ts';
 import type { CampaignResponse, CampaignUpdateItem } from '../../../shared/api/campaignsApi.ts';
@@ -27,6 +28,8 @@ import { CAMPAIGN_STATUS_LABELS } from '../campaignStatusLabels.ts';
 import { useAuth } from '../../auth/context/useAuth.ts';
 import { CampaignUpdatesFeed } from './CampaignUpdatesFeed.tsx';
 import { CreateCampaignUpdateModal } from './CreateCampaignUpdateModal.tsx';
+import { CampaignPlanBudgetView } from './CampaignPlanBudgetView.tsx';
+import { useCampaignPlan } from '../hooks/useCampaignPlan.ts';
 import './CampaignDetailView.css';
 
 export interface CampaignDetailViewProps {
@@ -47,7 +50,8 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
   showSponsorCta = false,
 }) => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'story' | 'updates'>('story');
+  const [activeTab, setActiveTab] = useState<'story' | 'plan' | 'updates'>('story');
+  const { plan, isLoading: planLoading, error: planError } = useCampaignPlan(campaign.id);
   const [updates, setUpdates] = useState<CampaignUpdateItem[]>([]);
   const [isCreateUpdateOpen, setIsCreateUpdateOpen] = useState(false);
   const [isModelModalOpen, setIsModelModalOpen] = useState(false);
@@ -279,6 +283,17 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === 'plan'}
+                className={`brotar-detail-tab-btn ${activeTab === 'plan' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('plan')}
+              >
+                <ClipboardList size={17} />
+                <span>Plan y Presupuesto</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === 'updates'}
                 className={`brotar-detail-tab-btn ${activeTab === 'updates' ? 'is-active' : ''}`}
                 onClick={() => setActiveTab('updates')}
@@ -399,6 +414,27 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
                       </p>
                     </div>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'plan' && (
+              <div className="brotar-tab-content">
+                <div className="brotar-story-canvas">
+                  {planLoading ? (
+                    <p className="brotar-story-section__text">Cargando plan y presupuesto…</p>
+                  ) : planError ? (
+                    <p className="brotar-story-section__text" role="alert">
+                      {planError}
+                    </p>
+                  ) : plan ? (
+                    <CampaignPlanBudgetView
+                      activities={plan.activities}
+                      budgetItems={plan.budgetItems}
+                      goalAmount={campaign.goalAmount}
+                      currency={currency}
+                    />
+                  ) : null}
                 </div>
               </div>
             )}

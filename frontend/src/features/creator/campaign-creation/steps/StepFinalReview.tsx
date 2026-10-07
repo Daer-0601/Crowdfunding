@@ -1,17 +1,21 @@
 import { Button } from '../../../../shared/index.ts';
 import { CampaignCreationNav } from '../components/CampaignCreationNav.tsx';
 import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
-import type { CampaignCreationDraft } from '../types.ts';
+import { CampaignPlanBudgetView } from '../../../campaigns/components/CampaignPlanBudgetView.tsx';
+import type { CampaignCreationDraft, CampaignPlanningDraft } from '../types.ts';
 import {
   CAMPAIGN_CATEGORY_OPTIONS,
   CAMPAIGN_TYPE_OPTIONS,
   FUNDING_MODEL_OPTIONS,
 } from '../types.ts';
 import { canCreateCampaign } from '../state.ts';
+import { formatBob, formatIsoDate, formatRewardQuantity } from '../planningValidation.ts';
 import './StepGeneralInfo.css';
+import '../components/WizardPanel.css';
 
 export interface StepFinalReviewProps {
   draft: CampaignCreationDraft;
+  planning: CampaignPlanningDraft;
   campaignStatus: string | null;
   kycStatus?: string | null;
   coverImageUrl?: string | null;
@@ -36,6 +40,7 @@ function labelOf<T extends string>(
 
 export function StepFinalReview({
   draft,
+  planning,
   campaignStatus,
   kycStatus,
   coverImageUrl,
@@ -48,6 +53,7 @@ export function StepFinalReview({
   onSaveDraft,
   onSubmitReview,
 }: StepFinalReviewProps) {
+  const { rewards, activities, budgetItems } = planning;
   const canSubmit =
     canCreateCampaign(draft) &&
     !isSubmitting &&
@@ -115,9 +121,16 @@ export function StepFinalReview({
 
             <section>
               <h3>Plan y presupuesto</h3>
-              <p className="meta-text">
-                No hay información estructurada persistible en el modelo actual.
-              </p>
+              <CampaignPlanBudgetView
+                activities={activities}
+                budgetItems={budgetItems.map((item) => ({
+                  id: item.id,
+                  category: item.category,
+                  description: item.concept,
+                  amount: item.amount,
+                }))}
+                goalAmount={draft.goalAmount}
+              />
             </section>
 
             <section>
@@ -131,7 +144,50 @@ export function StepFinalReview({
 
             <section>
               <h3>Recompensas</h3>
-              <p className="meta-text">No disponible en este MVP (sin soporte en schema).</p>
+              {draft.campaignType !== 'reward' ? (
+                <p className="meta-text">
+                  No aplica: la campaña es de tipo{' '}
+                  {labelOf(CAMPAIGN_TYPE_OPTIONS, draft.campaignType)}.
+                </p>
+              ) : (
+                <>
+                  {rewards.length === 0 ? (
+                    <p className="meta-text">Aún no agregaste recompensas.</p>
+                  ) : (
+                    <ul className="wizard-list">
+                      {rewards.map((reward) => (
+                        <li key={reward.id} className="wizard-item">
+                          <div className="wizard-item__head">
+                            <p className="wizard-item__title">{reward.title}</p>
+                            <span className="wizard-chip">
+                              {formatBob(reward.minimumContribution)}
+                            </span>
+                          </div>
+                          <p className="wizard-item__desc">{reward.description}</p>
+                          <div className="wizard-item__meta">
+                            <div>
+                              <span className="wizard-item__meta-label">Cupos</span>
+                              <span className="wizard-item__meta-value">
+                                {formatRewardQuantity(reward.availableQuantity)}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="wizard-item__meta-label">Entrega estimada</span>
+                              <span className="wizard-item__meta-value">
+                                {formatIsoDate(reward.estimatedDelivery)}
+                              </span>
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="wizard-note">
+                    Las recompensas se conservan solo mientras completas el asistente. Todavía no
+                    se guardan con el borrador de la campaña.
+                  </p>
+                </>
+              )}
             </section>
 
             <section>

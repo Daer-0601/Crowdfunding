@@ -4,12 +4,13 @@ import { Sprout } from 'lucide-react';
 import { Card, Button } from '../../../shared/index.ts';
 import { useAuth } from '../context/useAuth.ts';
 import { homeRouteForRole } from '../utils/roleHome.ts';
+import type { UserRole } from '../../../shared/types/index.ts';
 import { getApiErrorMessage } from '../utils/getApiErrorMessage.ts';
 import { validateEmail, validateLoginPassword } from '../utils/validateAuthFields.ts';
 
 export interface LoginPageProps {
   onNavigate?: (route: string) => void;
-  onSuccess?: (route: string) => void;
+  onSuccess?: (route: string, role: UserRole) => void;
 }
 
 interface LoginFieldErrors {
@@ -62,7 +63,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onSuccess }) => {
     try {
       const user = await login({ email: email.trim(), password });
       const nextRoute = homeRouteForRole(user.role);
-      onSuccess?.(nextRoute);
+      onSuccess?.(nextRoute, user.role);
     } catch (err) {
       setFormError(getApiErrorMessage(err, 'No se pudo iniciar sesión'));
     } finally {

@@ -5,4 +5,5 @@ export * from './creator/index.ts';
 export * from './sponsor/index.ts';
 export * from './administration/index.ts';
 export * from './kyc/index.ts';
+export * from './contributions/index.ts';
 export * from './profile/index.ts';

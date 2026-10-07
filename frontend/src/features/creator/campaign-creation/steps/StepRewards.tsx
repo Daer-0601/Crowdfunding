@@ -7,8 +7,11 @@ import {
   EMPTY_REWARD_FORM,
   createLocalId,
   formatBob,
-  formatIsoMonth,
+  formatIsoDate,
+  formatRewardQuantity,
+  todayIsoDate,
   validateReward,
+  type RewardQuantityMode,
 } from '../planningValidation.ts';
 import {
   CAMPAIGN_TYPE_OPTIONS,
@@ -26,6 +29,11 @@ export interface StepRewardsProps {
   onNext: () => void;
   onPrevious: () => void;
 }
+
+const QUANTITY_MODE_OPTIONS: ReadonlyArray<{ value: RewardQuantityMode; label: string }> = [
+  { value: 'limited', label: 'Cupos limitados' },
+  { value: 'unlimited', label: 'Cupos ilimitados' },
+];
 
 function typeLabel(type: CampaignTypeValue | null): string {
   return CAMPAIGN_TYPE_OPTIONS.find((option) => option.value === type)?.title ?? 'sin definir';
@@ -47,8 +55,10 @@ export function StepRewards({
       const reward: CampaignReward = {
         id: editingId ?? createLocalId(),
         title: values.title.trim(),
+        description: values.description.trim(),
         minimumContribution: Number(values.minimumContribution),
-        availableQuantity: Number(values.availableQuantity),
+        availableQuantity:
+          values.quantityMode === 'unlimited' ? null : Number(values.availableQuantity),
         estimatedDelivery: values.estimatedDelivery,
       };
       onChange({
@@ -65,6 +75,15 @@ export function StepRewards({
     }
     onChange({ rewards: rewards.filter((item) => item.id !== id) });
   };
+
+  const changeQuantityMode = (mode: RewardQuantityMode) => {
+    editor.setField('quantityMode', mode);
+    if (mode === 'unlimited') {
+      editor.setField('availableQuantity', '');
+    }
+  };
+
+  const descriptionError = editor.errors.description;
 
   return (
     <section className="wizard-wide">
@@ -121,6 +140,32 @@ export function StepRewards({
                       editor.setField('title', event.target.value)
                     }
                   />
+                  <div className="wizard-field">
+                    <label className="wizard-field__label" htmlFor="reward-description">
+                      Descripción
+                      <span className="wizard-field__required" aria-hidden="true">
+                        {' '}
+                        *
+                      </span>
+                    </label>
+                    <textarea
+                      id="reward-description"
+                      className={`wizard-textarea ${descriptionError ? 'wizard-textarea--error' : ''}`}
+                      rows={3}
+                      maxLength={500}
+                      required
+                      value={editor.values.description}
+                      placeholder="Detalla qué incluye la recompensa"
+                      aria-invalid={descriptionError ? true : undefined}
+                      aria-describedby={descriptionError ? 'reward-description-error' : undefined}
+                      onChange={(event) => editor.setField('description', event.target.value)}
+                    />
+                    {descriptionError ? (
+                      <p id="reward-description-error" className="wizard-field__error" role="alert">
+                        {descriptionError}
+                      </p>
+                    ) : null}
+                  </div>
                   <div className="wizard-form__row">
                     <Input
                       label="Aporte mínimo (Bs.)"
@@ -138,7 +183,38 @@ export function StepRewards({
                       }
                     />
                     <Input
-                      label="Disponibilidad (cupos)"
+                      label="Fecha estimada de entrega"
+                      name="reward-delivery"
+                      type="date"
+                      required
+                      min={todayIsoDate()}
+                      value={editor.values.estimatedDelivery}
+                      error={editor.errors.estimatedDelivery}
+                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                        editor.setField('estimatedDelivery', event.target.value)
+                      }
+                    />
+                  </div>
+                  <fieldset className="wizard-choice">
+                    <legend className="wizard-field__label">Disponibilidad</legend>
+                    <div className="wizard-choice__options">
+                      {QUANTITY_MODE_OPTIONS.map((option) => (
+                        <label key={option.value} className="wizard-choice__option">
+                          <input
+                            type="radio"
+                            name="reward-quantity-mode"
+                            value={option.value}
+                            checked={editor.values.quantityMode === option.value}
+                            onChange={() => changeQuantityMode(option.value)}
+                          />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  {editor.values.quantityMode === 'limited' ? (
+                    <Input
+                      label="Cantidad de cupos"
                       name="reward-quantity"
                       type="number"
                       required
@@ -152,18 +228,11 @@ export function StepRewards({
                         editor.setField('availableQuantity', event.target.value)
                       }
                     />
-                  </div>
-                  <Input
-                    label="Fecha estimada de entrega"
-                    name="reward-delivery"
-                    type="month"
-                    required
-                    value={editor.values.estimatedDelivery}
-                    error={editor.errors.estimatedDelivery}
-                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                      editor.setField('estimatedDelivery', event.target.value)
-                    }
-                  />
+                  ) : (
+                    <p className="wizard-note">
+                      Esta recompensa no tendrá un número máximo de cupos.
+                    </p>
+                  )}
                   <div className="wizard-form__actions">
                     {editor.editingId ? (
                       <Button variant="tertiary" onClick={editor.reset}>
@@ -202,11 +271,21 @@ export function StepRewards({
                             {formatBob(reward.minimumContribution)}
                           </span>
                         </div>
-                        <p className="wizard-item__line">
-                          Cupo: {reward.availableQuantity}{' '}
-                          {reward.availableQuantity === 1 ? 'unidad' : 'unidades'} · Entrega:{' '}
-                          {formatIsoMonth(reward.estimatedDelivery)}
-                        </p>
+                        <p className="wizard-item__desc">{reward.description}</p>
+                        <div className="wizard-item__meta">
+                          <div>
+                            <span className="wizard-item__meta-label">Cupos</span>
+                            <span className="wizard-item__meta-value">
+                              {formatRewardQuantity(reward.availableQuantity)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="wizard-item__meta-label">Entrega estimada</span>
+                            <span className="wizard-item__meta-value">
+                              {formatIsoDate(reward.estimatedDelivery)}
+                            </span>
+                          </div>
+                        </div>
                         <div className="wizard-item__actions">
                           <button
                             type="button"
@@ -214,8 +293,14 @@ export function StepRewards({
                             onClick={() =>
                               editor.startEdit(reward.id, {
                                 title: reward.title,
+                                description: reward.description,
                                 minimumContribution: String(reward.minimumContribution),
-                                availableQuantity: String(reward.availableQuantity),
+                                quantityMode:
+                                  reward.availableQuantity === null ? 'unlimited' : 'limited',
+                                availableQuantity:
+                                  reward.availableQuantity === null
+                                    ? ''
+                                    : String(reward.availableQuantity),
                                 estimatedDelivery: reward.estimatedDelivery,
                               })
                             }

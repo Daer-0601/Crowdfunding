@@ -1,17 +1,63 @@
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, Button, formatCurrency } from '../../shared/index.ts';
+import { contributionsApi } from '../../shared/api/contributionsApi.ts';
 import { useAuth } from '../auth/context/useAuth.ts';
 import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
 import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
+import { MyContributionsPanel } from '../contributions/index.ts';
 
 export interface SponsorDashboardPageProps {
   onLogout?: () => void;
+  onOpenCampaign?: (campaignId: string) => void;
+  onResumeCheckout?: (campaignId: string) => void;
+  onExplore?: () => void;
 }
 
-export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({ onLogout }) => {
+interface SponsorTotals {
+  contributed: number;
+  projects: number;
+  contributions: number;
+  currency: string;
+}
+
+export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({
+  onLogout,
+  onOpenCampaign,
+  onResumeCheckout,
+  onExplore,
+}) => {
   const { user } = useAuth();
   const [isKycWizardOpen, setIsKycWizardOpen] = useState<boolean>(false);
+  const [totals, setTotals] = useState<SponsorTotals | null>(null);
+
+  /** Las metricas se calculan sobre los aportes confirmados del patrocinador. */
+  useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const confirmed = await contributionsApi.listMine({ status: 'confirmed', limit: 50 });
+        if (cancelled) return;
+
+        const campaigns = new Set(confirmed.items.map((item) => item.campaignId));
+        setTotals({
+          contributed: confirmed.items.reduce((sum, item) => sum + item.amount, 0),
+          projects: campaigns.size,
+          contributions: confirmed.total,
+          currency: confirmed.items[0]?.currency ?? 'BOB',
+        });
+      } catch {
+        // El panel sigue siendo util sin las metricas; "Mis aportes" muestra
+        // su propio error si la API no responde.
+        if (!cancelled) setTotals(null);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="feature-page dashboard-page">
@@ -19,11 +65,16 @@ export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({ onLogout }
         <div>
           <h1 className="page-title">Panel de Patrocinador</h1>
           <p className="page-subtitle">
-            Hola {user?.fullName ?? 'patrocinador'}. Revisa el impacto ecológico de tus aportes y los proyectos que apoyas.
+            Hola {user?.fullName ?? 'patrocinador'}. Revisa los proyectos que apoyas y el estado de
+            tus aportes.
           </p>
         </div>
         <div className="row-actions">
-          <Button size="md" variant="primary">Descargar Certificado de Impacto</Button>
+          {onExplore ? (
+            <Button size="md" variant="primary" onClick={onExplore}>
+              Explorar proyectos
+            </Button>
+          ) : null}
           {onLogout ? (
             <Button size="md" variant="outline" onClick={onLogout}>
               Cerrar sesión
@@ -38,32 +89,24 @@ export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({ onLogout }
       <div className="dashboard-metrics">
         <Card padding="md" variant="flat">
           <span className="metric-label">Total Aportado</span>
-          <span className="metric-value">{formatCurrency(450)}</span>
+          <span className="metric-value">
+            {totals ? formatCurrency(totals.contributed, totals.currency) : '—'}
+          </span>
         </Card>
         <Card padding="md" variant="flat">
           <span className="metric-label">Proyectos Apoyados</span>
-          <span className="metric-value">4</span>
+          <span className="metric-value">{totals ? totals.projects : '—'}</span>
         </Card>
         <Card padding="md" variant="flat">
-          <span className="metric-label">CO2 Compensado</span>
-          <span className="metric-value">1.8 Tons</span>
+          <span className="metric-label">Aportes Confirmados</span>
+          <span className="metric-value">{totals ? totals.contributions : '—'}</span>
         </Card>
       </div>
 
-      <div className="dashboard-section">
-        <h3>Tus Contribuciones Recientes</h3>
-        <Card padding="lg">
-          <div className="project-row">
-            <div>
-              <h4>Reforestación Bosque Nativo Sierra Verde</h4>
-              <p className="meta-text">Aporte: {formatCurrency(150)} · 20 Árboles geolocalizados asignados</p>
-            </div>
-            <div className="row-actions">
-              <Button size="sm" variant="outline">Ver Seguimiento</Button>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <MyContributionsPanel
+        onOpenCampaign={onOpenCampaign}
+        onResumeCheckout={onResumeCheckout}
+      />
 
       {/* KYC Wizard Modal */}
       <KycSubmissionWizard
