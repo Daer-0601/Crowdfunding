@@ -21,6 +21,7 @@ import {
   SponsorDashboardPage,
   AdminKycVerificationPage,
   ProfilePage,
+  ContributionCheckoutPage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
 import type { UserRole } from '../../shared/types/index.ts';
@@ -139,6 +140,14 @@ function parseLocation(pathname: string, search: string): RouteLocation {
     const joinCode = searchParams.get('codigo') || searchParams.get('code') || searchParams.get('invite') || null;
     return { route: 'organizations', joinCode };
   }
+  if (cleanPath.startsWith('/apoyar/')) {
+    const parts = cleanPath.split('/');
+    return {
+      route: 'contribution-checkout',
+      campaignId: parts[2] || null,
+      detailBackRoute: 'project-detail',
+    };
+  }
   if (cleanPath === '/admin' || cleanPath === '/administration') {
     const menu = searchParams.get('menu');
     return { route: 'administration', adminMenu: menu || undefined };
@@ -195,6 +204,8 @@ function buildUrlPath(
       return options?.joinCode
         ? `/organizaciones/unirse?codigo=${encodeURIComponent(options.joinCode)}`
         : '/organizaciones';
+    case 'contribution-checkout':
+      return options?.campaignId ? `/apoyar/${options.campaignId}` : '/explorar';
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
     case 'not-found':
@@ -270,7 +281,7 @@ export const AppRouter: FC = () => {
         setCurrentJoinCode(null);
       }
 
-      if (targetRoute === 'project-detail') {
+      if (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout') {
         if (options?.campaignId) {
           setSelectedCampaignId(options.campaignId);
         }
@@ -290,7 +301,11 @@ export const AppRouter: FC = () => {
       // Synchronize browser history and URL bar
       if (typeof window !== 'undefined') {
         const url = buildUrlPath(targetRoute, {
-          campaignId: options?.campaignId ?? (targetRoute === 'project-detail' ? selectedCampaignId : undefined),
+          campaignId:
+            options?.campaignId ??
+            (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout'
+              ? selectedCampaignId
+              : undefined),
           adminMenu: options?.adminMenu,
           joinCode: options?.joinCode ?? (targetRoute === 'organizations' ? currentJoinCode : undefined),
         });
@@ -483,7 +498,19 @@ export const AppRouter: FC = () => {
           <ProjectDetailPage
             campaignId={selectedCampaignId}
             onBack={handleBackFromDetail}
-            onSponsor={() => navigate(isAuthenticated ? 'sponsor' : 'login')}
+            onSponsor={() =>
+              navigate('contribution-checkout', { campaignId: selectedCampaignId })
+            }
+          />
+        );
+      case 'contribution-checkout':
+        return (
+          <ContributionCheckoutPage
+            campaignId={selectedCampaignId}
+            onBack={() =>
+              navigate('project-detail', { campaignId: selectedCampaignId, backRoute: 'explore-projects' })
+            }
+            onFinished={() => navigate('sponsor')}
           />
         );
       case 'how-it-works':
@@ -560,7 +587,16 @@ export const AppRouter: FC = () => {
           />
         );
       case 'sponsor':
-        return <SponsorDashboardPage onLogout={handleLogout} />;
+        return (
+          <SponsorDashboardPage
+            onLogout={handleLogout}
+            onExplore={() => navigate('explore-projects')}
+            onOpenCampaign={(campaignId) =>
+              navigate('project-detail', { campaignId, backRoute: 'sponsor' })
+            }
+            onResumeCheckout={(campaignId) => navigate('contribution-checkout', { campaignId })}
+          />
+        );
       case 'profile':
         return <ProfilePage initialTab="datos" onNavigate={navigate} />;
       case 'organizations':

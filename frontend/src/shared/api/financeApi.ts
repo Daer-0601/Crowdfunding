@@ -18,7 +18,13 @@ export interface Paginated<T> {
   limit: number;
 }
 
-export type PaymentStatus = 'pending' | 'confirmed' | 'expired' | 'failed' | 'refunded';
+export type PaymentStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'expired'
+  | 'failed'
+  | 'refunded'
+  | 'cancelled';
 
 export interface Payment {
   id: string;
