@@ -84,16 +84,19 @@
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
-  flex-wrap: wrap;
+  line-height: 1.25;
 }
 
 .brotar-feed-creator-name {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: #0f172a;
-  white-space: nowrap;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
 }
 
 .brotar-feed-verified-badge {
@@ -101,15 +104,25 @@
   flex-shrink: 0;
 }
 
+.brotar-feed-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  margin-top: 1px;
+}
+
 .brotar-feed-dot {
   color: #94a3b8;
   font-size: 0.75rem;
+  flex-shrink: 0;
 }
 
 .brotar-feed-time {
   font-size: 0.75rem;
   color: #64748b;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brotar-feed-campaign-link {
@@ -125,7 +138,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
+  max-width: 180px;
 }
 
 .brotar-feed-campaign-link:hover {
