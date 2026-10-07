@@ -333,7 +333,7 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
                       onClick={() => fileInputRef.current?.click()}
                       title="Cambiar foto"
                     >
-                      <Camera size={16} />
+                      <Camera size={15} />
                       <span>Cambiar</span>
                     </button>
 
@@ -343,7 +343,7 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
                       onClick={() => setImageUrl('')}
                       title="Eliminar foto"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={15} />
                     </button>
                   </div>
 
@@ -376,10 +376,12 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
                   ) : (
                     <>
                       <div className="ig-dropzone-icon-circle">
-                        <ImageIcon size={44} strokeWidth={1.5} />
+                        <ImageIcon size={40} strokeWidth={1.5} />
                       </div>
-                      <h3>Arrastra las fotos aquí</h3>
-                      <p>Comparte evidencia fotográfica del impacto de tu campaña</p>
+                      <h3 className="ig-dropzone-heading">Arrastra las fotos aquí</h3>
+                      <p className="ig-dropzone-subheading">
+                        Comparte evidencia fotográfica del avance de tu proyecto
+                      </p>
                       <button
                         type="button"
                         className="ig-select-computer-btn"
@@ -388,7 +390,8 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
                           fileInputRef.current?.click();
                         }}
                       >
-                        Seleccionar de la computadora
+                        <Camera size={16} />
+                        <span>Seleccionar foto o cámara</span>
                       </button>
                     </>
                   )}
