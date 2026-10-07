@@ -8,12 +8,30 @@
   padding: 0;
 }
 
+html,
 body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
   font-family: var(--font-family);
   background-color: var(--color-bg);
   color: var(--color-text-main);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+#root,
+.brotar-app-layout {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Feature Quick Switcher */
@@ -171,10 +189,22 @@ body {
 
 /* Main Content Layout */
 .brotar-main-content {
+  flex: 1 0 auto;
   min-height: calc(100vh - 200px);
   max-width: 1200px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 24px 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .brotar-main-content {
+    padding: 0 0 80px 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
 }
 
 /* Generic Buttons & Cards */
