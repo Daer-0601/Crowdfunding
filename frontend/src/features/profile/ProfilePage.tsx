@@ -31,6 +31,7 @@ import {
   type OrganizationItem,
 } from '../../shared/api/organizationsApi.ts';
 import { getApiErrorMessage } from '../auth/utils/getApiErrorMessage.ts';
+import { hasSubmittedKycDocuments } from '../kyc/kycEvidence.ts';
 import { compressImageToDataUrl } from '../../shared/utils/compressImage.ts';
 import { useToast } from '../../shared/context/ToastContext.tsx';
 import { CreateOrganizationModal } from './components/CreateOrganizationModal.tsx';
@@ -304,6 +305,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 
   const currentRole = userProfile?.role || authUser?.role || 'sponsor';
   const kycStatus = userProfile?.kycStatus || authUser?.kycStatus || 'pending';
+  const hasKycDocuments = hasSubmittedKycDocuments(userProfile ?? authUser);
 
   const userInitials = (userProfile?.fullName || authUser?.fullName || 'Usuario')
     .split(' ')
@@ -430,7 +432,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
               >
                 <Shield size={16} />
                 <span>
-                  {kycStatus === 'pending'
+                  {kycStatus === 'pending' && hasKycDocuments
                     ? 'Ver Estado KYC'
                     : 'Completar Verificación'}
                 </span>
@@ -460,7 +462,11 @@ export const ProfilePage: FC<ProfilePageProps> = ({
               </div>
               <div className="brotar-profile-metric-info">
                 <span className="brotar-profile-metric-val">
-                  {kycStatus === 'verified' ? 'Nivel 1' : 'En proceso'}
+                  {kycStatus === 'verified'
+                    ? 'Nivel 1'
+                    : hasKycDocuments
+                      ? 'En proceso'
+                      : 'Sin verificar'}
                 </span>
                 <span className="brotar-profile-metric-label">
                   Nivel de Confianza
@@ -529,7 +535,9 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                     {userProfile?.fullName || authUser?.fullName || '—'}
                   </p>
                   <p className="brotar-ref-note">
-                    Registrado y validado mediante KYC
+                    {kycStatus === 'verified'
+                      ? 'Validado mediante KYC'
+                      : 'Pendiente de validación KYC'}
                   </p>
                 </div>
               </div>
@@ -629,8 +637,8 @@ export const ProfilePage: FC<ProfilePageProps> = ({
               <div className="brotar-privacy-text">
                 <h5>Privacidad y Protección de Identidad</h5>
                 <p>
-                  Tus documentos de verificación de identidad (KYC) están resguardados bajo
-                  estrictos estándares de cifrado y nunca se exhiben ni se descargan públicamente.
+                  Tus documentos de verificación de identidad (KYC) solo los consulta el equipo
+                  de verificación de Brotar y nunca se exhiben públicamente.
                 </p>
               </div>
             </div>

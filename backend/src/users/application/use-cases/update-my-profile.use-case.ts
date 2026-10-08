@@ -1,6 +1,6 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
-import type { UserResponseDto } from '../dto/user-response.dto';
+import type { OwnerUserResponseDto } from '../dto/user-response.dto';
 import { PASSWORD_HASHER_PORT, type PasswordHasherPort } from '../ports/password-hasher.port';
 import { GetUserByIdUseCase } from './get-user-by-id.use-case';
 
@@ -21,7 +21,7 @@ export class UpdateMyProfileUseCase {
     private readonly passwordHasher: PasswordHasherPort,
   ) {}
 
-  public async execute(userId: string, dto: UpdateMyProfileDto): Promise<UserResponseDto> {
+  public async execute(userId: string, dto: UpdateMyProfileDto): Promise<OwnerUserResponseDto> {
     const user = await this.prisma.users.findUnique({
       where: { id: userId },
     });
@@ -73,6 +73,6 @@ export class UpdateMyProfileUseCase {
       });
     }
 
-    return this.getUserByIdUseCase.execute(userId);
+    return this.getUserByIdUseCase.executeForOwner(userId);
   }
 }

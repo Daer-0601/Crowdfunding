@@ -24,16 +24,22 @@ import type { KycRowItem } from '../types/admin.types.ts';
 import type { KycStatusType } from '../../../shared/api/usersApi.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
 
+type UpdateKycStatusHandler = (
+  id: string,
+  status: KycStatusType,
+  notes?: string,
+  reason?: string,
+) => Promise<boolean>;
+
 export interface KycDetailModalProps {
   isOpen: boolean;
   item: KycRowItem | null;
   onClose: () => void;
-  onUpdateStatus: (
-    id: string,
-    status: KycStatusType,
-    notes?: string,
-    reason?: string,
-  ) => void;
+  onUpdateStatus: UpdateKycStatusHandler;
+  isLoadingDocuments?: boolean;
+  documentsError?: string | null;
+  onRetryDocuments?: () => void;
+  updateError?: string | null;
 }
 
 interface ConfirmDialogState {
@@ -43,25 +49,23 @@ interface ConfirmDialogState {
   confirmLabel: string;
 }
 
-interface KycDetailModalContentProps {
+type KycDetailModalContentProps = Omit<KycDetailModalProps, 'isOpen' | 'item'> & {
   item: KycRowItem;
-  onClose: () => void;
-  onUpdateStatus: (
-    id: string,
-    status: KycStatusType,
-    notes?: string,
-    reason?: string,
-  ) => void;
-}
+};
 
 const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
   item,
   onClose,
   onUpdateStatus,
+  isLoadingDocuments = false,
+  documentsError = null,
+  onRetryDocuments,
+  updateError = null,
 }) => {
   const [activeTab, setActiveTab] = useState<'docs' | 'expediente' | 'dictamen'>('docs');
   const [actionMode, setActionMode] = useState<'none' | 'requires_docs' | 'reject'>('none');
-  const [notesInput, setNotesInput] = useState<string>('');
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [docsRequestInput, setDocsRequestInput] = useState<string>('');
   const [rejectionReasonInput, setRejectionReasonInput] = useState<string>('');
   const [zoomImage, setZoomImage] = useState<{ url: string; title: string } | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
@@ -85,6 +89,9 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
   const rawUser = item.rawUser;
   const frontUrl = rawUser?.documentFrontUrl;
   const backUrl = rawUser?.documentBackUrl;
+  const hasFront = Boolean(rawUser?.hasDocumentFront || frontUrl);
+  const hasBack = Boolean(rawUser?.hasDocumentBack || backUrl);
+  const documentLabel = item.ciDocument ?? 'Sin número registrado';
 
   const initials = (rawUser?.organizationName || item.name)
     .split(' ')
@@ -103,7 +110,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
   };
 
   const handleRequestRequiresDocs = () => {
-    if (!notesInput.trim()) return;
+    if (!docsRequestInput.trim()) return;
     setConfirmDialog({
       type: 'requires_docs',
       title: '¿Solicitar Corrección de Documentos?',
@@ -122,21 +129,32 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
     });
   };
 
-  const handleExecuteConfirmedAction = () => {
-    if (!confirmDialog) return;
+  const handleExecuteConfirmedAction = async () => {
+    if (!confirmDialog || isUpdating) return;
 
+    setIsUpdating(true);
+    let accepted = false;
     if (confirmDialog.type === 'approve') {
-      onUpdateStatus(item.id, 'verified');
+      accepted = await onUpdateStatus(item.id, 'verified');
     } else if (confirmDialog.type === 'requires_docs') {
-      onUpdateStatus(item.id, 'requires_documentation', notesInput.trim());
-      setActionMode('none');
+      accepted = await onUpdateStatus(
+        item.id,
+        'requires_documentation',
+        undefined,
+        docsRequestInput.trim(),
+      );
     } else if (confirmDialog.type === 'reject') {
-      onUpdateStatus(item.id, 'rejected', undefined, rejectionReasonInput.trim());
-      setActionMode('none');
+      accepted = await onUpdateStatus(item.id, 'rejected', undefined, rejectionReasonInput.trim());
     }
-
+    setIsUpdating(false);
     setConfirmDialog(null);
-    onClose();
+
+    if (accepted) {
+      setActionMode('none');
+      onClose();
+    } else {
+      setActiveTab('dictamen');
+    }
   };
 
   return (
@@ -177,7 +195,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                       : 'Sponsor / Donante'}
                   </span>
                   <KycStatusBadge status={item.status} />
-                  <span className="kyc-doc-ci-tag">{item.ciDocument}</span>
+                  <span className="kyc-doc-ci-tag">{documentLabel}</span>
                 </div>
                 <span className="user-header-email">{item.email}</span>
               </div>
@@ -202,7 +220,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
             >
               <FileCheck2 size={16} />
               <span>Documentos & Cotejo</span>
-              <span className="tab-pill-badge">{frontUrl || backUrl ? '2' : '1'}</span>
+              <span className="tab-pill-badge">{Number(hasFront) + Number(hasBack)}</span>
             </button>
             <button
               type="button"
@@ -236,13 +254,35 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                   </div>
                 </div>
 
-                {frontUrl || backUrl ? (
+                {!hasFront && !hasBack ? (
+                  <div className="audit-empty-docs-card">
+                    <FileText size={36} className="text-muted" />
+                    <h4>Sin documentos enviados</h4>
+                    <p>El usuario todavía no ha cargado imágenes de su documento de identidad.</p>
+                  </div>
+                ) : isLoadingDocuments ? (
+                  <div className="audit-empty-docs-card">
+                    <Clock size={36} className="text-muted" />
+                    <h4>Cargando documentos…</h4>
+                  </div>
+                ) : documentsError ? (
+                  <div className="audit-empty-docs-card">
+                    <AlertTriangle size={36} className="text-muted" />
+                    <h4>No se pudieron cargar los documentos</h4>
+                    <p>{documentsError}</p>
+                    {onRetryDocuments && (
+                      <Button variant="ghost" size="sm" onClick={onRetryDocuments}>
+                        Reintentar
+                      </Button>
+                    )}
+                  </div>
+                ) : (
                   <div className="audit-scans-grid">
                     {/* Anverso */}
                     {frontUrl ? (
                       <div
                         className="audit-scan-card"
-                        onClick={() => setZoomImage({ url: frontUrl, title: `Anverso - ${item.name} (${item.ciDocument})` })}
+                        onClick={() => setZoomImage({ url: frontUrl, title: `Anverso - ${item.name} (${documentLabel})` })}
                       >
                         <div className="scan-card-header">
                           <span className="scan-side-tag">Anverso (Frontal)</span>
@@ -259,7 +299,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                           </div>
                         </div>
                         <div className="scan-card-footer">
-                          <span className="scan-meta-txt">Documento: {item.ciDocument}</span>
+                          <span className="scan-meta-txt">Documento: {documentLabel}</span>
                         </div>
                       </div>
                     ) : (
@@ -275,7 +315,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                     {backUrl ? (
                       <div
                         className="audit-scan-card"
-                        onClick={() => setZoomImage({ url: backUrl, title: `Reverso - ${item.name} (${item.ciDocument})` })}
+                        onClick={() => setZoomImage({ url: backUrl, title: `Reverso - ${item.name} (${documentLabel})` })}
                       >
                         <div className="scan-card-header">
                           <span className="scan-side-tag">Reverso (Posterior)</span>
@@ -304,12 +344,6 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="audit-empty-docs-card">
-                    <FileText size={36} className="text-emerald" />
-                    <h4>Documentación Digital Registrada</h4>
-                    <p>El usuario completó el registro con documento {item.ciDocument}. Las copias escaneadas están guardadas en el expediente.</p>
-                  </div>
                 )}
 
                 {/* Verification Checkpoint Advice */}
@@ -325,7 +359,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                     </div>
                     <div className="checklist-row">
                       <Info size={16} className="text-info-blue" />
-                      <span>El número de CI/NIT ({item.ciDocument}) debe ser nítido y sin adulteraciones.</span>
+                      <span>El número de CI/NIT ({documentLabel}) debe ser nítido y sin adulteraciones.</span>
                     </div>
                     <div className="checklist-row">
                       <Info size={16} className="text-info-blue" />
@@ -378,7 +412,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                       <span>Cédula de Identidad / NIT / Registro</span>
                     </span>
                     <span className="field-value highlight text-emerald-dark">
-                      {rawUser?.documentType || 'CI'}: {item.ciDocument}
+                      {rawUser?.documentType || 'CI'}: {documentLabel}
                     </span>
                   </div>
 
@@ -403,7 +437,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                       <Clock size={14} />
                       <span>Fecha de Envío de Documentación</span>
                     </span>
-                    <span className="field-value">{item.submissionDate}</span>
+                    <span className="field-value">{item.submissionDate ?? 'Sin envío registrado'}</span>
                   </div>
 
                   {rawUser?.createdAt && (
@@ -428,7 +462,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                   <div className="audit-feedback-card warning">
                     <div className="feedback-header">
                       <AlertTriangle size={16} />
-                      <span>Observaciones Anteriores</span>
+                      <span>Notas internas de revisión (no visibles para el usuario)</span>
                     </div>
                     <p>{rawUser.kycNotes}</p>
                   </div>
@@ -438,7 +472,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                   <div className="audit-feedback-card danger">
                     <div className="feedback-header">
                       <XCircle size={16} />
-                      <span>Motivo de Rechazo Anterior</span>
+                      <span>Último mensaje enviado al usuario</span>
                     </div>
                     <p>{rawUser.kycRejectionReason}</p>
                   </div>
@@ -453,6 +487,16 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                 <p className="actions-card-desc">
                   Selecciona la resolución correspondiente para esta solicitud de identidad. El usuario recibirá la notificación de inmediato en su panel.
                 </p>
+
+                {updateError && (
+                  <div className="audit-feedback-card danger" role="alert">
+                    <div className="feedback-header">
+                      <XCircle size={16} />
+                      <span>No se pudo guardar la resolución</span>
+                    </div>
+                    <p>{updateError}</p>
+                  </div>
+                )}
 
                 {/* Option 1: Approval Card */}
                 <div className={`audit-decision-card approve ${item.status === 'verified' ? 'is-current' : ''}`}>
@@ -492,13 +536,13 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
 
                   {actionMode === 'requires_docs' ? (
                     <div className="decision-interactive-form">
-                      <label className="form-input-label">Instrucciones para el usuario:</label>
+                      <label className="form-input-label">Mensaje visible para el usuario:</label>
                       <textarea
                         rows={3}
                         className="audit-textarea warning"
                         placeholder="Ej. La fotografía del anverso no es legible. Por favor adjunta una foto nítida de tu cédula de identidad."
-                        value={notesInput}
-                        onChange={(e) => setNotesInput(e.target.value)}
+                        value={docsRequestInput}
+                        onChange={(e) => setDocsRequestInput(e.target.value)}
                         autoFocus
                       />
                       <div className="form-actions-row">
@@ -509,7 +553,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                           variant="primary"
                           size="sm"
                           onClick={handleRequestRequiresDocs}
-                          disabled={!notesInput.trim()}
+                          disabled={!docsRequestInput.trim()}
                         >
                           Continuar &rarr;
                         </Button>
@@ -624,6 +668,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                 type="button"
                 className="confirm-btn cancel"
                 onClick={() => setConfirmDialog(null)}
+                disabled={isUpdating}
               >
                 Cancelar
               </button>
@@ -631,8 +676,9 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
                 type="button"
                 className={`confirm-btn submit ${confirmDialog.type}`}
                 onClick={handleExecuteConfirmedAction}
+                disabled={isUpdating}
               >
-                {confirmDialog.confirmLabel}
+                {isUpdating ? 'Guardando…' : confirmDialog.confirmLabel}
               </button>
             </div>
           </div>
@@ -682,19 +728,7 @@ const KycDetailModalContent: FC<KycDetailModalContentProps> = ({
   );
 };
 
-export const KycDetailModal: FC<KycDetailModalProps> = ({
-  isOpen,
-  item,
-  onClose,
-  onUpdateStatus,
-}) => {
+export const KycDetailModal: FC<KycDetailModalProps> = ({ isOpen, item, ...contentProps }) => {
   if (!isOpen || !item) return null;
-  return (
-    <KycDetailModalContent
-      key={item.id}
-      item={item}
-      onClose={onClose}
-      onUpdateStatus={onUpdateStatus}
-    />
-  );
+  return <KycDetailModalContent key={item.id} item={item} {...contentProps} />;
 };

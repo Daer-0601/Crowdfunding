@@ -2,7 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { USER_REPOSITORY_PORT } from '../ports/user.repository.port';
 import type { UserRepositoryPort } from '../ports/user.repository.port';
 import type { SubmitKycDto } from '../dto/submit-kyc.dto';
-import type { UserResponseDto } from '../dto/user-response.dto';
+import type { OwnerUserResponseDto } from '../dto/user-response.dto';
 import { UserDtoMapper } from '../mappers/user-dto.mapper';
 import { FileSignatureValidator } from '../../../shared/utils/file-signature-validator.util';
 
@@ -13,7 +13,7 @@ export class SubmitKycUseCase {
     private readonly userRepository: UserRepositoryPort,
   ) {}
 
-  public async execute(userId: string, dto: SubmitKycDto): Promise<UserResponseDto> {
+  public async execute(userId: string, dto: SubmitKycDto): Promise<OwnerUserResponseDto> {
     const user = await this.userRepository.findById(userId);
     if (!user) {
       throw new NotFoundException(`Usuario con ID "${userId}" no encontrado.`);
@@ -37,6 +37,6 @@ export class SubmitKycUseCase {
     });
 
     const updatedUser = await this.userRepository.update(user);
-    return UserDtoMapper.toResponseDto(updatedUser);
+    return UserDtoMapper.toOwnerResponseDto(updatedUser);
   }
 }

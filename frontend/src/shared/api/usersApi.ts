@@ -16,10 +16,15 @@ export interface UserDto {
   organizationName?: string | null;
   kycSubmittedAt?: string | null;
   kycReviewedAt?: string | null;
+  /** Visible to the user: rejection reason or requested documentation. */
   kycRejectionReason?: string | null;
+  /** Internal reviewer notes; only present in admin responses. */
   kycNotes?: string | null;
+  /** Only present in single-user responses; listings use the `has*` flags. */
   documentFrontUrl?: string | null;
   documentBackUrl?: string | null;
+  hasDocumentFront?: boolean;
+  hasDocumentBack?: boolean;
   createdAt: string;
   updatedAt: string;
 }

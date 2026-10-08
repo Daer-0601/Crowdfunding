@@ -13,6 +13,7 @@ import {
   Clock,
 } from 'lucide-react';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
+import { kycSubmittedAtWithEvidence } from '../../kyc/kycEvidence.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
 
 export interface UserDetailModalProps {
@@ -29,6 +30,8 @@ export const UserDetailModal: FC<UserDetailModalProps> = ({
   onNavigateToKyc,
 }) => {
   if (!isOpen || !user) return null;
+
+  const submittedAt = kycSubmittedAtWithEvidence(user);
 
   return (
     <div className="kyc-modal-overlay" onClick={onClose}>
@@ -125,14 +128,14 @@ export const UserDetailModal: FC<UserDetailModalProps> = ({
               </span>
             </div>
 
-            {user.kycSubmittedAt && (
+            {submittedAt && (
               <div className="kyc-info-block">
                 <span className="info-label">
                   <Clock size={14} style={{ display: 'inline', marginRight: '4px' }} />
                   Último Envío KYC
                 </span>
                 <span className="info-value">
-                  {new Date(user.kycSubmittedAt).toLocaleDateString('es-ES', {
+                  {new Date(submittedAt).toLocaleDateString('es-ES', {
                     day: 'numeric',
                     month: 'long',
                     year: 'numeric',
@@ -144,7 +147,7 @@ export const UserDetailModal: FC<UserDetailModalProps> = ({
 
           {user.kycNotes && (
             <div className="kyc-notes-box">
-              <span className="info-label">Observaciones de Auditoría:</span>
+              <span className="info-label">Notas internas (no visibles para el usuario):</span>
               <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: '#475569' }}>{user.kycNotes}</p>
             </div>
           )}

@@ -46,6 +46,9 @@ describe('RegisterUserUseCase', () => {
     expect(result.user.email).toBe('ana.delgado@brotar.bo');
     expect(result.user.role).toBe('creator');
     expect(result.user.kycStatus).toBe('pending');
+    expect(result.user.kycSubmittedAt).toBeNull();
+    expect(result.user.hasDocumentFront).toBe(false);
+    expect(result.user).not.toHaveProperty('kycNotes');
     expect(mockUserRepo.save).toHaveBeenCalledTimes(1);
     expect(mockHasher.hash).toHaveBeenCalledWith('StrongPassword123!');
   });

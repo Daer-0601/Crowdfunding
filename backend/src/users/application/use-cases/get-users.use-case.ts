@@ -24,7 +24,7 @@ export class GetUsersUseCase {
     const totalPages = Math.ceil(total / limit) || 1;
 
     return {
-      data: users.map((user) => UserDtoMapper.toResponseDto(user)),
+      data: users.map((user) => UserDtoMapper.toSummaryDto(user)),
       meta: {
         total,
         page,

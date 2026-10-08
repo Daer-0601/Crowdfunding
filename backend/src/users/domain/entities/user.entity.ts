@@ -65,7 +65,7 @@ export class User {
       documentId: command.documentId || null,
       documentType: command.documentType || 'CI',
       organizationName: command.organizationName || null,
-      kycSubmittedAt: command.kycSubmittedAt || now,
+      kycSubmittedAt: command.kycSubmittedAt ?? null,
       kycReviewedAt: null,
       kycRejectionReason: null,
       kycNotes: null,

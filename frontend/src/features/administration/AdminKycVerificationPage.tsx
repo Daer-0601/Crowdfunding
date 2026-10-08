@@ -68,11 +68,17 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
     items,
     counts,
     isLoading,
+    loadError,
     selectedItem,
     isModalOpen,
     setIsModalOpen,
     handleOpenDetail,
     handleUpdateStatus,
+    isLoadingDetail,
+    detailError,
+    retryDetail,
+    updateError,
+    refresh,
   } = useKycVerification();
 
   const [activeMenu, setActiveMenu] = useState<string>(initialMenu ?? 'usuarios');
@@ -103,14 +109,16 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
           cmp = a.name.localeCompare(b.name);
           break;
         case 'ciDocument':
-          cmp = a.ciDocument.localeCompare(b.ciDocument);
+          cmp = (a.ciDocument ?? '').localeCompare(b.ciDocument ?? '');
           break;
         case 'status':
           cmp = a.status.localeCompare(b.status);
           break;
         case 'submissionDate':
         default:
-          cmp = new Date(a.rawUser.createdAt).getTime() - new Date(b.rawUser.createdAt).getTime();
+          cmp =
+            (a.submittedAtIso ? new Date(a.submittedAtIso).getTime() : 0) -
+            (b.submittedAtIso ? new Date(b.submittedAtIso).getTime() : 0);
           break;
       }
       return verificationSortDir === 'asc' ? cmp : -cmp;
@@ -407,7 +415,8 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
                       setCurrentPage(1);
                     }}
                   >
-                    Cola KYC (Personas naturales) ({counts.kycCount})
+                    Cola KYC (Personas naturales)
+                    {counts.kycCount !== null ? ` (${counts.kycCount})` : ''}
                   </button>
                   <button
                     type="button"
@@ -417,7 +426,8 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
                       setCurrentPage(1);
                     }}
                   >
-                    Cola KYB (Organizaciones/ONGs) ({counts.kybCount})
+                    Cola KYB (Organizaciones/ONGs)
+                    {counts.kybCount !== null ? ` (${counts.kybCount})` : ''}
                   </button>
                 </div>
               </div>
@@ -483,6 +493,15 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
                             </div>
                           </td>
                         </tr>
+                      ) : loadError ? (
+                        <tr>
+                          <td colSpan={4} className="empty-state" role="alert">
+                            {loadError}{' '}
+                            <button type="button" className="queue-pill" onClick={refresh}>
+                              Reintentar
+                            </button>
+                          </td>
+                        </tr>
                       ) : filteredItems.length === 0 ? (
                         <tr>
                           <td colSpan={4} className="empty-state">
@@ -500,8 +519,8 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
                             <td className="td-name">
                               <strong>{item.name}</strong>
                             </td>
-                            <td className="td-ci">{item.ciDocument}</td>
-                            <td className="td-date">{item.submissionDate}</td>
+                            <td className="td-ci">{item.ciDocument ?? 'Sin registrar'}</td>
+                            <td className="td-date">{item.submissionDate ?? 'Sin envío'}</td>
                             <td className="td-status">
                               <KycStatusBadge status={item.status} />
                             </td>
@@ -556,6 +575,10 @@ export const AdminKycVerificationPage: FC<AdminKycVerificationPageProps> = ({
         item={selectedItem}
         onClose={() => setIsModalOpen(false)}
         onUpdateStatus={handleUpdateStatus}
+        isLoadingDocuments={isLoadingDetail}
+        documentsError={detailError}
+        onRetryDocuments={retryDetail}
+        updateError={updateError}
       />
     </div>
   );

@@ -45,7 +45,7 @@ export class UpdateKycStatusUseCase {
         verifiedAt: new Date(),
       });
     } else if (newKycStatus.requiresDocumentation()) {
-      notification = new KycRequiresDocsNotification(recipient, dto.notes || '', {
+      notification = new KycRequiresDocsNotification(recipient, dto.rejectionReason || '', {
         documentId: user.getDocumentId() ?? undefined,
       });
     } else if (newKycStatus.isRejected()) {
