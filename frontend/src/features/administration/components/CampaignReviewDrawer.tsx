@@ -33,6 +33,7 @@ import {
 } from '../../creator/campaign-creation/types.ts';
 import { formatIsoDate } from '../../creator/campaign-creation/planningValidation.ts';
 import { useCampaignRewards } from '../../campaigns/hooks/useCampaignRewards.ts';
+import { LoadErrorNotice } from './LoadErrorNotice.tsx';
 
 export interface CampaignReviewDrawerProps {
   campaign: CampaignResponse;
@@ -357,19 +358,6 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
             </button>
           </div>
 
-          {feedback ? (
-            <div className="drawer-alert-banner">
-              <CheckCircle2 size={16} />
-              <span>{feedback}</span>
-            </div>
-          ) : null}
-          {error ? (
-            <div className="drawer-alert-banner drawer-alert-banner--error" role="alert">
-              <AlertTriangle size={16} />
-              <span>{error}</span>
-            </div>
-          ) : null}
-
           <div className="slide-over-body campaign-review-body">
             <section className="campaign-review-section">
               <div className="detail-section-title">Portada</div>
@@ -400,6 +388,13 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                 />
                 <Field label="Ubicación" value={campaign.location} />
                 <Field
+                  label="Creador"
+                  value={campaign.creatorName?.trim() || 'Nombre no disponible'}
+                />
+                {campaign.organizationName?.trim() ? (
+                  <Field label="Organización" value={campaign.organizationName} />
+                ) : null}
+                <Field
                   label="ID propietario"
                   value={<code className="campaign-owner-id">{campaign.ownerUserId}</code>}
                 />
@@ -424,9 +419,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
               {planLoading ? (
                 <p className="campaign-review-history-empty">Cargando plan y presupuesto…</p>
               ) : planError ? (
-                <p className="campaign-review-history-empty" role="alert">
-                  {planError}
-                </p>
+                <LoadErrorNotice summary="No se pudo cargar el plan y presupuesto." error={planError} />
               ) : plan ? (
                 <CampaignPlanBudgetView
                   activities={plan.activities}
@@ -434,7 +427,9 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                   goalAmount={campaign.goalAmount}
                   currency={campaign.currency || 'BOB'}
                 />
-              ) : null}
+              ) : (
+                <p className="campaign-review-history-empty">Sin plan y presupuesto registrados.</p>
+              )}
             </section>
 
             <section className="campaign-review-section">
@@ -482,12 +477,11 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                 {rewardsLoading ? (
                   <p className="campaign-review-history-empty">Cargando recompensas…</p>
                 ) : rewardsError ? (
-                  <div role="alert">
-                    <p className="campaign-review-history-empty">{rewardsError}</p>
-                    <Button variant="ghost" size="sm" onClick={reloadRewards}>
-                      Reintentar
-                    </Button>
-                  </div>
+                  <LoadErrorNotice
+                    summary="No se pudieron cargar las recompensas."
+                    error={rewardsError}
+                    onRetry={reloadRewards}
+                  />
                 ) : rewards.length === 0 ? (
                   <p className="campaign-review-history-empty">
                     La campaña no tiene recompensas guardadas.
@@ -520,9 +514,11 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                 <p className="campaign-review-history-empty">Cargando historial…</p>
               ) : null}
               {historyError ? (
-                <p className="campaign-review-history-empty" role="alert">
-                  {historyError}
-                </p>
+                <LoadErrorNotice
+                  summary="No se pudo cargar el historial de revisiones."
+                  error={historyError}
+                  onRetry={() => void loadHistory()}
+                />
               ) : null}
               {!historyLoading && !historyError && history.length === 0 ? (
                 <p className="campaign-review-history-empty">
@@ -604,6 +600,22 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
             <section className="campaign-review-section campaign-review-decision">
               <div className="detail-section-title">Decisión de revisión</div>
 
+              {feedback ? (
+                <div className="campaign-review-action-result" role="status">
+                  <CheckCircle2 size={16} />
+                  <span>{feedback}</span>
+                </div>
+              ) : null}
+              {error ? (
+                <div
+                  className="campaign-review-action-result campaign-review-action-result--error"
+                  role="alert"
+                >
+                  <AlertTriangle size={16} />
+                  <span>{error}</span>
+                </div>
+              ) : null}
+
               {status === 'pending_review' ? (
                 <div className="campaign-decision-grid">
                   <div className="audit-decision-card approve">
@@ -648,7 +660,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                             <label key={key} className="campaign-review-form-field">
                               <span>{label}</span>
                               <textarea
-                                rows={2}
+                                rows={3}
                                 className="audit-textarea warning"
                                 placeholder={`Observaciones de ${label.toLowerCase()}`}
                                 value={sectionNotes[key] ?? ''}
@@ -662,7 +674,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                         </div>
                         <label className="form-input-label">Observación general (opcional):</label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           className="audit-textarea warning"
                           placeholder="Comentario adicional si hace falta."
                           value={notesInput}
@@ -724,7 +736,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                       <div className="decision-interactive-form">
                         <label className="form-input-label">Motivo oficial de rechazo:</label>
                         <textarea
-                          rows={3}
+                          rows={5}
                           className="audit-textarea danger"
                           placeholder="Ej. El proyecto no cumple los requisitos de impacto ambiental de la plataforma."
                           value={rejectionReasonInput}

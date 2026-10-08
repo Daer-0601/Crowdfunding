@@ -14,6 +14,7 @@ import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { CAMPAIGN_STATUS_LABELS } from '../../campaigns/campaignStatusLabels.ts';
 import { CAMPAIGN_CATEGORY_OPTIONS } from '../../creator/campaign-creation/types.ts';
 import { CampaignReviewDrawer } from './CampaignReviewDrawer.tsx';
+import { LoadErrorNotice } from './LoadErrorNotice.tsx';
 import './AdminCampaignReviewView.css';
 
 type SortDir = 'asc' | 'desc';
@@ -25,6 +26,27 @@ function categoryLabel(value: string): string {
 function shortenId(id: string): string {
   if (id.length <= 10) return id;
   return `${id.slice(0, 6)}…${id.slice(-4)}`;
+}
+
+function OwnerCell({ campaign }: { campaign: CampaignResponse }) {
+  const creator = campaign.creatorName?.trim() || null;
+  const organization = campaign.organizationName?.trim() || null;
+
+  if (!creator && !organization) {
+    return (
+      <div className="campaign-owner-cell" title={`ID del propietario: ${campaign.ownerUserId}`}>
+        <span className="campaign-owner-missing">Nombre no disponible</span>
+        <code className="campaign-owner-id">{shortenId(campaign.ownerUserId)}</code>
+      </div>
+    );
+  }
+
+  return (
+    <div className="campaign-owner-cell" title={`ID del propietario: ${campaign.ownerUserId}`}>
+      <strong>{creator ?? organization}</strong>
+      {creator && organization ? <span>{organization}</span> : null}
+    </div>
+  );
 }
 
 export const AdminCampaignReviewView: FC = () => {
@@ -108,8 +130,23 @@ export const AdminCampaignReviewView: FC = () => {
     void (async () => {
       try {
         await loadPending();
+        setError(null);
       } catch (err) {
         setError(getApiErrorMessage(err, 'No se pudo actualizar la cola.'));
+      }
+    })();
+  };
+
+  const retryQueue = () => {
+    setIsLoading(true);
+    void (async () => {
+      try {
+        await loadPending();
+        setError(null);
+      } catch (err) {
+        setError(getApiErrorMessage(err, 'No se pudo cargar la cola de revisión.'));
+      } finally {
+        setIsLoading(false);
       }
     })();
   };
@@ -136,7 +173,9 @@ export const AdminCampaignReviewView: FC = () => {
           </div>
           <div>
             <span className="campaign-review-summary-label">Pendientes de revisión</span>
-            <strong className="campaign-review-summary-value">{items.length}</strong>
+            <strong className="campaign-review-summary-value">
+              {isLoading || error ? '—' : items.length}
+            </strong>
           </div>
         </article>
       </div>
@@ -203,15 +242,15 @@ export const AdminCampaignReviewView: FC = () => {
       </div>
 
       {isLoading ? <p className="campaign-review-state">Cargando cola de revisión…</p> : null}
-      {error ? (
-        <p className="campaign-review-state campaign-review-state--error" role="alert">
-          {error}
-        </p>
+      {error && !isLoading ? (
+        <LoadErrorNotice
+          summary="No se pudo cargar la cola de revisión."
+          error={error}
+          onRetry={retryQueue}
+        />
       ) : null}
       {openError ? (
-        <p className="campaign-review-state campaign-review-state--error" role="alert">
-          {openError}
-        </p>
+        <LoadErrorNotice summary="No se pudo abrir el detalle de la campaña." error={openError} />
       ) : null}
 
       {!isLoading && !error && items.length === 0 ? (
@@ -225,7 +264,7 @@ export const AdminCampaignReviewView: FC = () => {
       {!isLoading && !error && items.length > 0 ? (
         <div className="admin-table-card">
           <div className="verification-table-container">
-            <table className="verification-table">
+            <table className="verification-table campaign-review-table">
               <thead>
                 <tr>
                   <th>Campaña</th>
@@ -257,9 +296,7 @@ export const AdminCampaignReviewView: FC = () => {
                       </td>
                       <td>{categoryLabel(item.category)}</td>
                       <td>
-                        <code className="campaign-owner-id" title={item.ownerUserId}>
-                          {shortenId(item.ownerUserId)}
-                        </code>
+                        <OwnerCell campaign={item} />
                       </td>
                       <td>
                         {new Date(item.updatedAt || item.createdAt).toLocaleDateString('es-BO')}

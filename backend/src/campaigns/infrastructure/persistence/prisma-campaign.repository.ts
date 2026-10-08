@@ -8,6 +8,12 @@ import {
 } from '../../application/ports/campaign.repository.port';
 import { PrismaCampaignMapper } from '../adapters/prisma-campaign.mapper';
 
+/** Only the public owner names; the user row also holds documents and credentials. */
+const OWNER_PUBLIC_NAMES = {
+  users: { select: { full_name: true, organization_name: true } },
+  organizations: { select: { legal_name: true } },
+} as const;
+
 @Injectable()
 export class PrismaCampaignRepository implements CampaignRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
@@ -25,7 +31,7 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
   public async findById(id: string): Promise<Campaign | null> {
     const record = await this.prisma.campaign.findUnique({
       where: { id },
-      include: { users: true, organizations: true },
+      include: OWNER_PUBLIC_NAMES,
     });
 
     if (!record) {
@@ -54,7 +60,7 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
 
     const records = await this.prisma.campaign.findMany({
       where,
-      include: { users: true, organizations: true },
+      include: OWNER_PUBLIC_NAMES,
       orderBy: { created_at: 'desc' },
     });
 
@@ -64,7 +70,7 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
   public async findByOwnerUserId(ownerUserId: string): Promise<Campaign[]> {
     const records = await this.prisma.campaign.findMany({
       where: { owner_user_id: ownerUserId },
-      include: { users: true, organizations: true },
+      include: OWNER_PUBLIC_NAMES,
       orderBy: { created_at: 'desc' },
     });
 
