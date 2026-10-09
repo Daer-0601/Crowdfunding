@@ -11,6 +11,7 @@ import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import type { CampaignPlanRepositoryPort } from '../ports/campaign-plan.repository.port';
 import { Campaign } from '../../domain/entities/campaign.entity';
 import { CampaignPlan } from '../../domain/entities/campaign-plan.entity';
+import { CampaignAccess } from '../../domain/value-objects/campaign-access.vo';
 
 const OWNER_ID = '22222222-2222-4222-8222-222222222222';
 const OTHER_USER_ID = '33333333-3333-4333-8333-333333333333';
@@ -28,6 +29,17 @@ function buildCampaign(): Campaign {
   });
 }
 
+function accessOf(campaign: Campaign): CampaignAccess {
+  return CampaignAccess.reconstitute({
+    id: campaign.getId(),
+    ownerUserId: campaign.getOwnerUserId(),
+    status: campaign.getStatus(),
+    campaignType: campaign.getCampaignType(),
+    currency: campaign.getCurrency(),
+    goalAmount: campaign.getGoalAmount(),
+  });
+}
+
 const activities = [{ name: 'Preparar terreno', startDate: '2026-11-01', endDate: '2026-11-15' }];
 const budgetItems = [{ category: 'Materiales', description: 'Plantines', amount: 12000 }];
 
@@ -40,7 +52,10 @@ describe('Campaign plan use cases', () => {
     campaign = buildCampaign();
     campaignRepository = {
       save: jest.fn(),
-      findById: jest.fn<() => Promise<Campaign | null>>().mockResolvedValue(campaign),
+      findById: jest.fn(),
+      findAccessById: jest
+        .fn<() => Promise<CampaignAccess | null>>()
+        .mockImplementation(async () => accessOf(campaign)),
       findAll: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn(),
@@ -56,6 +71,10 @@ describe('Campaign plan use cases', () => {
         .fn<(plan: CampaignPlan) => Promise<CampaignPlan>>()
         .mockImplementation(async (plan) => plan),
     };
+  });
+
+  afterEach(() => {
+    expect(campaignRepository.findById).not.toHaveBeenCalled();
   });
 
   describe('SaveCampaignPlanUseCase', () => {
@@ -77,7 +96,7 @@ describe('Campaign plan use cases', () => {
     });
 
     it('rejects a missing campaign', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       const useCase = new SaveCampaignPlanUseCase(campaignRepository, planRepository);
       await expect(
         useCase.execute({

@@ -3,6 +3,7 @@ export * from './entities/campaign-reward.entity';
 export * from './entities/campaign-plan.entity';
 export * from './errors/campaign-reward-in-use.error';
 export * from './value-objects/campaign-status.vo';
+export * from './value-objects/campaign-access.vo';
 export * from './value-objects/campaign-category.vo';
 export * from './value-objects/campaign-type.vo';
 export * from './value-objects/funding-model.vo';

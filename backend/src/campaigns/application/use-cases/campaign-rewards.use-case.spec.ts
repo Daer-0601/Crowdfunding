@@ -8,6 +8,7 @@ import {
 import { Campaign } from '../../domain/entities/campaign.entity';
 import { CampaignReward } from '../../domain/entities/campaign-reward.entity';
 import { CampaignRewardInUseError } from '../../domain/errors/campaign-reward-in-use.error';
+import { CampaignAccess } from '../../domain/value-objects/campaign-access.vo';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import type { CampaignRewardRepositoryPort } from '../ports/campaign-reward.repository.port';
 import type { CreateCampaignRewardDto } from '../dto/campaign-reward.dto';
@@ -38,6 +39,20 @@ describe('Campaign reward use cases', () => {
       location: 'La Paz',
       shortSummary: 'Huertos comunitarios en barrios periurbanos de La Paz.',
     });
+
+  const accessOf = (target: Campaign): CampaignAccess =>
+    CampaignAccess.reconstitute({
+      id: target.getId(),
+      ownerUserId: target.getOwnerUserId(),
+      status: target.getStatus(),
+      campaignType: target.getCampaignType(),
+      currency: target.getCurrency(),
+      goalAmount: target.getGoalAmount(),
+    });
+
+  const expectNoFullCampaignRead = (): void => {
+    expect(campaignRepository.findById).not.toHaveBeenCalled();
+  };
 
   const storedReward = (
     overrides: Partial<{ campaignId: string; estimatedDeliveryOn: string; isActive: boolean }> = {},
@@ -80,6 +95,9 @@ describe('Campaign reward use cases', () => {
     campaignRepository = {
       save: jest.fn(),
       findById: jest.fn<() => Promise<Campaign | null>>().mockImplementation(async () => campaign),
+      findAccessById: jest
+        .fn<() => Promise<CampaignAccess | null>>()
+        .mockImplementation(async () => accessOf(campaign)),
       findAll: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn(),
@@ -107,6 +125,8 @@ describe('Campaign reward use cases', () => {
     beforeEach(() => {
       useCase = new CreateCampaignRewardUseCase(campaignRepository, rewardRepository);
     });
+
+    afterEach(expectNoFullCampaignRead);
 
     it('creates a reward with a server-generated id and the campaign currency', async () => {
       const result = await useCase.execute(createDto());
@@ -160,7 +180,7 @@ describe('Campaign reward use cases', () => {
     });
 
     it('throws NotFound when the campaign does not exist', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       await expect(useCase.execute(createDto())).rejects.toBeInstanceOf(NotFoundException);
       expect(rewardRepository.save).not.toHaveBeenCalled();
     });
@@ -212,6 +232,8 @@ describe('Campaign reward use cases', () => {
       rewardRepository.findById.mockResolvedValue(reward);
     });
 
+    afterEach(expectNoFullCampaignRead);
+
     const command = (changes: object, authenticatedUserId = ownerId) => ({
       campaignId: campaign.getId(),
       rewardId: reward.getId(),
@@ -256,7 +278,7 @@ describe('Campaign reward use cases', () => {
     });
 
     it('throws NotFound when the campaign does not exist', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       await expect(useCase.execute(command({ title: 'X' }))).rejects.toBeInstanceOf(
         NotFoundException,
       );
@@ -314,6 +336,8 @@ describe('Campaign reward use cases', () => {
       rewardRepository.findById.mockResolvedValue(storedReward());
     });
 
+    afterEach(expectNoFullCampaignRead);
+
     const command = (authenticatedUserId = ownerId) => ({
       campaignId: campaign.getId(),
       rewardId: '55555555-5555-4555-8555-555555555555',
@@ -337,7 +361,7 @@ describe('Campaign reward use cases', () => {
     });
 
     it('throws NotFound when the campaign does not exist', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       await expect(useCase.execute(command())).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -367,6 +391,8 @@ describe('Campaign reward use cases', () => {
     beforeEach(() => {
       useCase = new ListCampaignRewardsUseCase(campaignRepository, rewardRepository);
     });
+
+    afterEach(expectNoFullCampaignRead);
 
     it('lists rewards of a published campaign for anonymous visitors, including past-dated ones', async () => {
       publish(campaign);
@@ -405,7 +431,7 @@ describe('Campaign reward use cases', () => {
     });
 
     it('throws NotFound when the campaign does not exist', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       await expect(
         useCase.execute({ campaignId: 'missing', viewer: null }),
       ).rejects.toBeInstanceOf(NotFoundException);

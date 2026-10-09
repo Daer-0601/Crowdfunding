@@ -1,6 +1,7 @@
 import { Campaign as PrismaCampaign, Prisma } from '@prisma/client';
 import { Campaign } from '../../domain/entities/campaign.entity';
 import { CampaignStatus } from '../../domain/value-objects/campaign-status.vo';
+import { CampaignAccess } from '../../domain/value-objects/campaign-access.vo';
 import type { CampaignCategoryType } from '../../domain/value-objects/campaign-category.vo';
 import type { CampaignTypeValue } from '../../domain/value-objects/campaign-type.vo';
 import type { FundingModelType } from '../../domain/value-objects/funding-model.vo';
@@ -17,7 +18,23 @@ export type PrismaCampaignWithRelations = PrismaCampaign & {
   organizations?: { legal_name?: string | null } | null;
 };
 
+export type PrismaCampaignAccessRow = Pick<
+  PrismaCampaign,
+  'id' | 'owner_user_id' | 'status' | 'campaign_type' | 'currency' | 'goal_amount'
+>;
+
 export class PrismaCampaignMapper {
+  public static toAccess(raw: PrismaCampaignAccessRow): CampaignAccess {
+    return CampaignAccess.reconstitute({
+      id: raw.id,
+      ownerUserId: raw.owner_user_id,
+      status: CampaignStatus.fromString(raw.status),
+      campaignType: raw.campaign_type as CampaignTypeValue,
+      currency: raw.currency,
+      goalAmount: decimalToNumber(raw.goal_amount),
+    });
+  }
+
   public static toDomain(raw: PrismaCampaignWithRelations): Campaign {
     const creatorName = raw.users?.full_name ?? null;
     const organizationName = raw.organizations?.legal_name ?? raw.users?.organization_name ?? null;

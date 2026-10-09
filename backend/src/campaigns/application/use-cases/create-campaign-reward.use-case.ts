@@ -25,7 +25,7 @@ export class CreateCampaignRewardUseCase {
   ) {}
 
   public async execute(dto: CreateCampaignRewardDto): Promise<CampaignRewardResponseDto> {
-    const campaign = await this.campaignRepository.findById(dto.campaignId);
+    const campaign = await this.campaignRepository.findAccessById(dto.campaignId);
     if (!campaign) {
       throw new NotFoundException(`Campaña con ID "${dto.campaignId}" no encontrada.`);
     }

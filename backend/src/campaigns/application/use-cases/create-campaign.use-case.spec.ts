@@ -11,6 +11,7 @@ describe('CreateCampaignUseCase', () => {
     mockRepository = {
       save: jest.fn().mockImplementation(async (c: Campaign) => c),
       findById: jest.fn(),
+      findAccessById: jest.fn(),
       findAll: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn(),

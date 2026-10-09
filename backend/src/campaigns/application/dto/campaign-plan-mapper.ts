@@ -1,10 +1,10 @@
-import type { Campaign } from '../../domain/entities/campaign.entity';
 import type { CampaignPlan } from '../../domain/entities/campaign-plan.entity';
+import type { CampaignAccess } from '../../domain/value-objects/campaign-access.vo';
 import type { CampaignPlanResponseDto } from './campaign-plan.dto';
 
 export function toCampaignPlanResponseDto(
   plan: CampaignPlan,
-  campaign: Campaign,
+  campaign: CampaignAccess,
 ): CampaignPlanResponseDto {
   const goalAmount = campaign.getGoalAmount();
   return {

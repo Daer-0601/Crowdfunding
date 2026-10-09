@@ -33,6 +33,7 @@ describe('GetCampaignsUseCase', () => {
     const mockRepository: jest.Mocked<CampaignRepositoryPort> = {
       save: jest.fn(),
       findById: jest.fn(),
+      findAccessById: jest.fn(),
       findAll: jest
         .fn<() => Promise<Campaign[]>>()
         .mockImplementation(async (criteria) => {

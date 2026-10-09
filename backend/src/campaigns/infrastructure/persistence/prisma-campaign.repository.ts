@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { campaign_category, campaign_status } from '@prisma/client';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import { Campaign } from '../../domain/entities/campaign.entity';
+import { CampaignAccess } from '../../domain/value-objects/campaign-access.vo';
 import {
   CampaignFilterCriteria,
   CampaignRepositoryPort,
@@ -12,6 +13,16 @@ import { PrismaCampaignMapper } from '../adapters/prisma-campaign.mapper';
 const OWNER_PUBLIC_NAMES = {
   users: { select: { full_name: true, organization_name: true } },
   organizations: { select: { legal_name: true } },
+} as const;
+
+/** No relations: without relationJoins each one is an extra sequential query. */
+const ACCESS_FIELDS = {
+  id: true,
+  owner_user_id: true,
+  status: true,
+  campaign_type: true,
+  currency: true,
+  goal_amount: true,
 } as const;
 
 @Injectable()
@@ -39,6 +50,19 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
     }
 
     return PrismaCampaignMapper.toDomain(record);
+  }
+
+  public async findAccessById(id: string): Promise<CampaignAccess | null> {
+    const record = await this.prisma.campaign.findUnique({
+      where: { id },
+      select: ACCESS_FIELDS,
+    });
+
+    if (!record) {
+      return null;
+    }
+
+    return PrismaCampaignMapper.toAccess(record);
   }
 
   public async findAll(criteria?: CampaignFilterCriteria): Promise<Campaign[]> {
