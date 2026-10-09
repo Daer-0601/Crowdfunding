@@ -590,6 +590,7 @@ export function CampaignCreationWizardPage({
             planning={planning}
             pendingRewardIds={pendingRewardIds}
             rewardsLoadError={rewardsLoadError}
+            isLoadingRewards={isLoadingRewards}
             planLoadError={planLoadError}
             campaignStatus={campaignStatus}
             kycStatus={user?.kycStatus}
@@ -600,6 +601,7 @@ export function CampaignCreationWizardPage({
             submitError={submitError}
             saveFeedback={saveFeedback}
             onPrevious={() => setCurrentStep(7)}
+            onEditStep={setCurrentStep}
             onSaveDraft={() => {
               void handleSaveCampaign();
             }}
