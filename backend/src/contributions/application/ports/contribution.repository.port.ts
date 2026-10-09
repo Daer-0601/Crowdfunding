@@ -69,14 +69,36 @@ export interface ConfirmPaymentData {
   gatewayReference: string;
 }
 
+/** Recompensa tal como la necesita el checkout para validar el aporte. */
+export interface RewardForCheckout {
+  id: string;
+  campaignId: string;
+  title: string;
+  minAmount: number;
+  currency: string;
+  /** null = cupos ilimitados. */
+  quantityTotal: number | null;
+  quantityClaimed: number;
+  isActive: boolean;
+}
+
 /** Totales publicos de apoyo a una campana. */
 export interface CampaignSupportSummary {
   campaignId: string;
   supportersCount: number;
   confirmedAmount: number;
   currency: string;
-  /** Cupos ya tomados por recompensa: { rewardId: cantidad }. */
+  /**
+   * Cupos consumidos de verdad por recompensa: solo aportes confirmados.
+   * Coincide con campaign_rewards.quantity_claimed.
+   */
   claimedByReward: Record<string, number>;
+  /**
+   * Cupos bloqueados: confirmados mas los pendientes de pago. Es el numero que
+   * decide si todavia se puede elegir la recompensa, para que dos personas no
+   * paguen el ultimo cupo a la vez.
+   */
+  reservedByReward: Record<string, number>;
 }
 
 export interface MyContributionFilters {
@@ -94,6 +116,11 @@ export interface PaginatedContributions {
 
 export interface ContributionRepositoryPort {
   findCampaignForCheckout(campaignId: string): Promise<CampaignCheckoutView | null>;
+  /**
+   * campaign_rewards es de Eduardo y todavia no esta declarada en el esquema de
+   * Prisma, asi que se lee con SQL. Devuelve null si no existe.
+   */
+  findRewardForCheckout(rewardId: string): Promise<RewardForCheckout | null>;
   create(data: CreateContributionData): Promise<ContributionView>;
   findById(id: string): Promise<ContributionView | null>;
   findByIdForSponsor(id: string, sponsorUserId: string): Promise<ContributionView | null>;

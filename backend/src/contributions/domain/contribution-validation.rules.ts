@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type {
   CampaignCheckoutView,
   ContributionType,
+  RewardForCheckout,
 } from '../application/ports/contribution.repository.port';
 
 /** Aporte minimo aceptado por la plataforma. */
@@ -72,6 +73,38 @@ export class ContributionValidationRules {
     }
     if (contributionType === 'donation' && rewardId) {
       throw new BadRequestException('Una donacion no puede llevar recompensa asociada');
+    }
+  }
+
+  /**
+   * Valida la recompensa elegida contra la campana, el monto y los cupos.
+   *
+   * Los cupos se bloquean contando aportes confirmados mas pendientes: si solo
+   * se contaran los confirmados, dos personas podrian estar pagando el ultimo
+   * cupo al mismo tiempo y ambas lo conseguirian.
+   */
+  public static validateReward(
+    reward: RewardForCheckout,
+    campaign: CampaignCheckoutView,
+    amount: number,
+    reservedSlots: number,
+  ): void {
+    if (reward.campaignId !== campaign.id) {
+      throw new BadRequestException('La recompensa no pertenece a esta campana');
+    }
+    if (!reward.isActive) {
+      throw new BadRequestException('La recompensa ya no esta disponible');
+    }
+    if (reward.currency !== campaign.currency) {
+      throw new BadRequestException('La recompensa usa una moneda distinta a la de la campana');
+    }
+    if (amount < reward.minAmount) {
+      throw new BadRequestException(
+        `Esta recompensa requiere un aporte minimo de ${reward.minAmount} ${reward.currency}`,
+      );
+    }
+    if (reward.quantityTotal !== null && reservedSlots >= reward.quantityTotal) {
+      throw new BadRequestException('Esta recompensa ya no tiene cupos disponibles');
     }
   }
 

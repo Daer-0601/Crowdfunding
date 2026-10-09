@@ -52,6 +52,15 @@ export class CreateContributionUseCase {
     );
     ContributionValidationRules.validateSupporterMessage(message);
 
+    if (rewardId) {
+      const reward = await this.contributionRepository.findRewardForCheckout(rewardId);
+      if (!reward) {
+        throw new NotFoundException('Recompensa no encontrada');
+      }
+      const reservedSlots = await this.contributionRepository.countClaimedForReward(rewardId);
+      ContributionValidationRules.validateReward(reward, campaign, command.amount, reservedSlots);
+    }
+
     const { commissionAmount, netAmount } = splitCommission(command.amount);
 
     return this.contributionRepository.create({

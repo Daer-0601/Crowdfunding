@@ -13,6 +13,7 @@ import type {
   CreateContributionData,
   MyContributionFilters,
   PaginatedContributions,
+  RewardForCheckout,
 } from '../../application/ports/contribution.repository.port';
 
 type ContributionRecord = Prisma.contributionsGetPayload<{
@@ -56,6 +57,57 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
       currentAmount: toNumber(campaign.current_amount),
       endDate: campaign.end_date ? campaign.end_date.toISOString() : null,
     };
+  }
+
+  public async findRewardForCheckout(rewardId: string): Promise<RewardForCheckout | null> {
+    const rows = await this.prisma.$queryRaw<
+      {
+        id: string;
+        campaign_id: string;
+        title: string;
+        min_amount: Prisma.Decimal;
+        currency: string;
+        quantity_total: number | null;
+        quantity_claimed: number;
+        is_active: boolean;
+      }[]
+    >`SELECT id, campaign_id, title, min_amount, currency, quantity_total, quantity_claimed, is_active
+      FROM public.campaign_rewards WHERE id = ${rewardId}::uuid`;
+
+    const row = rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      campaignId: row.campaign_id,
+      title: row.title,
+      minAmount: toNumber(row.min_amount),
+      currency: row.currency,
+      quantityTotal: row.quantity_total,
+      quantityClaimed: row.quantity_claimed,
+      isActive: row.is_active,
+    };
+  }
+
+  /**
+   * Recalcula quantity_claimed de una recompensa desde los aportes confirmados.
+   *
+   * Se recalcula en vez de sumar o restar uno: asi el contador queda correcto
+   * venga el cambio de donde venga (pago confirmado, reembolso, correccion
+   * manual) y no se puede desincronizar. Se ejecuta dentro de la misma
+   * transaccion que cambia el aporte.
+   */
+  private recalcRewardClaimed(rewardId: string) {
+    return this.prisma.$executeRaw`
+      UPDATE public.campaign_rewards r
+      SET quantity_claimed = (
+            SELECT count(*) FROM public.contributions c
+            WHERE c.reward_id = r.id AND c.status = 'confirmed'
+          ),
+          updated_at = now()
+      WHERE r.id = ${rewardId}::uuid`;
   }
 
   public async create(data: CreateContributionData): Promise<ContributionView> {
@@ -138,7 +190,7 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
       throw new BadRequestException('Este aporte ya fue procesado');
     }
 
-    const [record] = await this.prisma.$transaction([
+    const operations: Prisma.PrismaPromise<unknown>[] = [
       this.prisma.contributions.update({
         where: { id },
         data: {
@@ -157,9 +209,17 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
           updated_at: new Date(),
         },
       }),
-    ]);
+    ];
 
-    return this.toView(record);
+    // El cupo solo se consume cuando el pago queda confirmado, que es como
+    // Eduardo definio quantity_claimed en campaign_rewards.
+    if (existing.reward_id) {
+      operations.push(this.recalcRewardClaimed(existing.reward_id));
+    }
+
+    const [record] = await this.prisma.$transaction(operations);
+
+    return this.toView(record as ContributionRecord);
   }
 
   public async markFailed(id: string, reason: string): Promise<ContributionView> {
@@ -199,10 +259,11 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
         distinct: ['sponsor_user_id'],
         select: { sponsor_user_id: true },
       }),
-      // Los cupos tomados se cuentan desde los aportes: un pendiente ya reserva
-      // el cupo mientras el patrocinador termina de pagar.
+      // Se separan los confirmados (cupo consumido, igual que
+      // campaign_rewards.quantity_claimed) de los pendientes (cupo reservado
+      // mientras el patrocinador termina de pagar).
       this.prisma.contributions.groupBy({
-        by: ['reward_id'],
+        by: ['reward_id', 'status'],
         where: {
           campaign_id: campaignId,
           reward_id: { not: null },
@@ -217,9 +278,12 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
     ]);
 
     const claimedByReward: Record<string, number> = {};
+    const reservedByReward: Record<string, number> = {};
     for (const row of byReward) {
-      if (row.reward_id) {
-        claimedByReward[row.reward_id] = row._count._all;
+      if (!row.reward_id) continue;
+      reservedByReward[row.reward_id] = (reservedByReward[row.reward_id] ?? 0) + row._count._all;
+      if (row.status === 'confirmed') {
+        claimedByReward[row.reward_id] = (claimedByReward[row.reward_id] ?? 0) + row._count._all;
       }
     }
 
@@ -229,6 +293,7 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
       confirmedAmount: toNumber(confirmed._sum.amount),
       currency: campaign?.currency ?? 'BOB',
       claimedByReward,
+      reservedByReward,
     };
   }
 
