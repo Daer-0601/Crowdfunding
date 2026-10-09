@@ -1,8 +1,14 @@
 import { User } from '../../domain/entities/user.entity';
-import type { UserResponseDto } from '../dto/user-response.dto';
+import type {
+  OwnerUserResponseDto,
+  UserResponseDto,
+  UserSummaryResponseDto,
+} from '../dto/user-response.dto';
 
 export class UserDtoMapper {
   public static toResponseDto(user: User): UserResponseDto {
+    const documentFrontUrl = user.getDocumentFrontUrl();
+    const documentBackUrl = user.getDocumentBackUrl();
     return {
       id: user.getId(),
       email: user.getEmail(),
@@ -19,10 +25,26 @@ export class UserDtoMapper {
       kycReviewedAt: user.getKycReviewedAt()?.toISOString() ?? null,
       kycRejectionReason: user.getKycRejectionReason(),
       kycNotes: user.getKycNotes(),
-      documentFrontUrl: user.getDocumentFrontUrl(),
-      documentBackUrl: user.getDocumentBackUrl(),
+      documentFrontUrl,
+      documentBackUrl,
+      hasDocumentFront: Boolean(documentFrontUrl),
+      hasDocumentBack: Boolean(documentBackUrl),
       createdAt: user.getCreatedAt().toISOString(),
       updatedAt: user.getUpdatedAt().toISOString(),
     };
+  }
+
+  public static toOwnerResponseDto(user: User): OwnerUserResponseDto {
+    const { kycNotes: _internalNotes, ...ownerView } = UserDtoMapper.toResponseDto(user);
+    return ownerView;
+  }
+
+  public static toSummaryDto(user: User): UserSummaryResponseDto {
+    const {
+      documentFrontUrl: _front,
+      documentBackUrl: _back,
+      ...summary
+    } = UserDtoMapper.toResponseDto(user);
+    return summary;
   }
 }

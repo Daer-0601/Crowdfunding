@@ -6,6 +6,14 @@ import type {
 /** Montos sugeridos del checkout, en la moneda de la campana. */
 export const SUGGESTED_AMOUNTS = [50, 100, 250, 500];
 
+/** Minimo de plataforma para aportes sin recompensa; con recompensa rige su propio minimo. */
+export const MIN_DONATION_AMOUNT = 10;
+
+/** Formato decimal simple: rechaza notacion exponencial y mas de dos decimales. */
+export function isTwoDecimalAmount(raw: string): boolean {
+  return /^\d+(\.\d{1,2})?$/.test(raw.trim());
+}
+
 export const contributionTypeLabels: Record<ContributionType, string> = {
   donation: 'Donación',
   reward: 'Recompensa',

@@ -18,6 +18,12 @@ export class CampaignReviewSectionNotesHttpDto {
   @IsOptional()
   @IsString()
   @MaxLength(1000)
+  planBudget?: string;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
   funding?: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
@@ -25,6 +31,12 @@ export class CampaignReviewSectionNotesHttpDto {
   @IsString()
   @MaxLength(1000)
   cover?: string;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  rewards?: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsOptional()

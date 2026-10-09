@@ -7,6 +7,7 @@ import { GetCampaignByIdUseCase } from './get-campaign-by-id.use-case';
 import { GetMyCampaignsUseCase } from './get-my-campaigns.use-case';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import { Campaign } from '../../domain/entities/campaign.entity';
+import { CampaignStatus } from '../../domain/value-objects/campaign-status.vo';
 
 function buildCampaign(ownerId: string): Campaign {
   return Campaign.create({
@@ -33,6 +34,7 @@ describe('Campaign workflow use cases', () => {
     mockRepository = {
       save: jest.fn(),
       findById: jest.fn<() => Promise<Campaign | null>>().mockResolvedValue(campaign),
+      findAccessById: jest.fn(),
       findAll: jest.fn(),
       findByOwnerUserId: jest
         .fn<() => Promise<Campaign[]>>()
@@ -50,15 +52,19 @@ describe('Campaign workflow use cases', () => {
     expect(result[0].ownerUserId).toBe(ownerId);
   });
 
+  const rewardRepository = {
+    findByCampaignId: jest.fn().mockResolvedValue([]),
+  } as never;
+
   it('submits owned draft for review', async () => {
-    const useCase = new SubmitCampaignForReviewUseCase(mockRepository);
+    const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository);
     const result = await useCase.execute(campaign.getId(), ownerId);
     expect(result.status).toBe('pending_review');
     expect(mockRepository.update).toHaveBeenCalledTimes(1);
   });
 
   it('forbids submit for non-owner', async () => {
-    const useCase = new SubmitCampaignForReviewUseCase(mockRepository);
+    const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository);
     await expect(useCase.execute(campaign.getId(), otherUserId)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
@@ -154,6 +160,49 @@ describe('Campaign workflow use cases', () => {
       role: 'creator',
     });
     expect(draft.status).toBe('draft');
+  });
+
+  it('getById keeps reading the owner and organization names for the detail view', async () => {
+    mockRepository.findById.mockResolvedValue(
+      Campaign.reconstitute({
+        id: campaign.getId(),
+        ownerUserId: ownerId,
+        organizationId: '44444444-4444-4444-8444-444444444444',
+        category: 'ambiental',
+        title: 'Conservación de bosques andinos',
+        slug: 'conservacion-de-bosques-andinos',
+        location: 'Cochabamba',
+        shortSummary: 'Protección de la biodiversidad andina con la comunidad local.',
+        coverImageUrl: null,
+        campaignType: 'donation',
+        fundingModel: 'all_or_nothing',
+        goalAmount: 15000,
+        currentAmount: 0,
+        currency: 'BOB',
+        startDate: null,
+        endDate: null,
+        status: CampaignStatus.PUBLISHED,
+        problem: null,
+        solution: null,
+        beneficiaries: null,
+        expectedImpact: null,
+        impactIndicators: null,
+        reviewNotes: null,
+        reviewRejectionReason: null,
+        creatorName: 'Ana Pérez',
+        organizationName: 'Fundación Bosques Vivos',
+        createdAt: new Date('2026-10-01T12:00:00.000Z'),
+        updatedAt: new Date('2026-10-02T12:00:00.000Z'),
+        publishedAt: new Date('2026-10-02T12:00:00.000Z'),
+      }),
+    );
+    const useCase = new GetCampaignByIdUseCase(mockRepository);
+
+    const result = await useCase.execute(campaign.getId(), null);
+
+    expect(result.creatorName).toBe('Ana Pérez');
+    expect(result.organizationName).toBe('Fundación Bosques Vivos');
+    expect(mockRepository.findAccessById).not.toHaveBeenCalled();
   });
 
   it('getById throws NotFound for missing campaign', async () => {

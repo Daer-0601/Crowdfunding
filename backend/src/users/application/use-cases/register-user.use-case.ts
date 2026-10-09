@@ -48,7 +48,7 @@ export class RegisterUserUseCase {
     const tokens = await this.tokenService.generateTokens(savedUser);
 
     return {
-      user: UserDtoMapper.toResponseDto(savedUser),
+      user: UserDtoMapper.toOwnerResponseDto(savedUser),
       accessToken: tokens.accessToken,
     };
   }

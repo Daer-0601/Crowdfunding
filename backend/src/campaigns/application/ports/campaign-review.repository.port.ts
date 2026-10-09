@@ -5,8 +5,10 @@ export type CampaignReviewAction = 'approved' | 'rejected' | 'changes_requested'
 export interface CampaignReviewSectionNotes {
   generalInfo?: string;
   storyImpact?: string;
+  planBudget?: string;
   funding?: string;
   cover?: string;
+  rewards?: string;
   other?: string;
 }
 
@@ -43,7 +45,9 @@ export function formatSectionNotesAsText(
     cover: 'Portada',
     generalInfo: 'Información general',
     storyImpact: 'Historia e impacto',
+    planBudget: 'Plan y presupuesto',
     funding: 'Financiamiento',
+    rewards: 'Recompensas',
     other: 'Otras observaciones',
   };
   const lines: string[] = [];

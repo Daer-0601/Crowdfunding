@@ -25,7 +25,7 @@ export class CreateCampaignRewardUseCase {
   ) {}
 
   public async execute(dto: CreateCampaignRewardDto): Promise<CampaignRewardResponseDto> {
-    const campaign = await this.campaignRepository.findById(dto.campaignId);
+    const campaign = await this.campaignRepository.findAccessById(dto.campaignId);
     if (!campaign) {
       throw new NotFoundException(`Campaña con ID "${dto.campaignId}" no encontrada.`);
     }
@@ -46,10 +46,22 @@ export class CreateCampaignRewardUseCase {
       throw new ConflictException('Solo las campañas de tipo recompensa pueden tener recompensas.');
     }
 
+    if (dto.id) {
+      const existing = await this.campaignRewardRepository.findById(dto.id);
+      if (existing) {
+        if (!existing.belongsTo(campaign.getId())) {
+          throw new ConflictException('El identificador de la recompensa ya está en uso.');
+        }
+        return toCampaignRewardResponseDto(existing);
+      }
+    }
+
     let reward: CampaignReward;
     try {
       reward = CampaignReward.create({
+        id: dto.id,
         campaignId: campaign.getId(),
+        currency: campaign.getCurrency(),
         title: dto.title,
         description: dto.description,
         minimumContribution: dto.minimumContribution,
@@ -63,6 +75,6 @@ export class CreateCampaignRewardUseCase {
     }
 
     const saved = await this.campaignRewardRepository.save(reward);
-    return toCampaignRewardResponseDto(saved, campaign.getCurrency());
+    return toCampaignRewardResponseDto(saved);
   }
 }

@@ -26,9 +26,47 @@ export type CampaignStatus =
 export interface CampaignReviewSectionNotes {
   generalInfo?: string;
   storyImpact?: string;
+  planBudget?: string;
   funding?: string;
+  rewards?: string;
   cover?: string;
   other?: string;
+}
+
+export interface CampaignRewardResponse {
+  id: string;
+  campaignId: string;
+  title: string;
+  description: string;
+  minimumContribution: number;
+  currency: string;
+  /** Cupo total; `null` = ilimitado. No es la disponibilidad restante. */
+  quantityTotal: number | null;
+  /** Cupos adjudicados por aportes confirmados. */
+  quantityClaimed: number;
+  /** `null` = ilimitado. */
+  quantityRemaining: number | null;
+  isSoldOut: boolean;
+  isActive: boolean;
+  /** YYYY-MM-DD. */
+  estimatedDeliveryOn: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CampaignRewardPayload {
+  title: string;
+  description: string;
+  minimumContribution: number;
+  /** `null` = ilimitado. */
+  quantityTotal: number | null;
+  /** YYYY-MM-DD. */
+  estimatedDeliveryOn: string;
+}
+
+export interface CreateCampaignRewardRequest extends CampaignRewardPayload {
+  /** UUID generado en el cliente: reintentar con el mismo id no duplica la recompensa. */
+  id?: string;
 }
 
 export type CampaignReviewAction = 'approved' | 'rejected' | 'changes_requested';
@@ -43,6 +81,53 @@ export interface CampaignReviewHistoryItem {
   reason: string | null;
   sectionNotes: CampaignReviewSectionNotes | null;
   createdAt: string;
+}
+
+export interface CampaignPlanActivity {
+  id: string;
+  name: string;
+  description: string | null;
+  /** Calendar date in YYYY-MM-DD format. */
+  startDate: string;
+  /** Calendar date in YYYY-MM-DD format. */
+  endDate: string;
+  status: string;
+  progressPercent: number;
+  displayOrder: number;
+}
+
+export interface CampaignPlanBudgetItem {
+  id: string;
+  category: string;
+  description: string;
+  amount: number;
+  displayOrder: number;
+}
+
+export interface CampaignPlanResponse {
+  campaignId: string;
+  currency: string;
+  goalAmount: number;
+  totalBudget: number;
+  exceedsGoal: boolean;
+  activities: CampaignPlanActivity[];
+  budgetItems: CampaignPlanBudgetItem[];
+}
+
+export interface SaveCampaignPlanRequest {
+  activities: Array<{
+    id?: string;
+    name: string;
+    description?: string;
+    startDate: string;
+    endDate: string;
+  }>;
+  budgetItems: Array<{
+    id?: string;
+    category: string;
+    description: string;
+    amount: number;
+  }>;
 }
 
 export interface CreateCampaignRequest {
@@ -146,6 +231,16 @@ export const campaignsApi = {
     return data;
   },
 
+  async getPlan(id: string): Promise<CampaignPlanResponse> {
+    const { data } = await apiClient.get<CampaignPlanResponse>(`/campaigns/${id}/plan`);
+    return data;
+  },
+
+  async savePlan(id: string, payload: SaveCampaignPlanRequest): Promise<CampaignPlanResponse> {
+    const { data } = await apiClient.put<CampaignPlanResponse>(`/campaigns/${id}/plan`, payload);
+    return data;
+  },
+
   async submitReview(id: string): Promise<CampaignResponse> {
     const { data } = await apiClient.post<CampaignResponse>(`/campaigns/${id}/submit-review`);
     return data;
@@ -197,6 +292,40 @@ export const campaignsApi = {
     return data.url;
   },
 
+  async listRewards(campaignId: string): Promise<CampaignRewardResponse[]> {
+    const { data } = await apiClient.get<CampaignRewardResponse[]>(
+      `/campaigns/${campaignId}/rewards`,
+    );
+    return data;
+  },
+
+  async createReward(
+    campaignId: string,
+    payload: CreateCampaignRewardRequest,
+  ): Promise<CampaignRewardResponse> {
+    const { data } = await apiClient.post<CampaignRewardResponse>(
+      `/campaigns/${campaignId}/rewards`,
+      payload,
+    );
+    return data;
+  },
+
+  async updateReward(
+    campaignId: string,
+    rewardId: string,
+    payload: Partial<CampaignRewardPayload>,
+  ): Promise<CampaignRewardResponse> {
+    const { data } = await apiClient.patch<CampaignRewardResponse>(
+      `/campaigns/${campaignId}/rewards/${rewardId}`,
+      payload,
+    );
+    return data;
+  },
+
+  async deleteReward(campaignId: string, rewardId: string): Promise<void> {
+    await apiClient.delete(`/campaigns/${campaignId}/rewards/${rewardId}`);
+  },
+
   async getUpdates(campaignId: string): Promise<CampaignUpdateItem[]> {
     const { data } = await apiClient.get<CampaignUpdateItem[]>(`/campaigns/${campaignId}/updates`);
     return data;
@@ -215,6 +344,21 @@ export const campaignsApi = {
 
   async deleteUpdate(campaignId: string, updateId: string): Promise<void> {
     await apiClient.delete(`/campaigns/${campaignId}/updates/${updateId}`);
+  },
+
+  async getFeed(limit = 20): Promise<SocialFeedPost[]> {
+    const { data } = await apiClient.get<SocialFeedPost[]>(`/campaigns/feed?limit=${limit}`);
+    return data;
+  },
+
+  async getStories(limit = 15): Promise<CampaignStoryItem[]> {
+    const { data } = await apiClient.get<CampaignStoryItem[]>(`/campaigns/stories?limit=${limit}`);
+    return data;
+  },
+
+  async getSuggested(limit = 5): Promise<CampaignResponse[]> {
+    const { data } = await apiClient.get<CampaignResponse[]>(`/campaigns/suggested?limit=${limit}`);
+    return data;
   },
 };
 
@@ -238,5 +382,55 @@ export interface CreateCampaignUpdatePayload {
   body: string;
   imageUrl?: string | null;
   visibility?: 'public' | 'supporters_only';
+}
+
+export interface SocialFeedCreator {
+  id: string;
+  fullName: string;
+  avatarUrl?: string | null;
+  location?: string | null;
+  isVerified: boolean;
+}
+
+export interface SocialFeedMetrics {
+  goalAmount: number;
+  currentAmount: number;
+  currency: string;
+  percentage: number;
+  backersCount: number;
+  daysRemaining?: number;
+}
+
+export interface SocialFeedPost {
+  id: string;
+  type: 'update' | 'campaign_spotlight';
+  campaignId: string;
+  campaignTitle: string;
+  campaignCategory: string;
+  campaignSlug: string;
+  creator: SocialFeedCreator;
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  createdAt: string;
+  metrics: SocialFeedMetrics;
+  likesCount: number;
+  commentsCount: number;
+}
+
+export interface CampaignStoryItem {
+  id: string;
+  campaignId: string;
+  campaignTitle: string;
+  creatorName: string;
+  creatorAvatarUrl?: string | null;
+  coverImageUrl?: string | null;
+  category: string;
+  isUnread?: boolean;
+  latestUpdateTitle?: string;
+  latestUpdateBody?: string | null;
+  latestUpdateImageUrl?: string | null;
+  progressPercentage: number;
+  createdAt?: string;
 }
 

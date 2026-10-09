@@ -34,7 +34,7 @@ export class LoginUserUseCase {
     const tokens = await this.tokenService.generateTokens(user);
 
     return {
-      user: UserDtoMapper.toResponseDto(user),
+      user: UserDtoMapper.toOwnerResponseDto(user),
       accessToken: tokens.accessToken,
     };
   }

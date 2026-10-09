@@ -4,6 +4,7 @@ import { DashboardLayout } from '../../shared/index.ts';
 import { useAuth } from '../auth/context/useAuth.ts';
 import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
 import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
+import { kycSubmittedAtWithEvidence } from '../kyc/kycEvidence.ts';
 import './CreatorVerificationPage.css';
 
 export interface CreatorVerificationPageProps {
@@ -25,6 +26,7 @@ export const CreatorVerificationPage: FC<CreatorVerificationPageProps> = ({
   const { user } = useAuth();
   const [isKycWizardOpen, setIsKycWizardOpen] = useState(false);
   const kycStatus = user?.kycStatus ?? 'pending';
+  const submittedAt = kycSubmittedAtWithEvidence(user);
 
   return (
     <DashboardLayout
@@ -72,9 +74,7 @@ export const CreatorVerificationPage: FC<CreatorVerificationPageProps> = ({
             <div>
               <dt>Enviado</dt>
               <dd>
-                {user?.kycSubmittedAt
-                  ? new Date(user.kycSubmittedAt).toLocaleString('es-BO')
-                  : 'Aún no enviado'}
+                {submittedAt ? new Date(submittedAt).toLocaleString('es-BO') : 'Aún no enviado'}
               </dd>
             </div>
             <div>

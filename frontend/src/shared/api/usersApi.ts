@@ -16,10 +16,15 @@ export interface UserDto {
   organizationName?: string | null;
   kycSubmittedAt?: string | null;
   kycReviewedAt?: string | null;
+  /** Visible to the user: rejection reason or requested documentation. */
   kycRejectionReason?: string | null;
+  /** Internal reviewer notes; only present in admin responses. */
   kycNotes?: string | null;
+  /** Only present in single-user responses; listings use the `has*` flags. */
   documentFrontUrl?: string | null;
   documentBackUrl?: string | null;
+  hasDocumentFront?: boolean;
+  hasDocumentBack?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -105,6 +110,22 @@ export const usersApi = {
 
   async deactivateUser(id: string): Promise<UserDto> {
     const { data } = await apiClient.delete<UserDto>(`/users/${id}`);
+    return data;
+  },
+
+  async getProfile(): Promise<UserDto> {
+    const { data } = await apiClient.get<UserDto>('/users/me');
+    return data;
+  },
+
+  async updateProfile(payload: {
+    fullName?: string;
+    phone?: string | null;
+    avatarUrl?: string | null;
+    currentPassword?: string;
+    newPassword?: string;
+  }): Promise<UserDto> {
+    const { data } = await apiClient.patch<UserDto>('/users/me', payload);
     return data;
   },
 };

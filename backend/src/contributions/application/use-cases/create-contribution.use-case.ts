@@ -24,7 +24,7 @@ export interface CreateContributionCommand {
 /**
  * Primer paso del checkout: deja el aporte registrado como pendiente de pago.
  * La comision se calcula aqui y se congela, para que un cambio futuro de la
- * tasa no altere aportes ya hechos.
+ * tasa no altere aportes ya hechos. Un aporte pendiente no reserva cupo.
  */
 @Injectable()
 export class CreateContributionUseCase {
@@ -42,7 +42,7 @@ export class CreateContributionUseCase {
     const rewardId = command.rewardId ?? null;
     const message = command.supporterMessage?.trim() || null;
 
-    ContributionValidationRules.validateAmount(command.amount);
+    ContributionValidationRules.validateAmountFormat(command.amount);
     ContributionValidationRules.validateCampaignAcceptsContributions(campaign);
     ContributionValidationRules.validateSponsorIsNotOwner(campaign, command.sponsorUserId);
     ContributionValidationRules.validateTypeMatchesCampaign(
@@ -51,19 +51,13 @@ export class CreateContributionUseCase {
       rewardId,
     );
     ContributionValidationRules.validateSupporterMessage(message);
-
-    if (rewardId) {
-      const reward = await this.contributionRepository.findRewardForCheckout(rewardId);
-      if (!reward) {
-        throw new NotFoundException('Recompensa no encontrada');
-      }
-      const reservedSlots = await this.contributionRepository.countClaimedForReward(rewardId);
-      ContributionValidationRules.validateReward(reward, campaign, command.amount, reservedSlots);
+    if (!rewardId) {
+      ContributionValidationRules.validatePlatformMinimum(command.amount);
     }
 
     const { commissionAmount, netAmount } = splitCommission(command.amount);
 
-    return this.contributionRepository.create({
+    const data = {
       campaignId: campaign.id,
       sponsorUserId: command.sponsorUserId,
       amount: command.amount,
@@ -75,6 +69,13 @@ export class CreateContributionUseCase {
       rewardId,
       supporterMessage: message,
       isAnonymous: command.isAnonymous ?? false,
-    });
+    };
+
+    if (!rewardId) {
+      return this.contributionRepository.create(data);
+    }
+    return this.contributionRepository.create(data, (reward) =>
+      ContributionValidationRules.validateReward(reward, campaign, command.amount),
+    );
   }
 }

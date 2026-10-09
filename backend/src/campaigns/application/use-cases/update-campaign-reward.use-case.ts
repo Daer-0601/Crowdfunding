@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { CampaignRewardInUseError } from '../../domain/errors/campaign-reward-in-use.error';
 import { CAMPAIGN_REPOSITORY_PORT } from '../ports/campaign.repository.port';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import { CAMPAIGN_REWARD_REPOSITORY_PORT } from '../ports/campaign-reward.repository.port';
@@ -24,7 +25,7 @@ export class UpdateCampaignRewardUseCase {
   ) {}
 
   public async execute(command: UpdateCampaignRewardCommand): Promise<CampaignRewardResponseDto> {
-    const campaign = await this.campaignRepository.findById(command.campaignId);
+    const campaign = await this.campaignRepository.findAccessById(command.campaignId);
     if (!campaign) {
       throw new NotFoundException(`Campaña con ID "${command.campaignId}" no encontrada.`);
     }
@@ -58,7 +59,14 @@ export class UpdateCampaignRewardUseCase {
       );
     }
 
-    const saved = await this.campaignRewardRepository.update(reward);
-    return toCampaignRewardResponseDto(saved, campaign.getCurrency());
+    try {
+      const saved = await this.campaignRewardRepository.update(reward);
+      return toCampaignRewardResponseDto(saved);
+    } catch (error) {
+      if (error instanceof CampaignRewardInUseError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
   }
 }

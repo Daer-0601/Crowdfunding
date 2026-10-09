@@ -19,11 +19,15 @@ import { UpdateKycStatusUseCase } from '../../application/use-cases/update-kyc-s
 import { CreateUserUseCase } from '../../application/use-cases/create-user.use-case';
 import { UpdateUserStatusUseCase } from '../../application/use-cases/update-user-status.use-case';
 import { SubmitKycUseCase } from '../../application/use-cases/submit-kyc.use-case';
+import { UpdateMyProfileUseCase } from '../../application/use-cases/update-my-profile.use-case';
 import { UpdateKycHttpDto, FilterUsersHttpDto } from './dto/update-kyc.http-dto';
 import { CreateUserHttpDto } from './dto/create-user.http-dto';
 import { UpdateUserStatusHttpDto } from './dto/update-user-status.http-dto';
 import { SubmitKycHttpDto } from './dto/submit-kyc.http-dto';
-import { UserResponseDto } from '../../application/dto/user-response.dto';
+import type {
+  OwnerUserResponseDto,
+  UserResponseDto,
+} from '../../application/dto/user-response.dto';
 import { PaginatedUsersResponseDto } from '../../application/dto/update-kyc.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { RolesGuard } from '../guards/roles.guard';
@@ -40,12 +44,22 @@ export class UserController {
     private readonly createUserUseCase: CreateUserUseCase,
     private readonly updateUserStatusUseCase: UpdateUserStatusUseCase,
     private readonly submitKycUseCase: SubmitKycUseCase,
+    private readonly updateMyProfileUseCase: UpdateMyProfileUseCase,
   ) {}
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  public async getProfile(@CurrentUser('id') userId: string): Promise<UserResponseDto> {
-    return this.getUserByIdUseCase.execute(userId);
+  public async getProfile(@CurrentUser('id') userId: string): Promise<OwnerUserResponseDto> {
+    return this.getUserByIdUseCase.executeForOwner(userId);
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  public async updateProfile(
+    @CurrentUser('id') userId: string,
+    @Body() dto: any,
+  ): Promise<OwnerUserResponseDto> {
+    return this.updateMyProfileUseCase.execute(userId, dto);
   }
 
   @Post('me/kyc')
@@ -54,7 +68,7 @@ export class UserController {
   public async submitMyKyc(
     @CurrentUser('id') userId: string,
     @Body() dto: SubmitKycHttpDto,
-  ): Promise<UserResponseDto> {
+  ): Promise<OwnerUserResponseDto> {
     return this.submitKycUseCase.execute(userId, dto);
   }
 
@@ -75,8 +89,11 @@ export class UserController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
-  public async findById(@Param('id') id: string): Promise<UserResponseDto> {
-    return this.getUserByIdUseCase.execute(id);
+  public async findById(
+    @Param('id') id: string,
+    @CurrentUser() viewer: { id: string; role: string },
+  ): Promise<UserResponseDto | OwnerUserResponseDto> {
+    return this.getUserByIdUseCase.execute(id, { id: viewer.id, role: viewer.role });
   }
 
   @Patch(':id/kyc-status')

@@ -27,7 +27,7 @@ export class GetCampaignUpdatesUseCase {
   ) {}
 
   public async execute(query: GetCampaignUpdatesQuery): Promise<CampaignUpdateResponseDto[]> {
-    const campaign = await this.campaignRepository.findById(query.campaignId);
+    const campaign = await this.campaignRepository.findAccessById(query.campaignId);
     if (!campaign) {
       throw new NotFoundException('La campaña especificada no existe.');
     }

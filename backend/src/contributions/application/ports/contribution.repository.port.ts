@@ -26,6 +26,26 @@ export interface CampaignCheckoutView {
   endDate: string | null;
 }
 
+/** Datos de la recompensa que el checkout necesita para validar el aporte. */
+export interface RewardCheckoutView {
+  id: string;
+  campaignId: string;
+  title: string;
+  minimumContribution: number;
+  currency: string;
+  /** `null` = ilimitada. */
+  quantityTotal: number | null;
+  /** Aportes confirmados que ya adjudicaron la recompensa. */
+  quantityClaimed: number;
+  isActive: boolean;
+}
+
+/**
+ * Validacion de la recompensa que el repositorio ejecuta con la fila bloqueada,
+ * para que una edicion simultanea no cambie los datos ya validados.
+ */
+export type RewardGuard = (reward: RewardCheckoutView | null) => void;
+
 export interface CreateContributionData {
   campaignId: string;
   sponsorUserId: string;
@@ -53,6 +73,9 @@ export interface ContributionView {
   currency: string;
   contributionType: ContributionType;
   rewardId: string | null;
+  rewardTitle: string | null;
+  /** YYYY-MM-DD. */
+  rewardEstimatedDeliveryOn: string | null;
   supporterMessage: string | null;
   isAnonymous: boolean;
   status: ContributionStatus;
@@ -69,36 +92,14 @@ export interface ConfirmPaymentData {
   gatewayReference: string;
 }
 
-/** Recompensa tal como la necesita el checkout para validar el aporte. */
-export interface RewardForCheckout {
-  id: string;
-  campaignId: string;
-  title: string;
-  minAmount: number;
-  currency: string;
-  /** null = cupos ilimitados. */
-  quantityTotal: number | null;
-  quantityClaimed: number;
-  isActive: boolean;
-}
-
 /** Totales publicos de apoyo a una campana. */
 export interface CampaignSupportSummary {
   campaignId: string;
   supportersCount: number;
   confirmedAmount: number;
   currency: string;
-  /**
-   * Cupos consumidos de verdad por recompensa: solo aportes confirmados.
-   * Coincide con campaign_rewards.quantity_claimed.
-   */
+  /** Cupos adjudicados por recompensa (aportes confirmados): { rewardId: cantidad }. */
   claimedByReward: Record<string, number>;
-  /**
-   * Cupos bloqueados: confirmados mas los pendientes de pago. Es el numero que
-   * decide si todavia se puede elegir la recompensa, para que dos personas no
-   * paguen el ultimo cupo a la vez.
-   */
-  reservedByReward: Record<string, number>;
 }
 
 export interface MyContributionFilters {
@@ -116,12 +117,9 @@ export interface PaginatedContributions {
 
 export interface ContributionRepositoryPort {
   findCampaignForCheckout(campaignId: string): Promise<CampaignCheckoutView | null>;
-  /**
-   * campaign_rewards es de Eduardo y todavia no esta declarada en el esquema de
-   * Prisma, asi que se lee con SQL. Devuelve null si no existe.
-   */
-  findRewardForCheckout(rewardId: string): Promise<RewardForCheckout | null>;
-  create(data: CreateContributionData): Promise<ContributionView>;
+  findRewardForCheckout(rewardId: string): Promise<RewardCheckoutView | null>;
+  /** Con `rewardGuard`, valida e inserta en una transaccion que retiene la fila de la recompensa. */
+  create(data: CreateContributionData, rewardGuard?: RewardGuard): Promise<ContributionView>;
   findById(id: string): Promise<ContributionView | null>;
   findByIdForSponsor(id: string, sponsorUserId: string): Promise<ContributionView | null>;
   listBySponsor(
@@ -129,12 +127,15 @@ export interface ContributionRepositoryPort {
     filters: MyContributionFilters,
   ): Promise<PaginatedContributions>;
   /**
-   * Confirma el pago y suma el monto a la campana en una sola transaccion,
-   * para que el recaudado nunca quede desfasado respecto a los aportes.
+   * En una sola transaccion: pasa el aporte de pending a confirmed, adjudica el
+   * cupo de la recompensa si tiene una y suma el monto bruto a la campana.
+   * Solo una confirmacion puede ganar: repetirla no vuelve a sumar ni a
+   * adjudicar. Si la recompensa ya no tiene cupo, no se aplica nada.
    */
   confirmPayment(id: string, data: ConfirmPaymentData): Promise<ContributionView>;
+  /** Solo afecta aportes todavia pendientes. */
   markFailed(id: string, reason: string): Promise<ContributionView>;
+  /** Solo afecta aportes todavia pendientes. */
   cancel(id: string): Promise<ContributionView>;
   getCampaignSupportSummary(campaignId: string): Promise<CampaignSupportSummary>;
-  countClaimedForReward(rewardId: string): Promise<number>;
 }

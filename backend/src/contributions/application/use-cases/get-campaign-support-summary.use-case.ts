@@ -7,11 +7,9 @@ import {
 
 /**
  * Totales publicos de apoyo de una campana: cuantos patrocinadores la apoyan,
- * cuanto se confirmo y cuantos cupos lleva tomada cada recompensa.
- *
- * El conteo de cupos vive aqui a proposito: los cupos se consumen con los
- * aportes, asi que mantener un contador aparte en la tabla de recompensas
- * crearia una segunda fuente de verdad que se puede desincronizar.
+ * cuanto se confirmo y cuantos cupos lleva adjudicados cada recompensa.
+ * Los cupos salen de campaign_rewards.quantity_claimed, que solo incrementa
+ * la confirmacion del pago; los aportes pendientes no ocupan cupo.
  */
 @Injectable()
 export class GetCampaignSupportSummaryUseCase {

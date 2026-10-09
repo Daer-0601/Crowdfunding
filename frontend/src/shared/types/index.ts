@@ -25,10 +25,12 @@ export interface UserProfile extends BaseEntity {
   organizationName?: string | null;
   kycSubmittedAt?: string | null;
   kycReviewedAt?: string | null;
+  /** Visible to the user: rejection reason or requested documentation. */
   kycRejectionReason?: string | null;
-  kycNotes?: string | null;
   documentFrontUrl?: string | null;
   documentBackUrl?: string | null;
+  hasDocumentFront?: boolean;
+  hasDocumentBack?: boolean;
 }
 
 export interface EcoProjectSummary extends BaseEntity {

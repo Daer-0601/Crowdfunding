@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { UserDto } from '../../../shared/api/usersApi.ts';
 import { usersApi, type KycStatusType } from '../../../shared/api/usersApi.ts';
+import { kycSubmittedAtWithEvidence } from '../../kyc/kycEvidence.ts';
 import { KycStatusBadge } from './KycStatusBadge.tsx';
 
 export interface UserDetailDrawerProps {
@@ -35,7 +36,10 @@ export interface UserDetailDrawerProps {
 
 interface DrawerConfirmActionState {
   status: KycStatusType;
+  /** Internal note for administrators. */
   notes?: string;
+  /** Message shown to the user (kyc_rejection_reason). */
+  reason?: string;
   type: 'approve' | 'requires_docs' | 'reject';
   title: string;
   message: string;
@@ -82,11 +86,12 @@ const UserDetailDrawerContent: FC<UserDetailDrawerContentProps> = ({
     title: string,
     message: string,
     confirmLabel: string,
-    notes?: string,
+    payload: { notes?: string; reason?: string } = {},
   ) => {
     setConfirmDialog({
       status,
-      notes,
+      notes: payload.notes,
+      reason: payload.reason,
       type,
       title,
       message,
@@ -96,13 +101,13 @@ const UserDetailDrawerContent: FC<UserDetailDrawerContentProps> = ({
 
   const handleExecuteConfirmedStatusChange = async () => {
     if (!confirmDialog) return;
-    const { status, notes } = confirmDialog;
+    const { status, notes, reason } = confirmDialog;
     setConfirmDialog(null);
 
     setIsUpdatingStatus(true);
     setActionSuccessMessage(null);
     try {
-      const updated = await usersApi.updateKycStatus(user.id, status, notes);
+      const updated = await usersApi.updateKycStatus(user.id, status, notes, reason);
       setActionSuccessMessage(`Estado KYC actualizado a "${status}" con éxito.`);
       if (onUserUpdated) {
         onUserUpdated(updated);
@@ -113,6 +118,10 @@ const UserDetailDrawerContent: FC<UserDetailDrawerContentProps> = ({
       setIsUpdatingStatus(false);
     }
   };
+
+  const hasFront = Boolean(user.hasDocumentFront || user.documentFrontUrl);
+  const hasBack = Boolean(user.hasDocumentBack || user.documentBackUrl);
+  const submittedAt = kycSubmittedAtWithEvidence(user);
 
   const initials = (user.organizationName || user.fullName)
     .split(' ')
@@ -295,12 +304,12 @@ const UserDetailDrawerContent: FC<UserDetailDrawerContentProps> = ({
                     <span className="label">Estado Actual:</span>
                     <KycStatusBadge status={user.kycStatus} />
                   </div>
-                  {user.kycSubmittedAt && (
+                  {submittedAt && (
                     <div className="kyc-summary-row">
                       <span className="label">Fecha de Envío:</span>
                       <span className="value">
                         <Clock size={13} style={{ display: 'inline', marginRight: '4px' }} />
-                        {new Date(user.kycSubmittedAt).toLocaleDateString('es-ES', {
+                        {new Date(submittedAt).toLocaleDateString('es-ES', {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
@@ -328,23 +337,30 @@ const UserDetailDrawerContent: FC<UserDetailDrawerContentProps> = ({
                   <div className="document-card">
                     <span className="doc-type-tag">Frente del Documento ({user.documentType || 'CI'})</span>
                     <div className="doc-placeholder-box">
-                      <FileText size={32} className="text-emerald" />
-                      <span>{user.documentId || 'Documento adjunto'}</span>
+                      <FileText size={32} className={hasFront ? 'text-emerald' : 'text-muted'} />
+                      <span>{hasFront ? 'Imagen cargada (ver en Mesa KYC)' : 'Sin imagen enviada'}</span>
                     </div>
                   </div>
 
                   <div className="document-card">
-                    <span className="doc-type-tag">Reverso / NIT Verificado</span>
+                    <span className="doc-type-tag">Reverso del Documento</span>
                     <div className="doc-placeholder-box">
-                      <FileCheck2 size={32} className="text-emerald" />
-                      <span>Reverso verificado</span>
+                      <FileCheck2 size={32} className={hasBack ? 'text-emerald' : 'text-muted'} />
+                      <span>{hasBack ? 'Imagen cargada (ver en Mesa KYC)' : 'Sin imagen enviada'}</span>
                     </div>
                   </div>
                 </div>
 
+                {user.kycRejectionReason && (
+                  <div className="kyc-audit-notes-box">
+                    <span className="notes-title">Último mensaje enviado al usuario</span>
+                    <p>{user.kycRejectionReason}</p>
+                  </div>
+                )}
+
                 {user.kycNotes && (
                   <div className="kyc-audit-notes-box">
-                    <span className="notes-title">Observaciones de Auditoría</span>
+                    <span className="notes-title">Notas internas (no visibles para el usuario)</span>
                     <p>{user.kycNotes}</p>
                   </div>
                 )}
@@ -373,7 +389,7 @@ const UserDetailDrawerContent: FC<UserDetailDrawerContentProps> = ({
                           '¿Aprobar Verificación de Identidad?',
                           `¿Confirmas que deseas marcar como Verificado a ${user.fullName}? Se le notificará por correo.`,
                           'Sí, Aprobar',
-                          'Verificación aprobada por administrador.',
+                          { notes: 'Verificación aprobada por administrador.' },
                         )
                       }
                     >
@@ -392,7 +408,7 @@ const UserDetailDrawerContent: FC<UserDetailDrawerContentProps> = ({
                           '¿Solicitar Más Documentación?',
                           `Se solicitará a ${user.fullName} que adjunte documentación legible o actualizada.`,
                           'Sí, Solicitar',
-                          'Se solicita documento legible o actualizado.',
+                          { reason: 'Se solicita documento legible o actualizado.' },
                         )
                       }
                     >
@@ -411,7 +427,7 @@ const UserDetailDrawerContent: FC<UserDetailDrawerContentProps> = ({
                           '¿Rechazar Verificación?',
                           `¿Confirmas el rechazo de la verificación de ${user.fullName}?`,
                           'Sí, Rechazar',
-                          'Documentación inválida o rechazada.',
+                          { reason: 'Documentación inválida o rechazada.' },
                         )
                       }
                     >

@@ -1,6 +1,8 @@
 import { jest } from '@jest/globals';
+import { NotFoundException } from '@nestjs/common';
 import { CreateCampaignUpdateUseCase } from './create-campaign-update.use-case';
-import { Campaign } from '../../domain/entities/campaign.entity';
+import { CampaignAccess } from '../../domain/value-objects/campaign-access.vo';
+import { CampaignStatus } from '../../domain/value-objects/campaign-status.vo';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import type { CampaignUpdateRepositoryPort } from '../ports/campaign-update.repository.port';
 
@@ -9,21 +11,19 @@ describe('CreateCampaignUpdateUseCase', () => {
   let campaignUpdateRepository: jest.Mocked<CampaignUpdateRepositoryPort>;
   let useCase: CreateCampaignUpdateUseCase;
 
-  const mockCampaign = Campaign.create({
+  const mockCampaign = CampaignAccess.reconstitute({
     id: '11111111-1111-4111-8111-111111111111',
     ownerUserId: 'user-creator-1',
-    title: 'Reforestación del Tunari',
-    shortSummary: 'Proyecto de reforestación comunitaria con especies nativas.',
-    category: 'ambiental',
+    status: CampaignStatus.DRAFT,
     campaignType: 'donation',
-    fundingModel: 'flexible',
+    currency: 'BOB',
     goalAmount: 50000,
-    location: 'Cochabamba',
   });
 
   beforeEach(() => {
     campaignRepository = {
       findById: jest.fn(),
+      findAccessById: jest.fn(),
       save: jest.fn(),
       findAll: jest.fn(),
       findByOwnerUserId: jest.fn(),
@@ -42,8 +42,12 @@ describe('CreateCampaignUpdateUseCase', () => {
     useCase = new CreateCampaignUpdateUseCase(campaignRepository, campaignUpdateRepository);
   });
 
+  afterEach(() => {
+    expect(campaignRepository.findById).not.toHaveBeenCalled();
+  });
+
   it('should create and save an update when user is campaign owner', async () => {
-    campaignRepository.findById.mockResolvedValue(mockCampaign);
+    campaignRepository.findAccessById.mockResolvedValue(mockCampaign);
     campaignUpdateRepository.save.mockImplementation(async (update) => update);
 
     const result = await useCase.execute({
@@ -61,7 +65,7 @@ describe('CreateCampaignUpdateUseCase', () => {
   });
 
   it('should throw ForbiddenException if user is not campaign owner', async () => {
-    campaignRepository.findById.mockResolvedValue(mockCampaign);
+    campaignRepository.findAccessById.mockResolvedValue(mockCampaign);
 
     await expect(
       useCase.execute({
@@ -71,5 +75,20 @@ describe('CreateCampaignUpdateUseCase', () => {
         body: 'Contenido de prueba.',
       }),
     ).rejects.toThrow('Solo el creador de la campaña puede publicar actualizaciones.');
+    expect(campaignUpdateRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('should throw NotFoundException if the campaign does not exist', async () => {
+    campaignRepository.findAccessById.mockResolvedValue(null);
+
+    await expect(
+      useCase.execute({
+        campaignId: 'missing',
+        authorUserId: 'user-creator-1',
+        title: 'Sin campaña',
+        body: 'Contenido de prueba.',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(campaignUpdateRepository.save).not.toHaveBeenCalled();
   });
 });

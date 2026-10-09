@@ -7,10 +7,18 @@ import {
   Matches,
   MaxLength,
   Min,
+  IsOptional,
   ValidateIf,
 } from 'class-validator';
 
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export class CreateCampaignRewardHttpDto {
+  /** Optional client UUID so a retried create does not duplicate the reward. */
+  @IsOptional()
+  @Matches(UUID_LIKE, { message: 'El identificador de la recompensa no es válido.' })
+  id?: string;
+
   @IsString({ message: 'El título debe ser una cadena de texto.' })
   @IsNotEmpty({ message: 'El título de la recompensa es obligatorio.' })
   @MaxLength(120, { message: 'El título no puede exceder 120 caracteres.' })

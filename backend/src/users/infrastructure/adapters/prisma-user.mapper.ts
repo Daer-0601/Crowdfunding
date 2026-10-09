@@ -1,7 +1,8 @@
 import { User } from '../../domain/entities/user.entity';
 import { UserRole } from '../../domain/value-objects/user-role.vo';
 import { KycStatus } from '../../domain/value-objects/kyc-status.vo';
-import { UserResponseDto } from '../../application/dto/user-response.dto';
+import type { UserResponseDto } from '../../application/dto/user-response.dto';
+import { UserDtoMapper } from '../../application/mappers/user-dto.mapper';
 
 export type PrismaUserRole = 'admin' | 'creator' | 'sponsor';
 export type PrismaKycStatus = 'pending' | 'verified' | 'rejected' | 'requires_documentation';
@@ -105,26 +106,6 @@ export class PrismaUserMapper {
   }
 
   public static toResponseDto(user: User): UserResponseDto {
-    return {
-      id: user.getId(),
-      email: user.getEmail(),
-      fullName: user.getFullName(),
-      phone: user.getPhone(),
-      role: user.getRole().getValue(),
-      kycStatus: user.getKycStatus().getValue(),
-      status: user.getStatus(),
-      avatarUrl: user.getAvatarUrl(),
-      documentId: user.getDocumentId(),
-      documentType: user.getDocumentType(),
-      organizationName: user.getOrganizationName(),
-      kycSubmittedAt: user.getKycSubmittedAt()?.toISOString() ?? null,
-      kycReviewedAt: user.getKycReviewedAt()?.toISOString() ?? null,
-      kycRejectionReason: user.getKycRejectionReason(),
-      kycNotes: user.getKycNotes(),
-      documentFrontUrl: user.getDocumentFrontUrl(),
-      documentBackUrl: user.getDocumentBackUrl(),
-      createdAt: user.getCreatedAt().toISOString(),
-      updatedAt: user.getUpdatedAt().toISOString(),
-    };
+    return UserDtoMapper.toResponseDto(user);
   }
 }

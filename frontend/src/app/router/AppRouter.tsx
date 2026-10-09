@@ -1,10 +1,13 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { Navbar, Footer, BottomNavBar } from '../../shared/index.ts';
+import { Navbar, Footer, BottomNavBar, CreateChoiceModal } from '../../shared/index.ts';
+import { CreateStoryModal } from '../../features/public/social-feed/components/CreateStoryModal.tsx';
 import { AUTH_UNAUTHORIZED_EVENT } from '../../shared/api/apiClient.ts';
 import {
   HomePage,
-  ExploreProjectsPage,
+  ExploreSocialFeedPage,
+  NotFound404Page,
+  Forbidden403Page,
   ProjectDetailPage,
   HowItWorksPage,
   ForCreatorsPage,
@@ -19,6 +22,7 @@ import {
   SponsorDashboardPage,
   AdminKycVerificationPage,
   ContributionCheckoutPage,
+  ProfilePage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
 import type { UserRole } from '../../shared/types/index.ts';
@@ -40,6 +44,8 @@ interface RouteLocation {
   campaignId?: string | null;
   adminMenu?: string;
   detailBackRoute?: string;
+  joinCode?: string | null;
+  contributionId?: string | null;
 }
 
 function parseLocation(pathname: string, search: string): RouteLocation {
@@ -49,7 +55,19 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   if (cleanPath === '/' || cleanPath === '') {
     return { route: 'home' };
   }
-  if (cleanPath === '/explorar' || cleanPath === '/explore' || cleanPath === '/explore-projects') {
+  if (
+    cleanPath === '/explorar/campanas' ||
+    cleanPath === '/explorar/catalogo' ||
+    (cleanPath === '/explorar' && searchParams.get('vista') === 'catalogo')
+  ) {
+    return { route: 'explore-catalog' };
+  }
+  if (
+    cleanPath === '/explorar' ||
+    cleanPath === '/explore' ||
+    cleanPath === '/explore-projects' ||
+    cleanPath === '/feed'
+  ) {
     return { route: 'explore-projects' };
   }
   if (cleanPath.startsWith('/proyectos/') || cleanPath.startsWith('/projects/')) {
@@ -107,31 +125,63 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   if (cleanPath === '/patrocinador' || cleanPath === '/sponsor') {
     return { route: 'sponsor' };
   }
+  if (
+    cleanPath === '/perfil' ||
+    cleanPath === '/profile' ||
+    cleanPath === '/mi-perfil'
+  ) {
+    return { route: 'profile' };
+  }
+  if (
+    cleanPath === '/organizaciones' ||
+    cleanPath === '/organizations' ||
+    cleanPath === '/equipos' ||
+    cleanPath === '/organizaciones/unirse' ||
+    cleanPath === '/unirse'
+  ) {
+    const joinCode = searchParams.get('codigo') || searchParams.get('code') || searchParams.get('invite') || null;
+    return { route: 'organizations', joinCode };
+  }
   if (cleanPath.startsWith('/apoyar/')) {
     const parts = cleanPath.split('/');
     return {
       route: 'contribution-checkout',
       campaignId: parts[2] || null,
       detailBackRoute: 'project-detail',
+      contributionId: searchParams.get('aporte'),
     };
   }
   if (cleanPath === '/admin' || cleanPath === '/administration') {
     const menu = searchParams.get('menu');
     return { route: 'administration', adminMenu: menu || undefined };
   }
+  if (cleanPath === '/404' || cleanPath === '/not-found') {
+    return { route: 'not-found' };
+  }
+  if (cleanPath === '/403' || cleanPath === '/forbidden') {
+    return { route: 'forbidden' };
+  }
 
-  return { route: 'home' };
+  return { route: 'not-found' };
 }
 
 function buildUrlPath(
   route: string,
-  options?: { campaignId?: string | null; adminMenu?: string },
+  options?: {
+    campaignId?: string | null;
+    adminMenu?: string;
+    joinCode?: string | null;
+    contributionId?: string | null;
+  },
 ): string {
   switch (route) {
     case 'home':
       return '/';
     case 'explore-projects':
+    case 'explore-feed':
       return '/explorar';
+    case 'explore-catalog':
+      return '/explorar/campanas';
     case 'project-detail':
       return options?.campaignId ? `/proyectos/${options.campaignId}` : '/explorar';
     case 'campaigns':
@@ -156,10 +206,23 @@ function buildUrlPath(
       return options?.campaignId ? `/creador/crear?id=${options.campaignId}` : '/creador/crear';
     case 'sponsor':
       return '/patrocinador';
+    case 'profile':
+      return '/perfil';
+    case 'organizations':
+      return options?.joinCode
+        ? `/organizaciones/unirse?codigo=${encodeURIComponent(options.joinCode)}`
+        : '/organizaciones';
     case 'contribution-checkout':
-      return options?.campaignId ? `/apoyar/${options.campaignId}` : '/explorar';
+      if (!options?.campaignId) return '/explorar';
+      return options.contributionId
+        ? `/apoyar/${options.campaignId}?aporte=${encodeURIComponent(options.contributionId)}`
+        : `/apoyar/${options.campaignId}`;
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
+    case 'not-found':
+      return '/404';
+    case 'forbidden':
+      return '/403';
     default:
       return '/';
   }
@@ -174,7 +237,7 @@ function resolveAccessibleRoute(
     return route;
   }
   if (isProtectedRoute(route) && !canAccessRoute(route, userRole)) {
-    return userRole ? homeRouteForRole(userRole) : 'login';
+    return userRole ? 'forbidden' : 'login';
   }
   return route;
 }
@@ -192,8 +255,26 @@ export const AppRouter: FC = () => {
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(
     initialLoc.route === 'creator-campaign-create' ? initialLoc.campaignId ?? null : null,
   );
+  const [currentJoinCode, setCurrentJoinCode] = useState<string | null>(initialLoc.joinCode ?? null);
   const [detailBackRoute, setDetailBackRoute] = useState<string>(initialLoc.detailBackRoute ?? 'explore-projects');
   const [adminInitialMenu, setAdminInitialMenu] = useState<string | undefined>(initialLoc.adminMenu);
+  const [resumeContributionId, setResumeContributionId] = useState<string | null>(
+    initialLoc.contributionId ?? null,
+  );
+  const [isCreateChoiceOpen, setIsCreateChoiceOpen] = useState(false);
+  const [isGlobalCreateStoryOpen, setIsGlobalCreateStoryOpen] = useState(false);
+
+  const handleSelectStoryCreation = () => {
+    if (!isAuthenticated) {
+      navigate('login');
+      return;
+    }
+    setIsGlobalCreateStoryOpen(true);
+  };
+
+  const handleSelectCampaignCreation = () => {
+    navigate(isAuthenticated ? 'creator-campaign-create' : 'login');
+  };
 
   const navigate = useCallback(
     (
@@ -201,24 +282,30 @@ export const AppRouter: FC = () => {
       options?: {
         campaignId?: string | null;
         adminMenu?: string;
+        joinCode?: string | null;
         backRoute?: string;
         replace?: boolean;
+        contributionId?: string | null;
+        role?: UserRole;
       },
     ) => {
       let targetRoute = route;
+      const role = options?.role ?? user?.role;
 
-      if (isProtectedRoute(route) && !canAccessRoute(route, user?.role)) {
-        if (!user) {
-          targetRoute = 'login';
-        } else {
-          targetRoute = homeRouteForRole(user.role);
-        }
+      if (isProtectedRoute(route) && !canAccessRoute(route, role)) {
+        targetRoute = role ? homeRouteForRole(role) : 'login';
       }
 
       if (targetRoute !== 'creator-campaign-create') {
         setEditingCampaignId(null);
       } else if (options?.campaignId !== undefined) {
         setEditingCampaignId(options.campaignId);
+      }
+
+      if (targetRoute === 'organizations') {
+        setCurrentJoinCode(options?.joinCode ?? null);
+      } else {
+        setCurrentJoinCode(null);
       }
 
       if (targetRoute === 'project-detail' || targetRoute === 'contribution-checkout') {
@@ -236,6 +323,10 @@ export const AppRouter: FC = () => {
         setAdminInitialMenu(undefined);
       }
 
+      const nextContributionId =
+        targetRoute === 'contribution-checkout' ? (options?.contributionId ?? null) : null;
+      setResumeContributionId(nextContributionId);
+
       setCurrentRoute(targetRoute);
 
       // Synchronize browser history and URL bar
@@ -247,13 +338,17 @@ export const AppRouter: FC = () => {
               ? selectedCampaignId
               : undefined),
           adminMenu: options?.adminMenu,
+          joinCode: options?.joinCode ?? (targetRoute === 'organizations' ? currentJoinCode : undefined),
+          contributionId: nextContributionId,
         });
 
         const statePayload = {
           route: targetRoute,
           campaignId: options?.campaignId ?? null,
           adminMenu: options?.adminMenu,
+          joinCode: options?.joinCode ?? null,
           backRoute: options?.backRoute ?? detailBackRoute,
+          contributionId: nextContributionId,
         };
 
         if (options?.replace) {
@@ -263,7 +358,7 @@ export const AppRouter: FC = () => {
         }
       }
     },
-    [user, selectedCampaignId, detailBackRoute],
+    [user, selectedCampaignId, currentJoinCode, detailBackRoute],
   );
 
   // Listen to browser Back and Forward buttons (popstate event)
@@ -278,7 +373,9 @@ export const AppRouter: FC = () => {
         } else {
           setEditingCampaignId(null);
         }
+        setCurrentJoinCode(state.joinCode ?? null);
         setAdminInitialMenu(state.adminMenu);
+        setResumeContributionId(state.contributionId ?? null);
         if (state.detailBackRoute) {
           setDetailBackRoute(state.detailBackRoute);
         }
@@ -291,7 +388,9 @@ export const AppRouter: FC = () => {
         } else {
           setEditingCampaignId(null);
         }
+        setCurrentJoinCode(parsed.joinCode ?? null);
         setAdminInitialMenu(parsed.adminMenu);
+        setResumeContributionId(parsed.contributionId ?? null);
         if (parsed.detailBackRoute) {
           setDetailBackRoute(parsed.detailBackRoute);
         }
@@ -310,13 +409,17 @@ export const AppRouter: FC = () => {
       const url = buildUrlPath(currentRoute, {
         campaignId: selectedCampaignId,
         adminMenu: adminInitialMenu,
+        joinCode: currentJoinCode,
+        contributionId: resumeContributionId,
       });
       window.history.replaceState(
         {
           route: currentRoute,
           campaignId: selectedCampaignId,
           adminMenu: adminInitialMenu,
+          joinCode: currentJoinCode,
           detailBackRoute,
+          contributionId: resumeContributionId,
         },
         '',
         url,
@@ -358,6 +461,14 @@ export const AppRouter: FC = () => {
     }
     if (itemId === 'verification' || itemId === 'creator-verification') {
       navigate('creator-verification');
+      return;
+    }
+    if (itemId === 'profile' || itemId === 'perfil') {
+      navigate('profile');
+      return;
+    }
+    if (itemId === 'organizations' || itemId === 'organizaciones' || itemId === 'equipos') {
+      navigate('organizations');
       return;
     }
     if (itemId === 'logout') {
@@ -403,8 +514,18 @@ export const AppRouter: FC = () => {
           />
         );
       case 'explore-projects':
+      case 'explore-feed':
         return (
-          <ExploreProjectsPage
+          <ExploreSocialFeedPage
+            initialMode="feed"
+            onSelectProject={handleSelectCampaign}
+            onNavigate={navigate}
+          />
+        );
+      case 'explore-catalog':
+        return (
+          <ExploreSocialFeedPage
+            initialMode="catalog"
             onSelectProject={handleSelectCampaign}
             onNavigate={navigate}
           />
@@ -422,7 +543,9 @@ export const AppRouter: FC = () => {
       case 'contribution-checkout':
         return (
           <ContributionCheckoutPage
+            key={`${selectedCampaignId ?? 'none'}:${resumeContributionId ?? 'new'}`}
             campaignId={selectedCampaignId}
+            resumeContributionId={resumeContributionId}
             onBack={() =>
               navigate('project-detail', { campaignId: selectedCampaignId, backRoute: 'explore-projects' })
             }
@@ -445,11 +568,11 @@ export const AppRouter: FC = () => {
         );
       case 'login':
         return (
-          <LoginPage onNavigate={navigate} onSuccess={(route) => navigate(route)} />
+          <LoginPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
         );
       case 'register':
         return (
-          <RegisterPage onNavigate={navigate} onSuccess={(route) => navigate(route)} />
+          <RegisterPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
         );
       case 'recover-password':
         return <RecoverPasswordPage onNavigate={navigate} />;
@@ -510,7 +633,19 @@ export const AppRouter: FC = () => {
             onOpenCampaign={(campaignId) =>
               navigate('project-detail', { campaignId, backRoute: 'sponsor' })
             }
-            onResumeCheckout={(campaignId) => navigate('contribution-checkout', { campaignId })}
+            onResumeCheckout={(campaignId, contributionId) =>
+              navigate('contribution-checkout', { campaignId, contributionId })
+            }
+          />
+        );
+      case 'profile':
+        return <ProfilePage initialTab="datos" onNavigate={navigate} />;
+      case 'organizations':
+        return (
+          <ProfilePage
+            initialTab="organizaciones"
+            joinCode={currentJoinCode}
+            onNavigate={navigate}
           />
         );
       case 'administration':
@@ -521,13 +656,12 @@ export const AppRouter: FC = () => {
             initialMenu={adminInitialMenu}
           />
         );
+      case 'forbidden':
+        return <Forbidden403Page onNavigate={navigate} />;
+      case 'not-found':
+        return <NotFound404Page onNavigate={navigate} />;
       default:
-        return (
-          <HomePage
-            onNavigate={navigate}
-            onSelectProject={(campaignId) => openCampaignDetail(campaignId, 'home')}
-          />
-        );
+        return <NotFound404Page onNavigate={navigate} />;
     }
   };
 
@@ -565,6 +699,7 @@ export const AppRouter: FC = () => {
         <BottomNavBar
           activeRoute={activeRoute}
           onRouteChange={navigate}
+          onOpenCreateMenu={() => setIsCreateChoiceOpen(true)}
           isAuthenticated={isAuthenticated}
         />
       </>
@@ -574,6 +709,24 @@ export const AppRouter: FC = () => {
   return (
     <div className="brotar-app-layout">
       {renderShell()}
+
+      <CreateChoiceModal
+        isOpen={isCreateChoiceOpen}
+        onClose={() => setIsCreateChoiceOpen(false)}
+        onSelectStory={handleSelectStoryCreation}
+        onSelectCampaign={handleSelectCampaignCreation}
+      />
+
+      <CreateStoryModal
+        isOpen={isGlobalCreateStoryOpen}
+        onClose={() => setIsGlobalCreateStoryOpen(false)}
+        onSuccess={() => {
+          if (activeRoute === 'explore-feed') {
+            navigate('explore-feed');
+          }
+        }}
+        onNavigate={navigate}
+      />
     </div>
   );
 };

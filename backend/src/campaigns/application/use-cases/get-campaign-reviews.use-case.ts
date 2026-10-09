@@ -29,7 +29,7 @@ export class GetCampaignReviewsUseCase {
   ) {}
 
   public async execute(campaignId: string): Promise<CampaignReviewHistoryItemDto[]> {
-    const campaign = await this.campaignRepository.findById(campaignId);
+    const campaign = await this.campaignRepository.findAccessById(campaignId);
     if (!campaign) {
       throw new NotFoundException(`Campaña con ID "${campaignId}" no encontrada.`);
     }

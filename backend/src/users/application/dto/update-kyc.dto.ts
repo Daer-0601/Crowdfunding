@@ -1,8 +1,10 @@
-import { UserResponseDto } from './user-response.dto';
+import type { UserSummaryResponseDto } from './user-response.dto';
 
 export interface UpdateKycDto {
   kycStatus: 'pending' | 'verified' | 'rejected' | 'requires_documentation';
+  /** Internal reviewer notes. */
   notes?: string;
+  /** Visible to the user: rejection reason or the documentation being requested. */
   rejectionReason?: string;
 }
 
@@ -23,6 +25,6 @@ export interface PaginationMeta {
 }
 
 export interface PaginatedUsersResponseDto {
-  data: UserResponseDto[];
+  data: UserSummaryResponseDto[];
   meta: PaginationMeta;
 }

@@ -13,7 +13,11 @@ import {
   ShoppingBag,
   XCircle,
 } from 'lucide-react';
-import { campaignsApi, type CampaignResponse } from '../../shared/api/campaignsApi.ts';
+import {
+  campaignsApi,
+  type CampaignResponse,
+  type CampaignRewardResponse,
+} from '../../shared/api/campaignsApi.ts';
 import {
   contributionsApi,
   type Contribution,
@@ -21,11 +25,21 @@ import {
   type PaymentMethod,
 } from '../../shared/api/contributionsApi.ts';
 import { getApiErrorMessage } from '../auth/utils/getApiErrorMessage.ts';
-import { formatMoney, SUGGESTED_AMOUNTS } from './contributionLabels.ts';
+import { CampaignRewardList } from '../campaigns/components/CampaignRewardList.tsx';
+import { isRewardSelectable, useCampaignRewards } from '../campaigns/hooks/useCampaignRewards.ts';
+import { formatIsoDate } from '../creator/campaign-creation/planningValidation.ts';
+import {
+  formatMoney,
+  isTwoDecimalAmount,
+  MIN_DONATION_AMOUNT,
+  SUGGESTED_AMOUNTS,
+} from './contributionLabels.ts';
 import './ContributionsModule.css';
 
 export interface ContributionCheckoutPageProps {
   campaignId: string | null;
+  /** Aporte previo de esta campaña: si sigue pendiente se paga ese mismo; si no, se reusan sus datos. */
+  resumeContributionId?: string | null;
   onBack: () => void;
   onFinished?: () => void;
 }
@@ -47,16 +61,19 @@ const METHOD_OPTIONS: { id: PaymentMethod; label: string; icon: typeof CreditCar
 /** Checkout de aporte: elegir, pagar (simulado) y ver el comprobante. */
 export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
   campaignId,
+  resumeContributionId = null,
   onBack,
   onFinished,
 }) => {
   const [campaign, setCampaign] = useState<CampaignResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [resumeError, setResumeError] = useState<string | null>(null);
 
   const [step, setStep] = useState<Step>('amount');
   const [amount, setAmount] = useState<string>('');
   const [contributionType, setContributionType] = useState<ContributionType>('donation');
+  const [rewardId, setRewardId] = useState<string | null>(null);
   const [supporterMessage, setSupporterMessage] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
 
@@ -80,13 +97,39 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
     let cancelled = false;
     void (async () => {
       try {
-        const data = await campaignsApi.getById(campaignId);
-        if (!cancelled) {
-          setCampaign(data);
-          // El tipo por defecto es el que acepta la campaña.
-          setContributionType((data.campaignType as ContributionType) ?? 'donation');
-          setError(null);
+        let previousError: unknown = null;
+        const [data, previous] = await Promise.all([
+          campaignsApi.getById(campaignId),
+          resumeContributionId
+            ? contributionsApi.getById(resumeContributionId).catch((err: unknown) => {
+                previousError = err;
+                return null;
+              })
+            : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
+
+        setResumeError(
+          previousError
+            ? getApiErrorMessage(previousError, 'No se pudo recuperar tu aporte anterior.')
+            : null,
+        );
+        setCampaign(data);
+        // El tipo por defecto es el que acepta la campaña.
+        const campaignType = TYPE_OPTIONS.some((option) => option.id === data.campaignType)
+          ? (data.campaignType as ContributionType)
+          : 'donation';
+        setContributionType(campaignType);
+        if (previous && previous.campaignId === data.id) {
+          setContributionType(previous.contributionType);
+          setRewardId(previous.rewardId);
+          setAmount(String(previous.amount));
+          if (previous.status === 'pending') {
+            setContribution(previous);
+            setStep('payment');
+          }
         }
+        setError(null);
       } catch (err) {
         if (!cancelled) setError(getApiErrorMessage(err, 'No se pudo cargar la campaña.'));
       } finally {
@@ -97,21 +140,44 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [campaignId]);
+  }, [campaignId, resumeContributionId]);
 
   const currency = campaign?.currency || 'BOB';
-  const numericAmount = Number(amount);
-  const isAmountValid = Number.isFinite(numericAmount) && numericAmount >= 10;
+  const isRewardCampaign = campaign?.campaignType === 'reward';
+  const rewardsState = useCampaignRewards(campaign?.id, isRewardCampaign);
+  const needsReward = contributionType === 'reward';
+  const selectedReward: CampaignRewardResponse | null = needsReward
+    ? (rewardsState.rewards.find((reward) => reward.id === rewardId) ?? null)
+    : null;
+  const minAmount = needsReward
+    ? (selectedReward?.minimumContribution ?? null)
+    : MIN_DONATION_AMOUNT;
 
-  /**
-   * Las campañas de recompensa y preventa necesitan que el creador haya
-   * cargado recompensas. Ese módulo todavía no está en la base, así que el
-   * checkout solo ofrece donación en esos casos y lo dice claramente.
-   */
+  const numericAmount = Number(amount);
+  const hasAmountFormat = isTwoDecimalAmount(amount) && numericAmount > 0;
+  const isAmountValid = hasAmountFormat && minAmount !== null && numericAmount >= minAmount;
+  const canContinue =
+    isAmountValid && (!needsReward || (selectedReward !== null && isRewardSelectable(selectedReward)));
+
+  let amountHint: string | null = null;
+  if (amount.trim() && !hasAmountFormat) {
+    amountHint = 'Ingresa un monto válido, con hasta dos decimales.';
+  } else if (amount.trim() && minAmount !== null && numericAmount < minAmount) {
+    amountHint = `El aporte mínimo ${needsReward ? 'para esta recompensa ' : ''}es ${formatMoney(minAmount, currency)}.`;
+  }
+
+  /** Donación siempre; además, el tipo propio de la campaña. */
   const availableTypes = useMemo(() => {
     if (!campaign) return TYPE_OPTIONS.filter((option) => option.id === 'donation');
     return TYPE_OPTIONS.filter((option) => option.id === 'donation' || option.id === campaign.campaignType);
   }, [campaign]);
+
+  const selectReward = (reward: CampaignRewardResponse) => {
+    setRewardId(reward.id);
+    if (!(Number(amount) >= reward.minimumContribution)) {
+      setAmount(String(reward.minimumContribution));
+    }
+  };
 
   const commission = useMemo(
     () => (isAmountValid ? Math.round(numericAmount * 5) / 100 : 0),
@@ -119,13 +185,14 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
   );
 
   const goToPayment = async () => {
-    if (!campaign || !isAmountValid) return;
+    if (!campaign || !canContinue) return;
     setIsSubmitting(true);
     try {
       const created = await contributionsApi.create({
         campaignId: campaign.id,
         amount: numericAmount,
         contributionType,
+        rewardId: needsReward && selectedReward ? selectedReward.id : undefined,
         supporterMessage: supporterMessage.trim() || undefined,
         isAnonymous,
       });
@@ -157,6 +224,7 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
       setError(null);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo procesar el pago.'));
+      if (contribution.rewardId) rewardsState.reload();
     } finally {
       setIsSubmitting(false);
     }
@@ -226,6 +294,12 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
       </ol>
 
       {error ? <p className="brotar-checkout__error">{error}</p> : null}
+      {resumeError ? (
+        <p className="brotar-checkout__notice" role="alert">
+          {resumeError} Puedes empezar un aporte nuevo; revisa en tus aportes si el anterior quedó
+          pendiente.
+        </p>
+      ) : null}
 
       {step === 'amount' ? (
         <section className="brotar-checkout__panel">
@@ -248,10 +322,30 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
             })}
           </div>
 
-          {campaign && campaign.campaignType !== 'donation' ? (
+          {needsReward ? (
+            <>
+              <h2 className="brotar-checkout__panel-title">Elige tu recompensa</h2>
+              <CampaignRewardList
+                rewards={rewardsState.rewards}
+                isLoading={rewardsState.isLoading}
+                error={rewardsState.error}
+                onRetry={rewardsState.reload}
+                emptyMessage="Esta campaña todavía no tiene recompensas disponibles. Puedes apoyarla con una donación."
+                selectedRewardId={rewardId}
+                onSelect={selectReward}
+              />
+              {rewardId && !selectedReward && !rewardsState.isLoading ? (
+                <p className="brotar-checkout__notice">
+                  La recompensa que habías elegido ya no está disponible. Elige otra.
+                </p>
+              ) : null}
+            </>
+          ) : null}
+
+          {contributionType === 'presale' ? (
             <p className="brotar-checkout__notice">
-              Las recompensas de esta campaña todavía no están publicadas. Puedes apoyarla con una
-              donación mientras tanto.
+              La preventa todavía no tiene productos ni condiciones definidas en Brotar: tu aporte
+              se registra como preventa, sin un producto asociado.
             </p>
           ) : null}
 
@@ -262,6 +356,7 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
                 type="button"
                 key={value}
                 className={`brotar-checkout__amount ${Number(amount) === value ? 'is-active' : ''}`}
+                disabled={minAmount !== null && value < minAmount}
                 onClick={() => setAmount(String(value))}
               >
                 {formatMoney(value, currency)}
@@ -273,13 +368,19 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
             <span>Otro monto ({currency})</span>
             <input
               type="number"
-              min={10}
+              min={minAmount ?? undefined}
               step="0.01"
+              inputMode="decimal"
               value={amount}
-              placeholder="Mínimo 10"
+              placeholder={
+                minAmount !== null
+                  ? `Mínimo ${formatMoney(minAmount, currency)}`
+                  : 'Elige una recompensa primero'
+              }
               onChange={(event) => setAmount(event.target.value)}
             />
           </label>
+          {amountHint ? <p className="brotar-checkout__notice">{amountHint}</p> : null}
 
           <label className="brotar-checkout__field">
             <span>Mensaje para el creador (opcional)</span>
@@ -302,6 +403,12 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
 
           {isAmountValid ? (
             <div className="brotar-checkout__summary">
+              {selectedReward ? (
+                <div>
+                  <span>Recompensa</span>
+                  <strong>{selectedReward.title}</strong>
+                </div>
+              ) : null}
               <div>
                 <span>Tu aporte</span>
                 <strong>{formatMoney(numericAmount, currency)}</strong>
@@ -320,7 +427,7 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
           <button
             type="button"
             className="brotar-checkout__cta"
-            disabled={!isAmountValid || isSubmitting}
+            disabled={!canContinue || isSubmitting}
             onClick={() => void goToPayment()}
           >
             {isSubmitting ? <Loader2 size={16} className="brotar-checkout__spin" /> : null}
@@ -404,6 +511,12 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
           )}
 
           <div className="brotar-checkout__summary">
+            {contribution.rewardTitle ? (
+              <div>
+                <span>Recompensa</span>
+                <strong>{contribution.rewardTitle}</strong>
+              </div>
+            ) : null}
             <div>
               <span>Aporte a {contribution.campaignTitle}</span>
               <strong>{formatMoney(contribution.amount, contribution.currency)}</strong>
@@ -449,6 +562,17 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
                   <dt>Llega al proyecto</dt>
                   <dd>{formatMoney(contribution.netAmount, contribution.currency)}</dd>
                 </div>
+                {contribution.rewardTitle ? (
+                  <div>
+                    <dt>Recompensa</dt>
+                    <dd>
+                      {contribution.rewardTitle}
+                      {contribution.rewardEstimatedDeliveryOn
+                        ? ` · entrega estimada ${formatIsoDate(contribution.rewardEstimatedDeliveryOn)}`
+                        : ''}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
               <div className="brotar-checkout__result-actions">
                 <button type="button" className="brotar-checkout__cta" onClick={() => onFinished?.()}>

@@ -27,7 +27,7 @@ export class ListCampaignRewardsUseCase {
   ) {}
 
   public async execute(query: ListCampaignRewardsQuery): Promise<CampaignRewardResponseDto[]> {
-    const campaign = await this.campaignRepository.findById(query.campaignId);
+    const campaign = await this.campaignRepository.findAccessById(query.campaignId);
     if (!campaign) {
       throw new NotFoundException(`Campaña con ID "${query.campaignId}" no encontrada.`);
     }
@@ -41,6 +41,6 @@ export class ListCampaignRewardsUseCase {
     }
 
     const rewards = await this.campaignRewardRepository.findByCampaignId(campaign.getId());
-    return rewards.map((reward) => toCampaignRewardResponseDto(reward, campaign.getCurrency()));
+    return rewards.map((reward) => toCampaignRewardResponseDto(reward));
   }
 }

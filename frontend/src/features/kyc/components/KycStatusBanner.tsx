@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { ShieldCheck, Clock, AlertTriangle, XCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../auth/context/useAuth.ts';
+import { hasSubmittedKycDocuments } from '../kycEvidence.ts';
 import './KycWizard.css';
 
 export interface KycStatusBannerProps {
@@ -12,7 +13,7 @@ export const KycStatusBanner: FC<KycStatusBannerProps> = ({ onStartKyc }) => {
   if (!user) return null;
 
   const kycStatus = user.kycStatus || 'pending';
-  const hasSubmitted = Boolean(user.documentFrontUrl || user.kycSubmittedAt);
+  const hasSubmitted = hasSubmittedKycDocuments(user);
 
   if (kycStatus === 'verified') {
     return (
@@ -24,8 +25,8 @@ export const KycStatusBanner: FC<KycStatusBannerProps> = ({ onStartKyc }) => {
           <div>
             <h4 className="banner-title">Identidad Verificada</h4>
             <p className="banner-desc">
-              Tu cuenta ({user.documentId || 'Cédula Validada'}) está plenamente habilitada para
-              operar en la plataforma Brotar.
+              Tu cuenta{user.documentId ? ` (${user.documentId})` : ''} está plenamente habilitada
+              para operar en la plataforma Brotar.
             </p>
           </div>
         </div>
@@ -43,9 +44,9 @@ export const KycStatusBanner: FC<KycStatusBannerProps> = ({ onStartKyc }) => {
           <div>
             <h4 className="banner-title">Se Requiere Documentación Adicional</h4>
             <p className="banner-desc">
-              {user.kycNotes
-                ? `Observación del Administrador: "${user.kycNotes}"`
-                : 'Por favor actualiza o adjunta fotos más nítidas de tu documento para completar la verificación.'}
+              {user.kycRejectionReason
+                ? `Observación del Administrador: "${user.kycRejectionReason}"`
+                : 'Por favor actualiza o adjunta fotos más nítidas de tu documento para completar la verificación. Si recibiste un correo de Brotar, allí encontrarás el detalle.'}
             </p>
           </div>
         </div>

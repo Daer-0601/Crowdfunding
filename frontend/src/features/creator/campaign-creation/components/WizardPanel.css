@@ -192,6 +192,11 @@
   white-space: nowrap;
 }
 
+.wizard-chip--pending {
+  color: var(--brotar-warning);
+  background: var(--brotar-warning-soft);
+}
+
 .wizard-link-btn {
   border: none;
   background: transparent;
@@ -265,6 +270,27 @@
 
 .wizard-textarea:focus {
   border-color: var(--brotar-green-institutional);
+}
+
+.wizard-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--brotar-border);
+  border-radius: var(--radius-md);
+  background: var(--brotar-surface);
+  color: var(--brotar-text);
+  font: inherit;
+  outline: none;
+}
+
+.wizard-select:focus {
+  border-color: var(--brotar-green-institutional);
+}
+
+.wizard-select--error,
+.wizard-select--error:focus {
+  border-color: var(--brotar-error);
 }
 
 .wizard-textarea--error,

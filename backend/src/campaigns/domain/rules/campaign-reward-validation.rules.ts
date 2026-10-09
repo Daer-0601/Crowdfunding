@@ -1,5 +1,6 @@
+import { hasAtMostTwoDecimals } from '../../../shared/utils/decimal.util';
+
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-const TWO_DECIMALS_PATTERN = /^\d+\.\d{1,2}$/;
 
 export class CampaignRewardValidationRules {
   public static readonly MAX_TITLE_LENGTH = 120;
@@ -32,7 +33,7 @@ export class CampaignRewardValidationRules {
     if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
       throw new Error('El aporte mínimo debe ser mayor a 0.');
     }
-    if (!Number.isInteger(amount) && !TWO_DECIMALS_PATTERN.test(String(amount))) {
+    if (!hasAtMostTwoDecimals(amount)) {
       throw new Error('El aporte mínimo admite como máximo 2 decimales.');
     }
   }
@@ -69,7 +70,7 @@ export class CampaignRewardValidationRules {
     return `${part('year')}-${part('month')}-${part('day')}`;
   }
 
-  private static isValidIsoDate(value: string): boolean {
+  public static isValidIsoDate(value: string): boolean {
     if (typeof value !== 'string') {
       return false;
     }

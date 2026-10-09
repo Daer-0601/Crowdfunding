@@ -1,6 +1,6 @@
-import { UserResponseDto } from './user-response.dto';
+import type { OwnerUserResponseDto } from './user-response.dto';
 
 export interface AuthResponseDto {
-  user: UserResponseDto;
+  user: OwnerUserResponseDto;
   accessToken: string;
 }

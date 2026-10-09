@@ -1,4 +1,9 @@
 export interface CreateCampaignRewardDto {
+  /**
+   * Optional client-generated UUID. Repeating a create with the same id for
+   * the same campaign returns the stored reward instead of a duplicate.
+   */
+  id?: string;
   campaignId: string;
   authenticatedUserId: string;
   title: string;

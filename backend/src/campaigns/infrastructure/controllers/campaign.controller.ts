@@ -10,6 +10,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UploadedFile,
@@ -35,15 +36,24 @@ import { GetCampaignReviewsUseCase } from '../../application/use-cases/get-campa
 import { CreateCampaignUpdateUseCase } from '../../application/use-cases/create-campaign-update.use-case';
 import { GetCampaignUpdatesUseCase } from '../../application/use-cases/get-campaign-updates.use-case';
 import { DeleteCampaignUpdateUseCase } from '../../application/use-cases/delete-campaign-update.use-case';
+import { GetSocialFeedUseCase } from '../../application/use-cases/get-social-feed.use-case';
+import { GetCampaignStoriesUseCase } from '../../application/use-cases/get-campaign-stories.use-case';
+import { GetSuggestedCampaignsUseCase } from '../../application/use-cases/get-suggested-campaigns.use-case';
+import { GetCampaignPlanUseCase } from '../../application/use-cases/get-campaign-plan.use-case';
+import { SaveCampaignPlanUseCase } from '../../application/use-cases/save-campaign-plan.use-case';
+import type { CampaignPlanResponseDto } from '../../application/dto/campaign-plan.dto';
 import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
 import type { UpdateCampaignCommand } from '../../application/dto/update-campaign.dto';
 import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
 import type { CampaignUpdateResponseDto } from '../../application/dto/campaign-update-response.dto';
+import type { SocialFeedPostDto } from '../../application/dto/social-feed-response.dto';
+import type { CampaignStoryItemDto } from '../../application/dto/campaign-story-response.dto';
 import { CreateCampaignHttpDto } from './dto/create-campaign.http-dto';
 import { UpdateCampaignHttpDto } from './dto/update-campaign.http-dto';
 import { FilterCampaignsHttpDto } from './dto/filter-campaigns.http-dto';
 import { ReviewCampaignHttpDto } from './dto/review-campaign.http-dto';
 import { CreateCampaignUpdateHttpDto } from './dto/create-campaign-update.http-dto';
+import { SaveCampaignPlanHttpDto } from './dto/save-campaign-plan.http-dto';
 import { JwtAuthGuard } from '../../../users/infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../../users/infrastructure/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
@@ -70,7 +80,39 @@ export class CampaignController {
     private readonly createCampaignUpdateUseCase: CreateCampaignUpdateUseCase,
     private readonly getCampaignUpdatesUseCase: GetCampaignUpdatesUseCase,
     private readonly deleteCampaignUpdateUseCase: DeleteCampaignUpdateUseCase,
+    private readonly getSocialFeedUseCase: GetSocialFeedUseCase,
+    private readonly getCampaignStoriesUseCase: GetCampaignStoriesUseCase,
+    private readonly getSuggestedCampaignsUseCase: GetSuggestedCampaignsUseCase,
+    private readonly getCampaignPlanUseCase: GetCampaignPlanUseCase,
+    private readonly saveCampaignPlanUseCase: SaveCampaignPlanUseCase,
   ) {}
+
+  @Get('feed')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getFeed(
+    @Query('limit') limit?: string,
+  ): Promise<SocialFeedPostDto[]> {
+    const take = limit ? parseInt(limit, 10) : 20;
+    return this.getSocialFeedUseCase.execute(take);
+  }
+
+  @Get('stories')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getStories(
+    @Query('limit') limit?: string,
+  ): Promise<CampaignStoryItemDto[]> {
+    const take = limit ? parseInt(limit, 10) : 10;
+    return this.getCampaignStoriesUseCase.execute(take);
+  }
+
+  @Get('suggested')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getSuggested(
+    @Query('limit') limit?: string,
+  ): Promise<CampaignResponseDto[]> {
+    const take = limit ? parseInt(limit, 10) : 5;
+    return this.getSuggestedCampaignsUseCase.execute(take);
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -195,6 +237,35 @@ export class CampaignController {
     return this.updateCampaignUseCase.execute(command);
   }
 
+  @Get(':id/plan')
+  @UseGuards(OptionalJwtAuthGuard)
+  public async getPlan(
+    @Param('id') campaignId: string,
+    @CurrentUser() user?: { id: string; role: string } | null,
+  ): Promise<CampaignPlanResponseDto> {
+    return this.getCampaignPlanUseCase.execute(
+      campaignId,
+      user ? { id: user.id, role: user.role } : null,
+    );
+  }
+
+  @Put(':id/plan')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('creator')
+  public async savePlan(
+    @Param('id') campaignId: string,
+    @Body() dto: SaveCampaignPlanHttpDto,
+    @CurrentUser('id') userId: string,
+  ): Promise<CampaignPlanResponseDto> {
+    return this.saveCampaignPlanUseCase.execute({
+      campaignId,
+      authenticatedUserId: userId,
+      activities: dto.activities,
+      budgetItems: dto.budgetItems,
+    });
+  }
+
   @Post(':id/submit-review')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -279,7 +350,7 @@ export class CampaignController {
   @Post(':id/updates')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('creator')
+  @Roles('creator', 'admin')
   public async createUpdate(
     @Param('id') campaignId: string,
     @Body() dto: CreateCampaignUpdateHttpDto,

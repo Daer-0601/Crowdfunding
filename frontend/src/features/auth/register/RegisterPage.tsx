@@ -4,6 +4,7 @@ import { Sprout, Heart, Leaf } from 'lucide-react';
 import { Card, Button } from '../../../shared/index.ts';
 import { useAuth } from '../context/useAuth.ts';
 import { homeRouteForRole } from '../utils/roleHome.ts';
+import type { UserRole } from '../../../shared/types/index.ts';
 import { getApiErrorMessage } from '../utils/getApiErrorMessage.ts';
 import {
   validateEmail,
@@ -14,7 +15,7 @@ import {
 
 export interface RegisterPageProps {
   onNavigate?: (route: string) => void;
-  onSuccess?: (route: string) => void;
+  onSuccess?: (route: string, role: UserRole) => void;
 }
 
 interface RegisterFieldErrors {
@@ -79,7 +80,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
         role,
       });
       const nextRoute = homeRouteForRole(user.role);
-      onSuccess?.(nextRoute);
+      onSuccess?.(nextRoute, user.role);
     } catch (err) {
       setFormError(getApiErrorMessage(err, 'No se pudo crear la cuenta'));
     } finally {

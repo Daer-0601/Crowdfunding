@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Users,
   ShieldCheck,
@@ -8,12 +9,54 @@ import {
   UserCheck,
   ClipboardCheck,
 } from 'lucide-react';
+import { usersApi, type UserFilterParams } from '../../../shared/api/usersApi.ts';
 
 export interface AdminDashboardViewProps {
   onNavigateToTab: (tab: string) => void;
 }
 
+interface UserMetrics {
+  total: number | null;
+  verified: number | null;
+  pending: number | null;
+}
+
+async function countUsers(filters: UserFilterParams): Promise<number | null> {
+  try {
+    return (await usersApi.getUsers({ ...filters, page: 1, limit: 1 })).meta.total;
+  } catch {
+    return null;
+  }
+}
+
+function formatMetric(value: number | null | undefined): string {
+  if (value === undefined) return '…';
+  return value === null ? '—' : String(value);
+}
+
 export const AdminDashboardView: FC<AdminDashboardViewProps> = ({ onNavigateToTab }) => {
+  const [metrics, setMetrics] = useState<UserMetrics | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const [total, verified, pending] = await Promise.all([
+        countUsers({}),
+        countUsers({ kycStatus: 'verified' }),
+        countUsers({ kycStatus: 'pending' }),
+      ]);
+      if (!cancelled) {
+        setMetrics({ total, verified, pending });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const hasMetricsError =
+    metrics !== null && [metrics.total, metrics.verified, metrics.pending].includes(null);
+
   return (
     <div className="admin-dashboard-view">
       {/* Intro Header Card */}
@@ -32,8 +75,8 @@ export const AdminDashboardView: FC<AdminDashboardViewProps> = ({ onNavigateToTa
               <Users size={24} />
             </div>
             <div className="stat-content">
-              <span className="stat-number">24</span>
-              <span className="stat-label">Usuarios Registrados</span>
+              <span className="stat-number">{formatMetric(metrics?.total)}</span>
+              <span className="stat-label">Usuarios Activos</span>
             </div>
           </div>
 
@@ -42,7 +85,7 @@ export const AdminDashboardView: FC<AdminDashboardViewProps> = ({ onNavigateToTa
               <ShieldCheck size={24} />
             </div>
             <div className="stat-content">
-              <span className="stat-number">18</span>
+              <span className="stat-number">{formatMetric(metrics?.verified)}</span>
               <span className="stat-label">Identidades Verificadas</span>
             </div>
           </div>
@@ -52,8 +95,8 @@ export const AdminDashboardView: FC<AdminDashboardViewProps> = ({ onNavigateToTa
               <Clock size={24} />
             </div>
             <div className="stat-content">
-              <span className="stat-number">6</span>
-              <span className="stat-label">Pendientes de Aprobación</span>
+              <span className="stat-number">{formatMetric(metrics?.pending)}</span>
+              <span className="stat-label">KYC en estado pendiente</span>
             </div>
           </div>
 
@@ -62,11 +105,17 @@ export const AdminDashboardView: FC<AdminDashboardViewProps> = ({ onNavigateToTa
               <Sprout size={24} />
             </div>
             <div className="stat-content">
-              <span className="stat-number">8</span>
-              <span className="stat-label">Campañas Activas</span>
+              <span className="stat-number">—</span>
+              <span className="stat-label">Campañas Activas (métrica no disponible)</span>
             </div>
           </div>
         </div>
+
+        {hasMetricsError && (
+          <p className="card-subtitle" role="alert">
+            No se pudieron cargar algunas métricas de usuarios. Se muestran como “—”.
+          </p>
+        )}
 
         {/* Action Shortcuts */}
         <div className="dashboard-shortcuts-section">

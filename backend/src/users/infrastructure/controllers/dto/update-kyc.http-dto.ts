@@ -9,12 +9,14 @@ export class UpdateKycHttpDto {
   })
   kycStatus: 'pending' | 'verified' | 'rejected' | 'requires_documentation';
 
+  /** Internal reviewer notes, never shown to the user. */
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsOptional()
   @IsString({ message: 'Las notas deben ser texto.' })
   @MaxLength(1000, { message: 'Las observaciones no pueden exceder 1000 caracteres.' })
   notes?: string;
 
+  /** Shown to the user: rejection reason or the documentation being requested. */
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsOptional()
   @IsString({ message: 'El motivo de rechazo debe ser texto.' })

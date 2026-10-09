@@ -24,8 +24,9 @@ export class CreateContributionHttpDto {
   @Matches(UUID_LIKE, { message: 'campaignId no tiene formato de identificador valido' })
   campaignId!: string;
 
+  /** Decimal places are checked in the domain: `maxDecimalPlaces` throws on values like 1e-7. */
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsNumber({}, { message: 'El monto del aporte debe ser un numero' })
   amount!: number;
 
   @IsIn(['donation', 'reward', 'presale'])

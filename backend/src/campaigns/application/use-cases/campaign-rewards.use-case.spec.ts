@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { Campaign } from '../../domain/entities/campaign.entity';
 import { CampaignReward } from '../../domain/entities/campaign-reward.entity';
+import { CampaignRewardInUseError } from '../../domain/errors/campaign-reward-in-use.error';
+import { CampaignAccess } from '../../domain/value-objects/campaign-access.vo';
 import type { CampaignRepositoryPort } from '../ports/campaign.repository.port';
 import type { CampaignRewardRepositoryPort } from '../ports/campaign-reward.repository.port';
 import type { CreateCampaignRewardDto } from '../dto/campaign-reward.dto';
@@ -14,6 +16,8 @@ import { CreateCampaignRewardUseCase } from './create-campaign-reward.use-case';
 import { UpdateCampaignRewardUseCase } from './update-campaign-reward.use-case';
 import { DeleteCampaignRewardUseCase } from './delete-campaign-reward.use-case';
 import { ListCampaignRewardsUseCase } from './list-campaign-rewards.use-case';
+import { UpdateCampaignUseCase } from './update-campaign.use-case';
+import { SubmitCampaignForReviewUseCase } from './submit-campaign-for-review.use-case';
 
 describe('Campaign reward use cases', () => {
   const ownerId = '22222222-2222-4222-8222-222222222222';
@@ -36,14 +40,33 @@ describe('Campaign reward use cases', () => {
       shortSummary: 'Huertos comunitarios en barrios periurbanos de La Paz.',
     });
 
-  const storedReward = (overrides: Partial<{ campaignId: string; estimatedDeliveryOn: string }> = {}) =>
+  const accessOf = (target: Campaign): CampaignAccess =>
+    CampaignAccess.reconstitute({
+      id: target.getId(),
+      ownerUserId: target.getOwnerUserId(),
+      status: target.getStatus(),
+      campaignType: target.getCampaignType(),
+      currency: target.getCurrency(),
+      goalAmount: target.getGoalAmount(),
+    });
+
+  const expectNoFullCampaignRead = (): void => {
+    expect(campaignRepository.findById).not.toHaveBeenCalled();
+  };
+
+  const storedReward = (
+    overrides: Partial<{ campaignId: string; estimatedDeliveryOn: string; isActive: boolean }> = {},
+  ) =>
     CampaignReward.reconstitute({
       id: '55555555-5555-4555-8555-555555555555',
       campaignId: overrides.campaignId ?? campaign.getId(),
       title: 'Canasta de verduras',
       description: 'Canasta mensual con productos del huerto.',
       minimumContribution: 80,
+      currency: 'BOB',
       quantityTotal: 20,
+      quantityClaimed: 0,
+      isActive: overrides.isActive ?? true,
       estimatedDeliveryOn: overrides.estimatedDeliveryOn ?? '2099-06-30',
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -72,6 +95,9 @@ describe('Campaign reward use cases', () => {
     campaignRepository = {
       save: jest.fn(),
       findById: jest.fn<() => Promise<Campaign | null>>().mockImplementation(async () => campaign),
+      findAccessById: jest
+        .fn<() => Promise<CampaignAccess | null>>()
+        .mockImplementation(async () => accessOf(campaign)),
       findAll: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn(),
@@ -100,6 +126,8 @@ describe('Campaign reward use cases', () => {
       useCase = new CreateCampaignRewardUseCase(campaignRepository, rewardRepository);
     });
 
+    afterEach(expectNoFullCampaignRead);
+
     it('creates a reward with a server-generated id and the campaign currency', async () => {
       const result = await useCase.execute(createDto());
 
@@ -109,17 +137,50 @@ describe('Campaign reward use cases', () => {
       expect(result.quantityTotal).toBe(100);
       expect(result.estimatedDeliveryOn).toBe('2099-12-31');
       expect(result.currency).toBe('BOB');
-      expect(result).not.toHaveProperty('quantityClaimed');
+      expect(result.quantityClaimed).toBe(0);
+      expect(result.quantityRemaining).toBe(100);
+      expect(result.isSoldOut).toBe(false);
       expect(rewardRepository.save).toHaveBeenCalledTimes(1);
     });
 
     it('creates a reward with unlimited availability', async () => {
       const result = await useCase.execute(createDto({ quantityTotal: null }));
       expect(result.quantityTotal).toBeNull();
+      expect(result.quantityRemaining).toBeNull();
+    });
+
+    it('accepts a minimum contribution below the donation minimum', async () => {
+      const result = await useCase.execute(createDto({ minimumContribution: 5 }));
+      expect(result.minimumContribution).toBe(5);
+    });
+
+    it('keeps a client id and returns the stored reward when the same create is retried', async () => {
+      const id = '66666666-6666-4666-8666-666666666666';
+      const first = await useCase.execute(createDto({ id }));
+      expect(first.id).toBe(id);
+
+      rewardRepository.findById.mockResolvedValue(storedReward());
+      const retried = await useCase.execute(createDto({ id: '55555555-5555-4555-8555-555555555555' }));
+
+      expect(retried.id).toBe('55555555-5555-4555-8555-555555555555');
+      expect(rewardRepository.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('throws Conflict when a client id belongs to a reward of another campaign', async () => {
+      rewardRepository.findById.mockResolvedValue(storedReward({ campaignId: otherCampaignId }));
+      await expect(
+        useCase.execute(createDto({ id: '55555555-5555-4555-8555-555555555555' })),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(rewardRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('throws Conflict after the campaign is published', async () => {
+      publish(campaign);
+      await expect(useCase.execute(createDto())).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('throws NotFound when the campaign does not exist', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       await expect(useCase.execute(createDto())).rejects.toBeInstanceOf(NotFoundException);
       expect(rewardRepository.save).not.toHaveBeenCalled();
     });
@@ -171,6 +232,8 @@ describe('Campaign reward use cases', () => {
       rewardRepository.findById.mockResolvedValue(reward);
     });
 
+    afterEach(expectNoFullCampaignRead);
+
     const command = (changes: object, authenticatedUserId = ownerId) => ({
       campaignId: campaign.getId(),
       rewardId: reward.getId(),
@@ -215,7 +278,7 @@ describe('Campaign reward use cases', () => {
     });
 
     it('throws NotFound when the campaign does not exist', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       await expect(useCase.execute(command({ title: 'X' }))).rejects.toBeInstanceOf(
         NotFoundException,
       );
@@ -256,6 +319,13 @@ describe('Campaign reward use cases', () => {
         NotFoundException,
       );
     });
+
+    it('throws Conflict when the reward already has contributions', async () => {
+      rewardRepository.update.mockRejectedValue(new CampaignRewardInUseError());
+      await expect(useCase.execute(command({ title: 'Con aportes' }))).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
   });
 
   describe('DeleteCampaignRewardUseCase', () => {
@@ -265,6 +335,8 @@ describe('Campaign reward use cases', () => {
       useCase = new DeleteCampaignRewardUseCase(campaignRepository, rewardRepository);
       rewardRepository.findById.mockResolvedValue(storedReward());
     });
+
+    afterEach(expectNoFullCampaignRead);
 
     const command = (authenticatedUserId = ownerId) => ({
       campaignId: campaign.getId(),
@@ -277,14 +349,19 @@ describe('Campaign reward use cases', () => {
       expect(rewardRepository.delete).toHaveBeenCalledWith('55555555-5555-4555-8555-555555555555');
     });
 
-    it('removes leftover rewards after the campaign type changed', async () => {
+    it('removes rewards of a campaign that is no longer of type reward', async () => {
       campaign.updateDetails({ campaignType: 'donation' });
       await useCase.execute(command());
       expect(rewardRepository.delete).toHaveBeenCalledTimes(1);
     });
 
+    it('throws Conflict when the reward already has contributions', async () => {
+      rewardRepository.delete.mockRejectedValue(new CampaignRewardInUseError());
+      await expect(useCase.execute(command())).rejects.toBeInstanceOf(ConflictException);
+    });
+
     it('throws NotFound when the campaign does not exist', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       await expect(useCase.execute(command())).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -314,6 +391,8 @@ describe('Campaign reward use cases', () => {
     beforeEach(() => {
       useCase = new ListCampaignRewardsUseCase(campaignRepository, rewardRepository);
     });
+
+    afterEach(expectNoFullCampaignRead);
 
     it('lists rewards of a published campaign for anonymous visitors, including past-dated ones', async () => {
       publish(campaign);
@@ -352,10 +431,82 @@ describe('Campaign reward use cases', () => {
     });
 
     it('throws NotFound when the campaign does not exist', async () => {
-      campaignRepository.findById.mockResolvedValue(null);
+      campaignRepository.findAccessById.mockResolvedValue(null);
       await expect(
         useCase.execute({ campaignId: 'missing', viewer: null }),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('campaign type and currency changes', () => {
+    let useCase: UpdateCampaignUseCase;
+
+    beforeEach(() => {
+      campaignRepository.update.mockImplementation(async (target: Campaign) => target);
+      useCase = new UpdateCampaignUseCase(campaignRepository, rewardRepository);
+    });
+
+    const change = (changes: object) =>
+      useCase.execute({ campaignId: campaign.getId(), authenticatedUserId: ownerId, changes });
+
+    it('blocks changing the type while the campaign has rewards, without deleting them', async () => {
+      rewardRepository.findByCampaignId.mockResolvedValue([storedReward()]);
+
+      await expect(change({ campaignType: 'donation' })).rejects.toBeInstanceOf(ConflictException);
+      expect(campaignRepository.update).not.toHaveBeenCalled();
+      expect(rewardRepository.delete).not.toHaveBeenCalled();
+      expect(campaign.getCampaignType()).toBe('reward');
+    });
+
+    it('blocks changing the currency while the campaign has rewards', async () => {
+      rewardRepository.findByCampaignId.mockResolvedValue([storedReward()]);
+      await expect(change({ currency: 'USD' })).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('allows changing the type once the campaign has no rewards', async () => {
+      const result = await change({ campaignType: 'donation' });
+      expect(result.campaignType).toBe('donation');
+    });
+
+    it('does not read rewards when neither type nor currency changes', async () => {
+      await change({ title: 'Huertos urbanos renovados', campaignType: 'reward' });
+      expect(rewardRepository.findByCampaignId).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('submit for review of reward campaigns', () => {
+    let useCase: SubmitCampaignForReviewUseCase;
+
+    beforeEach(() => {
+      campaignRepository.update.mockImplementation(async (target: Campaign) => target);
+      useCase = new SubmitCampaignForReviewUseCase(campaignRepository, rewardRepository);
+    });
+
+    it('rejects a reward campaign without saved rewards', async () => {
+      await expect(useCase.execute(campaign.getId(), ownerId)).rejects.toThrow(
+        'Una campaña de recompensas necesita al menos una recompensa válida guardada para enviarse a revisión.',
+      );
+      expect(campaignRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a reward campaign whose only reward is inactive', async () => {
+      rewardRepository.findByCampaignId.mockResolvedValue([storedReward({ isActive: false })]);
+      await expect(useCase.execute(campaign.getId(), ownerId)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+
+    it('submits a reward campaign with at least one valid saved reward', async () => {
+      rewardRepository.findByCampaignId.mockResolvedValue([storedReward()]);
+      const result = await useCase.execute(campaign.getId(), ownerId);
+      expect(result.status).toBe('pending_review');
+    });
+
+    it('does not require rewards for donation campaigns', async () => {
+      campaign = buildCampaign('donation');
+      const result = await useCase.execute(campaign.getId(), ownerId);
+      expect(result.status).toBe('pending_review');
+      expect(rewardRepository.findByCampaignId).not.toHaveBeenCalled();
     });
   });
 });

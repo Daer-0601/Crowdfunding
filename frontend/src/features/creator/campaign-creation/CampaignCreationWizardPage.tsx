@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import axios from 'axios';
 import { DashboardLayout } from '../../../shared/index.ts';
 import { campaignsApi } from '../../../shared/api/index.ts';
 import { useAuth } from '../../auth/context/useAuth.ts';
+import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { StepCampaignType } from './steps/StepCampaignType.tsx';
 import { StepGeneralInfo } from './steps/StepGeneralInfo.tsx';
 import { StepStoryImpact } from './steps/StepStoryImpact.tsx';
@@ -17,6 +19,15 @@ import {
 } from './buildCreateCampaignRequest.ts';
 import { mapCampaignCreateError } from './mapCampaignCreateError.ts';
 import { mapCampaignResponseToDraft } from './mapCampaignResponseToDraft.ts';
+import { buildSavePlanRequest, mapPlanResponseToPlanning } from './planMapping.ts';
+import {
+  fromRewardResponse,
+  isRewardSyncPlanEmpty,
+  planRewardSync,
+  snapshotOf,
+  toRewardPayload,
+  type RewardSnapshot,
+} from './rewardsSync.ts';
 import type {
   CampaignCreationDraft,
   CampaignPlanningDraft,
@@ -24,6 +35,8 @@ import type {
   WizardStep,
 } from './types.ts';
 import './CampaignCreationWizardPage.css';
+
+class RewardSyncError extends Error {}
 
 export interface CampaignCreationWizardPageProps {
   campaignId?: string | null;
@@ -44,6 +57,7 @@ export function CampaignCreationWizardPage({
   const [planning, setPlanning] = useState<CampaignPlanningDraft>(INITIAL_PLANNING_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [isPlanDirty, setIsPlanDirty] = useState(false);
   const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(campaignId);
   const [campaignStatus, setCampaignStatus] = useState<string | null>(null);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
@@ -55,6 +69,53 @@ export function CampaignCreationWizardPage({
     'created' | 'updated' | 'submitted' | null
   >(null);
   const submitLockRef = useRef(false);
+  const [rewardSnapshot, setRewardSnapshot] = useState<RewardSnapshot>({});
+  const rewardSnapshotRef = useRef<RewardSnapshot>({});
+  const [isLoadingRewards, setIsLoadingRewards] = useState(Boolean(campaignId));
+  const [rewardsLoadError, setRewardsLoadError] = useState<string | null>(null);
+  const [planLoadError, setPlanLoadError] = useState<string | null>(null);
+  const [isRetryingPlan, setIsRetryingPlan] = useState(false);
+  const planRequestRef = useRef(0);
+
+  const commitRewardSnapshot = useCallback((next: RewardSnapshot) => {
+    rewardSnapshotRef.current = next;
+    setRewardSnapshot(next);
+  }, []);
+
+  const fetchRewards = useCallback(
+    (id: string, isCancelled: () => boolean) =>
+      campaignsApi.listRewards(id).then(
+        (rewards) => {
+          if (isCancelled()) {
+            return;
+          }
+          const saved = rewards.map(fromRewardResponse);
+          commitRewardSnapshot(snapshotOf(saved));
+          setPlanning((previous) => ({ ...previous, rewards: saved }));
+          setRewardsLoadError(null);
+          setIsLoadingRewards(false);
+        },
+        (error: unknown) => {
+          if (isCancelled()) {
+            return;
+          }
+          setRewardsLoadError(
+            getApiErrorMessage(error, 'No se pudieron cargar las recompensas guardadas.'),
+          );
+          setIsLoadingRewards(false);
+        },
+      ),
+    [commitRewardSnapshot],
+  );
+
+  const loadRewards = useCallback(
+    (id: string) => {
+      setIsLoadingRewards(true);
+      setRewardsLoadError(null);
+      return fetchRewards(id, () => false);
+    },
+    [fetchRewards],
+  );
 
   useEffect(() => {
     if (!campaignId) {
@@ -62,38 +123,100 @@ export function CampaignCreationWizardPage({
     }
 
     let cancelled = false;
+    const planRequestId = ++planRequestRef.current;
+
+    // Rewards load for every campaign type: the type-change guard needs to know
+    // whether saved rewards exist.
+    void fetchRewards(campaignId, () => cancelled);
 
     void (async () => {
-      try {
-        const campaign = await campaignsApi.getById(campaignId);
-        if (cancelled) {
-          return;
-        }
-        setDraft(mapCampaignResponseToDraft(campaign));
-        setCreatedCampaignId(campaign.id);
-        setCampaignStatus(campaign.status);
-        setCoverImageUrl(campaign.coverImageUrl);
-        setCoverCleared(false);
-        setIsDirty(false);
-        setLoadError(null);
-        setCurrentStep(
-          campaign.status === 'draft' || campaign.status === 'changes_requested' ? 2 : 8,
-        );
-      } catch (error) {
-        if (!cancelled) {
-          setLoadError(mapCampaignCreateError(error));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingCampaign(false);
+      const [campaignResult, planResult] = await Promise.allSettled([
+        campaignsApi.getById(campaignId),
+        campaignsApi.getPlan(campaignId),
+      ]);
+      if (cancelled) {
+        return;
+      }
+      if (campaignResult.status === 'rejected') {
+        setLoadError(mapCampaignCreateError(campaignResult.reason));
+        setIsLoadingCampaign(false);
+        return;
+      }
+      const campaign = campaignResult.value;
+      setDraft(mapCampaignResponseToDraft(campaign));
+      if (planRequestId === planRequestRef.current) {
+        if (planResult.status === 'fulfilled') {
+          setPlanning((previous) => ({
+            ...previous,
+            ...mapPlanResponseToPlanning(planResult.value),
+          }));
+          setPlanLoadError(null);
+        } else {
+          setPlanLoadError(
+            getApiErrorMessage(planResult.reason, 'No se pudo cargar el plan y presupuesto guardado.'),
+          );
         }
       }
+      setIsPlanDirty(false);
+      setCreatedCampaignId(campaign.id);
+      setCampaignStatus(campaign.status);
+      setCoverImageUrl(campaign.coverImageUrl);
+      setCoverCleared(false);
+      setIsDirty(false);
+      setLoadError(null);
+      setCurrentStep(
+        campaign.status === 'draft' || campaign.status === 'changes_requested' ? 2 : 8,
+      );
+      setIsLoadingCampaign(false);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [campaignId]);
+  }, [campaignId, fetchRewards]);
+
+  /** Only reachable while the plan failed to load, so there are no local plan edits to keep. */
+  const retryPlanLoad = async () => {
+    if (!createdCampaignId) {
+      return;
+    }
+    const planRequestId = ++planRequestRef.current;
+    setIsRetryingPlan(true);
+    try {
+      const plan = await campaignsApi.getPlan(createdCampaignId);
+      if (planRequestId !== planRequestRef.current) {
+        return;
+      }
+      setPlanning((previous) => ({ ...previous, ...mapPlanResponseToPlanning(plan) }));
+      setIsPlanDirty(false);
+      setPlanLoadError(null);
+    } catch (error) {
+      if (planRequestId === planRequestRef.current) {
+        setPlanLoadError(
+          getApiErrorMessage(error, 'No se pudo cargar el plan y presupuesto guardado.'),
+        );
+      }
+    } finally {
+      if (planRequestId === planRequestRef.current) {
+        setIsRetryingPlan(false);
+      }
+    }
+  };
+
+  const rewardPlan = useMemo(
+    () => planRewardSync(rewardSnapshot, planning.rewards, draft.campaignType),
+    [rewardSnapshot, planning.rewards, draft.campaignType],
+  );
+  const rewardsPending = !rewardsLoadError && !isRewardSyncPlanEmpty(rewardPlan);
+  const pendingRewardIds = useMemo(
+    () =>
+      new Set([
+        ...rewardPlan.creates.map((reward) => reward.id),
+        ...rewardPlan.updates.map((update) => update.id),
+      ]),
+    [rewardPlan],
+  );
+  const hasUnsavedChanges = isDirty || isPlanDirty || rewardsPending;
 
   const patchDraft = useCallback((patch: Partial<CampaignCreationDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
@@ -106,6 +229,12 @@ export function CampaignCreationWizardPage({
 
   const patchPlanning = useCallback((patch: Partial<CampaignPlanningDraft>) => {
     setPlanning((previous) => ({ ...previous, ...patch }));
+    if (patch.activities || patch.budgetItems) {
+      setIsPlanDirty(true);
+    }
+    if (patch.activities || patch.budgetItems || patch.rewards) {
+      setSaveFeedback(null);
+    }
   }, []);
 
   const handleHeaderNavigate = (itemId: string) => {
@@ -121,11 +250,106 @@ export function CampaignCreationWizardPage({
     campaignStatus === 'draft' ||
     campaignStatus === 'changes_requested';
 
+  /**
+   * One request at a time, updating the snapshot after each success. If one
+   * fails, the local rewards stay as they are and a retry only sends what is
+   * still pending; creates reuse the local UUID, so they are never duplicated.
+   */
+  const runRewardSync = async (
+    targetCampaignId: string,
+    phase: 'deletes' | 'upserts',
+  ): Promise<boolean> => {
+    if (rewardsLoadError) {
+      return false;
+    }
+    const plan = planRewardSync(rewardSnapshotRef.current, planning.rewards, draft.campaignType);
+    let changed = false;
+    try {
+      if (phase === 'deletes') {
+        for (const rewardId of plan.deletes) {
+          try {
+            await campaignsApi.deleteReward(targetCampaignId, rewardId);
+          } catch (error) {
+            if (!(axios.isAxiosError(error) && error.response?.status === 404)) {
+              throw error;
+            }
+          }
+          const next = { ...rewardSnapshotRef.current };
+          delete next[rewardId];
+          commitRewardSnapshot(next);
+          changed = true;
+        }
+        return changed;
+      }
+
+      for (const { id, patch } of plan.updates) {
+        const saved = await campaignsApi.updateReward(targetCampaignId, id, patch);
+        commitRewardSnapshot({ ...rewardSnapshotRef.current, [id]: fromRewardResponse(saved) });
+        changed = true;
+      }
+      for (const reward of plan.creates) {
+        const saved = await campaignsApi.createReward(targetCampaignId, {
+          id: reward.id,
+          ...toRewardPayload(reward),
+        });
+        commitRewardSnapshot({
+          ...rewardSnapshotRef.current,
+          [saved.id]: fromRewardResponse(saved),
+        });
+        changed = true;
+      }
+      return changed;
+    } catch (error) {
+      throw new RewardSyncError(
+        `No se pudieron guardar todas las recompensas: ${getApiErrorMessage(
+          error,
+          'intenta nuevamente.',
+        )} Tus cambios siguen aquí; al reintentar solo se enviará lo pendiente.`,
+      );
+    }
+  };
+
   const persistDraftIfNeeded = async (): Promise<string | null> => {
-    if (createdCampaignId && !isDirty) {
-      return createdCampaignId;
+    const keepsSavedRewards = planning.rewards.some((reward) => rewardSnapshotRef.current[reward.id]);
+    if (draft.campaignType !== 'reward' && keepsSavedRewards) {
+      setSubmitError(
+        'Tu campaña tiene recompensas guardadas. Descártalas en el paso Recompensas antes de cambiar el tipo de campaña.',
+      );
+      return null;
     }
 
+    let rewardsChanged = false;
+    if (createdCampaignId) {
+      rewardsChanged = await runRewardSync(createdCampaignId, 'deletes');
+    }
+
+    let feedback: 'created' | 'updated' | null = null;
+    const savedCampaignId =
+      createdCampaignId && !isDirty ? createdCampaignId : await persistCampaign();
+    if (!savedCampaignId) {
+      return null;
+    }
+    if (savedCampaignId !== createdCampaignId) {
+      feedback = 'created';
+    } else if (isDirty) {
+      feedback = 'updated';
+    }
+
+    if (isPlanDirty) {
+      const savedPlan = await campaignsApi.savePlan(savedCampaignId, buildSavePlanRequest(planning));
+      setPlanning((previous) => ({ ...previous, ...mapPlanResponseToPlanning(savedPlan) }));
+      setIsPlanDirty(false);
+      feedback = feedback ?? 'updated';
+    }
+
+    rewardsChanged = (await runRewardSync(savedCampaignId, 'upserts')) || rewardsChanged;
+    if (feedback || rewardsChanged) {
+      setSaveFeedback(feedback ?? 'updated');
+    }
+    return savedCampaignId;
+  };
+
+  const persistCampaign = async (): Promise<string | null> => {
     let nextCoverUrl = coverImageUrl;
     const newCoverFile = draft.coverImage;
     if (newCoverFile) {
@@ -152,7 +376,6 @@ export function CampaignCreationWizardPage({
       setCampaignStatus(updated.status);
       setCoverImageUrl(updated.coverImageUrl);
       setCoverCleared(false);
-      setSaveFeedback('updated');
       setIsDirty(false);
       return updated.id;
     }
@@ -167,10 +390,12 @@ export function CampaignCreationWizardPage({
     setCampaignStatus(created.status);
     setCoverImageUrl(created.coverImageUrl);
     setCoverCleared(false);
-    setSaveFeedback('created');
     setIsDirty(false);
     return created.id;
   };
+
+  const describeSaveError = (error: unknown): string =>
+    error instanceof RewardSyncError ? error.message : mapCampaignCreateError(error);
 
   const handleSaveCampaign = async (): Promise<string | null> => {
     if (!isEditableStatus) {
@@ -189,7 +414,7 @@ export function CampaignCreationWizardPage({
     try {
       return await persistDraftIfNeeded();
     } catch (error) {
-      setSubmitError(mapCampaignCreateError(error));
+      setSubmitError(describeSaveError(error));
       return null;
     } finally {
       submitLockRef.current = false;
@@ -206,6 +431,15 @@ export function CampaignCreationWizardPage({
       return;
     }
 
+    if (rewardsLoadError) {
+      setSubmitError('Primero recupera las recompensas guardadas desde el paso Recompensas.');
+      return;
+    }
+    if (planLoadError) {
+      setSubmitError('Primero recupera el plan y presupuesto desde el paso Plan y presupuesto.');
+      return;
+    }
+
     submitLockRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
@@ -215,6 +449,12 @@ export function CampaignCreationWizardPage({
       if (!campaignId) {
         return;
       }
+      if (draft.campaignType === 'reward' && planning.rewards.length === 0) {
+        setSubmitError(
+          'Una campaña de recompensas necesita al menos una recompensa guardada para enviarse a revisión.',
+        );
+        return;
+      }
 
       const submitted = await campaignsApi.submitReview(campaignId);
       setCreatedCampaignId(submitted.id);
@@ -222,7 +462,7 @@ export function CampaignCreationWizardPage({
       setSaveFeedback('submitted');
       setIsDirty(false);
     } catch (error) {
-      setSubmitError(mapCampaignCreateError(error));
+      setSubmitError(describeSaveError(error));
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
@@ -284,6 +524,9 @@ export function CampaignCreationWizardPage({
           <StepPlanBudget
             planning={planning}
             goalAmount={draft.goalAmount}
+            loadError={planLoadError}
+            isRetryingLoad={isRetryingPlan}
+            onRetryLoad={() => void retryPlanLoad()}
             onChange={patchPlanning}
             onPrevious={() => setCurrentStep(3)}
             onNext={() => setCurrentStep(5)}
@@ -302,7 +545,7 @@ export function CampaignCreationWizardPage({
             isSubmitting={isSubmitting}
             createdCampaignId={createdCampaignId}
             submitError={submitError}
-            isDirty={isDirty}
+            isDirty={hasUnsavedChanges}
             saveFeedback={saveFeedback === 'submitted' ? null : saveFeedback}
             disableEdit={!isEditableStatus}
           />
@@ -312,6 +555,20 @@ export function CampaignCreationWizardPage({
           <StepRewards
             campaignType={draft.campaignType}
             rewards={planning.rewards}
+            pendingRewardIds={pendingRewardIds}
+            hasPendingChanges={rewardsPending}
+            isLoading={isLoadingRewards}
+            loadError={rewardsLoadError}
+            onRetryLoad={
+              createdCampaignId ? () => void loadRewards(createdCampaignId) : undefined
+            }
+            disableEdit={!isEditableStatus || isLoadingRewards || Boolean(rewardsLoadError)}
+            isSubmitting={isSubmitting}
+            submitError={submitError}
+            saveFeedback={saveFeedback === 'submitted' ? null : saveFeedback}
+            onSave={() => {
+              void handleSaveCampaign();
+            }}
             onChange={patchPlanning}
             onChangeCampaignType={() => setCurrentStep(1)}
             onPrevious={() => setCurrentStep(5)}
@@ -330,16 +587,21 @@ export function CampaignCreationWizardPage({
         return (
           <StepFinalReview
             draft={draft}
-            rewards={planning.rewards}
+            planning={planning}
+            pendingRewardIds={pendingRewardIds}
+            rewardsLoadError={rewardsLoadError}
+            isLoadingRewards={isLoadingRewards}
+            planLoadError={planLoadError}
             campaignStatus={campaignStatus}
             kycStatus={user?.kycStatus}
             coverImageUrl={coverImageUrl}
             isSubmitting={isSubmitting}
-            isDirty={isDirty}
+            isDirty={hasUnsavedChanges}
             createdCampaignId={createdCampaignId}
             submitError={submitError}
             saveFeedback={saveFeedback}
             onPrevious={() => setCurrentStep(7)}
+            onEditStep={setCurrentStep}
             onSaveDraft={() => {
               void handleSaveCampaign();
             }}

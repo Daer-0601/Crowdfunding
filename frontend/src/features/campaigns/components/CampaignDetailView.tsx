@@ -19,14 +19,20 @@ import {
   Lock,
   Info,
   X,
+  ClipboardList,
 } from 'lucide-react';
 import { formatCurrency, formatPercentage } from '../../../shared/index.ts';
 import type { CampaignResponse, CampaignUpdateItem } from '../../../shared/api/campaignsApi.ts';
 import { campaignsApi } from '../../../shared/api/campaignsApi.ts';
 import { CAMPAIGN_STATUS_LABELS } from '../campaignStatusLabels.ts';
 import { useAuth } from '../../auth/context/useAuth.ts';
+import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { CampaignUpdatesFeed } from './CampaignUpdatesFeed.tsx';
 import { CreateCampaignUpdateModal } from './CreateCampaignUpdateModal.tsx';
+import { CampaignPlanBudgetView } from './CampaignPlanBudgetView.tsx';
+import { CampaignRewardList } from './CampaignRewardList.tsx';
+import { useCampaignPlan } from '../hooks/useCampaignPlan.ts';
+import { useCampaignRewards } from '../hooks/useCampaignRewards.ts';
 import './CampaignDetailView.css';
 
 export interface CampaignDetailViewProps {
@@ -47,8 +53,14 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
   showSponsorCta = false,
 }) => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'story' | 'updates'>('story');
-  const [updates, setUpdates] = useState<CampaignUpdateItem[]>([]);
+  const [activeTab, setActiveTab] = useState<'story' | 'plan' | 'updates'>('story');
+  const { plan, isLoading: planLoading, error: planError } = useCampaignPlan(campaign.id);
+  const [updatesResult, setUpdatesResult] = useState<{
+    campaignId: string;
+    items: CampaignUpdateItem[];
+    error: string | null;
+  } | null>(null);
+  const [updatesReloadCount, setUpdatesReloadCount] = useState(0);
   const [isCreateUpdateOpen, setIsCreateUpdateOpen] = useState(false);
   const [isModelModalOpen, setIsModelModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -77,19 +89,35 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
       .join('') || 'BR';
 
   const isFlexible = campaign.fundingModel === 'flexible';
-
-  const loadUpdates = async () => {
-    try {
-      const data = await campaignsApi.getUpdates(campaign.id);
-      setUpdates(data);
-    } catch {
-      // Ignored: updates empty or unauthenticated
-    }
-  };
+  const isRewardCampaign = campaign.campaignType === 'reward';
+  const rewardsState = useCampaignRewards(campaign.id, isRewardCampaign);
 
   useEffect(() => {
-    void loadUpdates();
-  }, [campaign.id]);
+    let cancelled = false;
+    const campaignId = campaign.id;
+    campaignsApi.getUpdates(campaignId).then(
+      (items) => {
+        if (!cancelled) setUpdatesResult({ campaignId, items, error: null });
+      },
+      (err: unknown) => {
+        if (!cancelled) {
+          setUpdatesResult({
+            campaignId,
+            items: [],
+            error: getApiErrorMessage(err, 'No se pudieron cargar los avances.'),
+          });
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [campaign.id, updatesReloadCount]);
+
+  const loadUpdates = () => setUpdatesReloadCount((count) => count + 1);
+  const currentUpdates = updatesResult?.campaignId === campaign.id ? updatesResult : null;
+  const updates = currentUpdates?.items ?? [];
+  const updatesError = currentUpdates?.error ?? null;
 
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -279,6 +307,17 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === 'plan'}
+                className={`brotar-detail-tab-btn ${activeTab === 'plan' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('plan')}
+              >
+                <ClipboardList size={17} />
+                <span>Plan y Presupuesto</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === 'updates'}
                 className={`brotar-detail-tab-btn ${activeTab === 'updates' ? 'is-active' : ''}`}
                 onClick={() => setActiveTab('updates')}
@@ -387,6 +426,18 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
                     </section>
                   ) : null}
 
+                  {isRewardCampaign ? (
+                    <section className="brotar-story-section">
+                      <h3 className="brotar-story-subheading">Recompensas</h3>
+                      <CampaignRewardList
+                        rewards={rewardsState.rewards}
+                        isLoading={rewardsState.isLoading}
+                        error={rewardsState.error}
+                        onRetry={rewardsState.reload}
+                      />
+                    </section>
+                  ) : null}
+
                   {/* 6. Formal Minimalist Transparency Note */}
                   <div className="brotar-story-transparency-card">
                     <div className="brotar-transparency-icon">
@@ -403,9 +454,38 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
               </div>
             )}
 
+            {activeTab === 'plan' && (
+              <div className="brotar-tab-content">
+                <div className="brotar-story-canvas">
+                  {planLoading ? (
+                    <p className="brotar-story-section__text">Cargando plan y presupuesto…</p>
+                  ) : planError ? (
+                    <p className="brotar-story-section__text" role="alert">
+                      {planError}
+                    </p>
+                  ) : plan ? (
+                    <CampaignPlanBudgetView
+                      activities={plan.activities}
+                      budgetItems={plan.budgetItems}
+                      goalAmount={campaign.goalAmount}
+                      currency={currency}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            )}
+
             {/* Tab 2: Campaign Updates Feed */}
             {activeTab === 'updates' && (
               <div className="brotar-tab-content">
+                {updatesError ? (
+                  <p className="brotar-story-section__text" role="alert">
+                    {updatesError}{' '}
+                    <button type="button" className="link-btn" onClick={loadUpdates}>
+                      Reintentar
+                    </button>
+                  </p>
+                ) : null}
                 <CampaignUpdatesFeed
                   campaignId={campaign.id}
                   updates={updates}

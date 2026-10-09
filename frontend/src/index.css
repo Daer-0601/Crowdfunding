@@ -8,12 +8,74 @@
   padding: 0;
 }
 
+html,
 body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
   font-family: var(--font-family);
   background-color: var(--color-bg);
   color: var(--color-text-main);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Modern thin transparent scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(14, 75, 52, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 75, 52, 0.5);
+}
+
+/* Hide scrollbars on mobile / touch viewport (<768px) to eliminate white side gap */
+@media (max-width: 768px) {
+  html,
+  body,
+  #root,
+  .brotar-app-layout,
+  .brotar-main-content,
+  .brotar-explore-social-page {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  #root::-webkit-scrollbar,
+  .brotar-app-layout::-webkit-scrollbar,
+  .brotar-main-content::-webkit-scrollbar,
+  .brotar-explore-social-page::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}
+
+#root,
+.brotar-app-layout {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Feature Quick Switcher */
@@ -171,10 +233,22 @@ body {
 
 /* Main Content Layout */
 .brotar-main-content {
+  flex: 1 0 auto;
   min-height: calc(100vh - 200px);
   max-width: 1200px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 24px 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .brotar-main-content {
+    padding: 0 0 80px 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
 }
 
 /* Generic Buttons & Cards */

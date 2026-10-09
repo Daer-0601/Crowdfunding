@@ -3,10 +3,14 @@ import { UsersModule } from '../users/users.module';
 import { CAMPAIGN_REPOSITORY_PORT } from './application/ports/campaign.repository.port';
 import { CAMPAIGN_REVIEW_REPOSITORY_PORT } from './application/ports/campaign-review.repository.port';
 import { CAMPAIGN_UPDATE_REPOSITORY_PORT } from './application/ports/campaign-update.repository.port';
+import { CAMPAIGN_REWARD_REPOSITORY_PORT } from './application/ports/campaign-reward.repository.port';
+import { CAMPAIGN_PLAN_REPOSITORY_PORT } from './application/ports/campaign-plan.repository.port';
 import { FILE_STORAGE_PORT } from './application/ports/file-storage.port';
 import { PrismaCampaignRepository } from './infrastructure/persistence/prisma-campaign.repository';
 import { PrismaCampaignReviewRepository } from './infrastructure/persistence/prisma-campaign-review.repository';
 import { PrismaCampaignUpdateRepository } from './infrastructure/persistence/prisma-campaign-update.repository';
+import { PrismaCampaignRewardRepository } from './infrastructure/persistence/prisma-campaign-reward.repository';
+import { PrismaCampaignPlanRepository } from './infrastructure/persistence/prisma-campaign-plan.repository';
 import { LocalFileStorageAdapter } from './infrastructure/adapters/local-file-storage.adapter';
 import { CreateCampaignUseCase } from './application/use-cases/create-campaign.use-case';
 import { UpdateCampaignUseCase } from './application/use-cases/update-campaign.use-case';
@@ -22,11 +26,21 @@ import { GetCampaignReviewsUseCase } from './application/use-cases/get-campaign-
 import { CreateCampaignUpdateUseCase } from './application/use-cases/create-campaign-update.use-case';
 import { GetCampaignUpdatesUseCase } from './application/use-cases/get-campaign-updates.use-case';
 import { DeleteCampaignUpdateUseCase } from './application/use-cases/delete-campaign-update.use-case';
+import { GetSocialFeedUseCase } from './application/use-cases/get-social-feed.use-case';
+import { GetCampaignStoriesUseCase } from './application/use-cases/get-campaign-stories.use-case';
+import { GetSuggestedCampaignsUseCase } from './application/use-cases/get-suggested-campaigns.use-case';
+import { CreateCampaignRewardUseCase } from './application/use-cases/create-campaign-reward.use-case';
+import { UpdateCampaignRewardUseCase } from './application/use-cases/update-campaign-reward.use-case';
+import { DeleteCampaignRewardUseCase } from './application/use-cases/delete-campaign-reward.use-case';
+import { ListCampaignRewardsUseCase } from './application/use-cases/list-campaign-rewards.use-case';
+import { GetCampaignPlanUseCase } from './application/use-cases/get-campaign-plan.use-case';
+import { SaveCampaignPlanUseCase } from './application/use-cases/save-campaign-plan.use-case';
 import { CampaignController } from './infrastructure/controllers/campaign.controller';
+import { CampaignRewardController } from './infrastructure/controllers/campaign-reward.controller';
 
 @Module({
   imports: [UsersModule],
-  controllers: [CampaignController],
+  controllers: [CampaignController, CampaignRewardController],
   providers: [
     {
       provide: CAMPAIGN_REPOSITORY_PORT,
@@ -41,9 +55,21 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
       useClass: PrismaCampaignUpdateRepository,
     },
     {
+      provide: CAMPAIGN_REWARD_REPOSITORY_PORT,
+      useClass: PrismaCampaignRewardRepository,
+    },
+    {
+      provide: CAMPAIGN_PLAN_REPOSITORY_PORT,
+      useClass: PrismaCampaignPlanRepository,
+    },
+    {
       provide: FILE_STORAGE_PORT,
       useClass: LocalFileStorageAdapter,
     },
+    CreateCampaignRewardUseCase,
+    UpdateCampaignRewardUseCase,
+    DeleteCampaignRewardUseCase,
+    ListCampaignRewardsUseCase,
     CreateCampaignUseCase,
     UpdateCampaignUseCase,
     GetCampaignByIdUseCase,
@@ -58,11 +84,17 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     CreateCampaignUpdateUseCase,
     GetCampaignUpdatesUseCase,
     DeleteCampaignUpdateUseCase,
+    GetSocialFeedUseCase,
+    GetCampaignStoriesUseCase,
+    GetSuggestedCampaignsUseCase,
+    GetCampaignPlanUseCase,
+    SaveCampaignPlanUseCase,
   ],
   exports: [
     CAMPAIGN_REPOSITORY_PORT,
     CAMPAIGN_REVIEW_REPOSITORY_PORT,
     CAMPAIGN_UPDATE_REPOSITORY_PORT,
+    CAMPAIGN_PLAN_REPOSITORY_PORT,
     CreateCampaignUseCase,
     UpdateCampaignUseCase,
     GetCampaignByIdUseCase,
@@ -77,6 +109,11 @@ import { CampaignController } from './infrastructure/controllers/campaign.contro
     CreateCampaignUpdateUseCase,
     GetCampaignUpdatesUseCase,
     DeleteCampaignUpdateUseCase,
+    GetSocialFeedUseCase,
+    GetCampaignStoriesUseCase,
+    GetSuggestedCampaignsUseCase,
+    GetCampaignPlanUseCase,
+    SaveCampaignPlanUseCase,
   ],
 })
 export class CampaignsModule {}

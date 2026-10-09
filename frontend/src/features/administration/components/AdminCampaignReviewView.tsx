@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -14,6 +14,7 @@ import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { CAMPAIGN_STATUS_LABELS } from '../../campaigns/campaignStatusLabels.ts';
 import { CAMPAIGN_CATEGORY_OPTIONS } from '../../creator/campaign-creation/types.ts';
 import { CampaignReviewDrawer } from './CampaignReviewDrawer.tsx';
+import { LoadErrorNotice } from './LoadErrorNotice.tsx';
 import './AdminCampaignReviewView.css';
 
 type SortDir = 'asc' | 'desc';
@@ -27,13 +28,35 @@ function shortenId(id: string): string {
   return `${id.slice(0, 6)}…${id.slice(-4)}`;
 }
 
+function OwnerCell({ campaign }: { campaign: CampaignResponse }) {
+  const creator = campaign.creatorName?.trim() || null;
+  const organization = campaign.organizationName?.trim() || null;
+
+  if (!creator && !organization) {
+    return (
+      <div className="campaign-owner-cell" title={`ID del propietario: ${campaign.ownerUserId}`}>
+        <span className="campaign-owner-missing">Nombre no disponible</span>
+        <code className="campaign-owner-id">{shortenId(campaign.ownerUserId)}</code>
+      </div>
+    );
+  }
+
+  return (
+    <div className="campaign-owner-cell" title={`ID del propietario: ${campaign.ownerUserId}`}>
+      <strong>{creator ?? organization}</strong>
+      {creator && organization ? <span>{organization}</span> : null}
+    </div>
+  );
+}
+
 export const AdminCampaignReviewView: FC = () => {
   const [items, setItems] = useState<CampaignResponse[]>([]);
   const [selected, setSelected] = useState<CampaignResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isOpening, setIsOpening] = useState(false);
+  const [isDetailFresh, setIsDetailFresh] = useState(false);
+  const [detailRefreshError, setDetailRefreshError] = useState<string | null>(null);
+  const detailRequestRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
-  const [openError, setOpenError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
@@ -91,25 +114,60 @@ export const AdminCampaignReviewView: FC = () => {
     return list;
   }, [items, searchQuery, categoryFilter, sortDir]);
 
-  const openDetail = async (id: string) => {
-    setOpenError(null);
-    setIsOpening(true);
+  /** Las decisiones quedan bloqueadas hasta que llega el detalle vigente del servidor. */
+  const refreshDetail = async (id: string) => {
+    const requestId = ++detailRequestRef.current;
+    setIsDetailFresh(false);
+    setDetailRefreshError(null);
     try {
       const full = await campaignsApi.getById(id);
+      if (requestId !== detailRequestRef.current) return;
       setSelected(full);
+      setIsDetailFresh(true);
     } catch (err) {
-      setOpenError(getApiErrorMessage(err, 'No se pudo cargar el detalle.'));
-    } finally {
-      setIsOpening(false);
+      if (requestId !== detailRequestRef.current) return;
+      setDetailRefreshError(getApiErrorMessage(err, 'No se pudo actualizar el detalle.'));
     }
+  };
+
+  const openDetail = (item: CampaignResponse) => {
+    setSelected(item);
+    void refreshDetail(item.id);
+  };
+
+  const closeDetail = () => {
+    detailRequestRef.current += 1;
+    setSelected(null);
+  };
+
+  const handleCampaignUpdated = (updated: CampaignResponse) => {
+    detailRequestRef.current += 1;
+    setSelected(updated);
+    setIsDetailFresh(true);
+    setDetailRefreshError(null);
   };
 
   const handleQueueRefresh = () => {
     void (async () => {
       try {
         await loadPending();
+        setError(null);
       } catch (err) {
         setError(getApiErrorMessage(err, 'No se pudo actualizar la cola.'));
+      }
+    })();
+  };
+
+  const retryQueue = () => {
+    setIsLoading(true);
+    void (async () => {
+      try {
+        await loadPending();
+        setError(null);
+      } catch (err) {
+        setError(getApiErrorMessage(err, 'No se pudo cargar la cola de revisión.'));
+      } finally {
+        setIsLoading(false);
       }
     })();
   };
@@ -136,7 +194,9 @@ export const AdminCampaignReviewView: FC = () => {
           </div>
           <div>
             <span className="campaign-review-summary-label">Pendientes de revisión</span>
-            <strong className="campaign-review-summary-value">{items.length}</strong>
+            <strong className="campaign-review-summary-value">
+              {isLoading || error ? '—' : items.length}
+            </strong>
           </div>
         </article>
       </div>
@@ -203,15 +263,12 @@ export const AdminCampaignReviewView: FC = () => {
       </div>
 
       {isLoading ? <p className="campaign-review-state">Cargando cola de revisión…</p> : null}
-      {error ? (
-        <p className="campaign-review-state campaign-review-state--error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {openError ? (
-        <p className="campaign-review-state campaign-review-state--error" role="alert">
-          {openError}
-        </p>
+      {error && !isLoading ? (
+        <LoadErrorNotice
+          summary="No se pudo cargar la cola de revisión."
+          error={error}
+          onRetry={retryQueue}
+        />
       ) : null}
 
       {!isLoading && !error && items.length === 0 ? (
@@ -225,7 +282,7 @@ export const AdminCampaignReviewView: FC = () => {
       {!isLoading && !error && items.length > 0 ? (
         <div className="admin-table-card">
           <div className="verification-table-container">
-            <table className="verification-table">
+            <table className="verification-table campaign-review-table">
               <thead>
                 <tr>
                   <th>Campaña</th>
@@ -257,9 +314,7 @@ export const AdminCampaignReviewView: FC = () => {
                       </td>
                       <td>{categoryLabel(item.category)}</td>
                       <td>
-                        <code className="campaign-owner-id" title={item.ownerUserId}>
-                          {shortenId(item.ownerUserId)}
-                        </code>
+                        <OwnerCell campaign={item} />
                       </td>
                       <td>
                         {new Date(item.updatedAt || item.createdAt).toLocaleDateString('es-BO')}
@@ -274,8 +329,7 @@ export const AdminCampaignReviewView: FC = () => {
                         <button
                           type="button"
                           className="btn-table-action"
-                          disabled={isOpening}
-                          onClick={() => void openDetail(item.id)}
+                          onClick={() => openDetail(item)}
                         >
                           Revisar
                         </button>
@@ -294,8 +348,11 @@ export const AdminCampaignReviewView: FC = () => {
         <CampaignReviewDrawer
           key={selected.id}
           campaign={selected}
-          onClose={() => setSelected(null)}
-          onCampaignUpdated={setSelected}
+          isDetailFresh={isDetailFresh}
+          detailRefreshError={detailRefreshError}
+          onRetryDetailRefresh={() => void refreshDetail(selected.id)}
+          onClose={closeDetail}
+          onCampaignUpdated={handleCampaignUpdated}
           onQueueShouldRefresh={handleQueueRefresh}
         />
       ) : null}

@@ -6,8 +6,13 @@ export interface CampaignRewardProps {
   title: string;
   description: string;
   minimumContribution: number;
+  /** Copied from the campaign when the reward is created. */
+  currency: string;
   /** `null` means unlimited availability. */
   quantityTotal: number | null;
+  /** Confirmed contributions that claimed this reward. */
+  quantityClaimed: number;
+  isActive: boolean;
   /** Calendar date without time, YYYY-MM-DD. */
   estimatedDeliveryOn: string;
   createdAt: Date;
@@ -17,6 +22,7 @@ export interface CampaignRewardProps {
 export interface CreateCampaignRewardCommand {
   id?: string;
   campaignId: string;
+  currency: string;
   title: string;
   description: string;
   minimumContribution: number;
@@ -48,7 +54,10 @@ export class CampaignReward {
       title: command.title.trim(),
       description: command.description.trim(),
       minimumContribution: command.minimumContribution,
+      currency: command.currency,
       quantityTotal: command.quantityTotal,
+      quantityClaimed: 0,
+      isActive: true,
       estimatedDeliveryOn: command.estimatedDeliveryOn,
       createdAt: now,
       updatedAt: now,
@@ -103,6 +112,26 @@ export class CampaignReward {
     this.props.updatedAt = now;
   }
 
+  /**
+   * A stored reward counts for review when it is active and its fields still
+   * satisfy the rules. The delivery date is only checked as a valid date, the
+   * same way an unchanged date is kept on edit.
+   */
+  public isValidForReview(): boolean {
+    if (!this.props.isActive) {
+      return false;
+    }
+    try {
+      CampaignRewardValidationRules.validateTitle(this.props.title);
+      CampaignRewardValidationRules.validateDescription(this.props.description);
+      CampaignRewardValidationRules.validateMinimumContribution(this.props.minimumContribution);
+      CampaignRewardValidationRules.validateQuantityTotal(this.props.quantityTotal);
+    } catch {
+      return false;
+    }
+    return CampaignRewardValidationRules.isValidIsoDate(this.props.estimatedDeliveryOn);
+  }
+
   public belongsTo(campaignId: string): boolean {
     return this.props.campaignId === campaignId;
   }
@@ -127,8 +156,32 @@ export class CampaignReward {
     return this.props.minimumContribution;
   }
 
+  public getCurrency(): string {
+    return this.props.currency;
+  }
+
   public getQuantityTotal(): number | null {
     return this.props.quantityTotal;
+  }
+
+  public getQuantityClaimed(): number {
+    return this.props.quantityClaimed;
+  }
+
+  /** `null` when the reward is unlimited. */
+  public getQuantityRemaining(): number | null {
+    if (this.props.quantityTotal === null) {
+      return null;
+    }
+    return Math.max(this.props.quantityTotal - this.props.quantityClaimed, 0);
+  }
+
+  public isSoldOut(): boolean {
+    return this.getQuantityRemaining() === 0;
+  }
+
+  public isActive(): boolean {
+    return this.props.isActive;
   }
 
   public getEstimatedDeliveryOn(): string {
