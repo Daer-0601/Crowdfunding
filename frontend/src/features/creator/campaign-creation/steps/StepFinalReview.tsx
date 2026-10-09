@@ -18,6 +18,7 @@ export interface StepFinalReviewProps {
   planning: CampaignPlanningDraft;
   pendingRewardIds: ReadonlySet<string>;
   rewardsLoadError: string | null;
+  planLoadError?: string | null;
   campaignStatus: string | null;
   kycStatus?: string | null;
   coverImageUrl?: string | null;
@@ -45,6 +46,7 @@ export function StepFinalReview({
   planning,
   pendingRewardIds,
   rewardsLoadError,
+  planLoadError = null,
   campaignStatus,
   kycStatus,
   coverImageUrl,
@@ -125,16 +127,22 @@ export function StepFinalReview({
 
             <section>
               <h3>Plan y presupuesto</h3>
-              <CampaignPlanBudgetView
-                activities={activities}
-                budgetItems={budgetItems.map((item) => ({
-                  id: item.id,
-                  category: item.category,
-                  description: item.concept,
-                  amount: item.amount,
-                }))}
-                goalAmount={draft.goalAmount}
-              />
+              {planLoadError ? (
+                <p className="meta-text" role="alert">
+                  {planLoadError} Recupéralo en el paso Plan y presupuesto antes de enviar.
+                </p>
+              ) : (
+                <CampaignPlanBudgetView
+                  activities={activities}
+                  budgetItems={budgetItems.map((item) => ({
+                    id: item.id,
+                    category: item.category,
+                    description: item.concept,
+                    amount: item.amount,
+                  }))}
+                  goalAmount={draft.goalAmount}
+                />
+              )}
             </section>
 
             <section>

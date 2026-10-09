@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Sparkles,
   LayoutGrid,
@@ -43,6 +43,53 @@ const CATEGORIES = [
 
 const SAVED_CAMPAIGNS_STORAGE_KEY = 'brotar_saved_campaign_ids';
 
+const loadFeed = () => campaignsApi.getFeed(30);
+const loadStories = () => campaignsApi.getStories(15);
+const loadSuggested = () => campaignsApi.getSuggested(5);
+
+interface SectionResult<T> {
+  key: number;
+  data: T | null;
+  error: string | null;
+}
+
+/** Each feed section loads, fails and retries on its own; a failed retry keeps the last data. */
+function useFeedSection<T>(load: () => Promise<T>, errorMessage: string) {
+  const [reloadCount, setReloadCount] = useState(0);
+  const [result, setResult] = useState<SectionResult<T> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    load().then(
+      (data) => {
+        if (!cancelled) setResult({ key: reloadCount, data, error: null });
+      },
+      (err: unknown) => {
+        if (!cancelled) {
+          setResult((previous) => ({
+            key: reloadCount,
+            data: previous?.data ?? null,
+            error: getApiErrorMessage(err, errorMessage),
+          }));
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [load, errorMessage, reloadCount]);
+
+  const reload = useCallback(() => setReloadCount((count) => count + 1), []);
+  const isCurrent = result?.key === reloadCount;
+
+  return {
+    data: result?.data ?? null,
+    isLoading: !isCurrent,
+    error: isCurrent ? result.error : null,
+    reload,
+  };
+}
+
 export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
   onSelectProject,
   onNavigate,
@@ -53,9 +100,20 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
   const [viewMode, setViewMode] = useState<'feed' | 'catalog'>(initialMode);
   const [selectedCategory, setSelectedCategory] = useState('all');
 
-  const [feedPosts, setFeedPosts] = useState<SocialFeedPostType[]>([]);
-  const [stories, setStories] = useState<CampaignStoryItem[]>([]);
-  const [suggestedCampaigns, setSuggestedCampaigns] = useState<CampaignResponse[]>([]);
+  const feed = useFeedSection<SocialFeedPostType[]>(loadFeed, 'No se pudo cargar el feed social.');
+  const storiesSection = useFeedSection<CampaignStoryItem[]>(
+    loadStories,
+    'No se pudieron cargar las historias.',
+  );
+  const suggested = useFeedSection<CampaignResponse[]>(
+    loadSuggested,
+    'No se pudieron cargar las sugerencias.',
+  );
+  const feedPosts = useMemo(() => feed.data ?? [], [feed.data]);
+  const stories = storiesSection.data ?? [];
+  const suggestedCampaigns = suggested.data ?? [];
+  const isLoadingFeed = feed.isLoading && feed.data === null;
+  const isLoadingStories = storiesSection.isLoading && storiesSection.data === null;
 
   const [savedCampaignIds, setSavedCampaignIds] = useState<Set<string>>(() => {
     try {
@@ -65,10 +123,6 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
       return new Set();
     }
   });
-
-  const [isLoadingFeed, setIsLoadingFeed] = useState(true);
-  const [isLoadingStories, setIsLoadingStories] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   // Story Viewer & Story Creator Modal states
   const [selectedStoryIndex, setSelectedStoryIndex] = useState<number | null>(null);
@@ -82,32 +136,10 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
     setIsCreateStoryOpen(true);
   };
 
-  const fetchData = async () => {
-    setError(null);
-    setIsLoadingFeed(true);
-    setIsLoadingStories(true);
-
-    try {
-      const [feedData, storiesData, suggestedData] = await Promise.all([
-        campaignsApi.getFeed(30),
-        campaignsApi.getStories(15),
-        campaignsApi.getSuggested(5),
-      ]);
-
-      setFeedPosts(feedData);
-      setStories(storiesData);
-      setSuggestedCampaigns(suggestedData);
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo cargar el feed social'));
-    } finally {
-      setIsLoadingFeed(false);
-      setIsLoadingStories(false);
-    }
+  const handleStoryCreated = () => {
+    storiesSection.reload();
+    feed.reload();
   };
-
-  useEffect(() => {
-    void fetchData();
-  }, []);
 
   const handleToggleFavorite = (campaignId: string) => {
     setSavedCampaignIds((prev) => {
@@ -209,16 +241,25 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
               onCreateUpdate={handleOpenCreateStory}
             />
 
-            {/* Error banner */}
-            {error && (
-              <div className="brotar-social-error-banner">
+            {storiesSection.error && (
+              <div className="brotar-social-error-banner" role="alert">
                 <AlertCircle size={18} />
-                <span>{error}</span>
+                <span>{storiesSection.error}</span>
                 <button
                   type="button"
                   className="brotar-social-retry-btn"
-                  onClick={fetchData}
+                  onClick={storiesSection.reload}
                 >
+                  <RefreshCw size={14} /> Reintentar
+                </button>
+              </div>
+            )}
+
+            {feed.error && (
+              <div className="brotar-social-error-banner" role="alert">
+                <AlertCircle size={18} />
+                <span>{feed.error}</span>
+                <button type="button" className="brotar-social-retry-btn" onClick={feed.reload}>
                   <RefreshCw size={14} /> Reintentar
                 </button>
               </div>
@@ -239,7 +280,7 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
             )}
 
             {/* Empty State */}
-            {!isLoadingFeed && filteredPosts.length === 0 && (
+            {!isLoadingFeed && !(feed.error && feed.data === null) && filteredPosts.length === 0 && (
               <div className="brotar-feed-empty-state">
                 <Sprout size={48} className="brotar-feed-empty-icon" />
                 <h3>No hay publicaciones en esta categoría aún</h3>
@@ -275,6 +316,19 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
 
           {/* Right Sticky Sidebar on Desktop */}
           <div className="brotar-social-sidebar-column">
+            {suggested.error && (
+              <div className="brotar-social-error-banner" role="alert">
+                <AlertCircle size={18} />
+                <span>{suggested.error}</span>
+                <button
+                  type="button"
+                  className="brotar-social-retry-btn"
+                  onClick={suggested.reload}
+                >
+                  <RefreshCw size={14} /> Reintentar
+                </button>
+              </div>
+            )}
             <SuggestedSidebar
               suggestedCampaigns={suggestedCampaigns}
               onSelectCampaign={handleSelectCampaign}
@@ -307,7 +361,7 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
       <CreateStoryModal
         isOpen={isCreateStoryOpen}
         onClose={() => setIsCreateStoryOpen(false)}
-        onSuccess={fetchData}
+        onSuccess={handleStoryCreated}
         onNavigate={onNavigate}
       />
     </div>

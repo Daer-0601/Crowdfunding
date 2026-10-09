@@ -37,6 +37,10 @@ import { LoadErrorNotice } from './LoadErrorNotice.tsx';
 
 export interface CampaignReviewDrawerProps {
   campaign: CampaignResponse;
+  /** `campaign` viene del servidor en este momento, no de la cola ya listada. */
+  isDetailFresh: boolean;
+  detailRefreshError: string | null;
+  onRetryDetailRefresh: () => void;
   onClose: () => void;
   onCampaignUpdated: (updated: CampaignResponse) => void;
   onQueueShouldRefresh: () => void;
@@ -142,6 +146,9 @@ function TextBlock({ label, value }: { label: string; value: string | null | und
 
 export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
   campaign: initialCampaign,
+  isDetailFresh,
+  detailRefreshError,
+  onRetryDetailRefresh,
   onClose,
   onCampaignUpdated,
   onQueueShouldRefresh,
@@ -163,13 +170,14 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
     isLoading: planLoading,
     error: planError,
   } = useCampaignPlan(initialCampaign.id);
+  const isRewardCampaign = campaign.campaignType === 'reward';
   const {
     rewards,
     isLoading: rewardsLoading,
     error: rewardsError,
     reload: reloadRewards,
-  } = useCampaignRewards(initialCampaign.id, true);
-  const isRewardCampaign = campaign.campaignType === 'reward';
+  } = useCampaignRewards(initialCampaign.id, isRewardCampaign);
+  const decisionsLocked = isActing || !isDetailFresh;
   const noteFields = SECTION_NOTE_FIELDS.filter(
     ({ key }) => key !== 'rewards' || isRewardCampaign,
   );
@@ -272,7 +280,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
   };
 
   const executeAction = async () => {
-    if (!confirmDialog || isActing) return;
+    if (!confirmDialog || decisionsLocked) return;
     const { action, notes, rejectionReason, sectionNotes: confirmSectionNotes } = confirmDialog;
     setConfirmDialog(null);
     setIsActing(true);
@@ -471,7 +479,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
               </div>
             </section>
 
-            {isRewardCampaign || rewards.length > 0 ? (
+            {isRewardCampaign ? (
               <section className="campaign-review-section">
                 <div className="detail-section-title">Recompensas</div>
                 {rewardsLoading ? (
@@ -600,6 +608,20 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
             <section className="campaign-review-section campaign-review-decision">
               <div className="detail-section-title">Decisión de revisión</div>
 
+              {!isDetailFresh && !detailRefreshError ? (
+                <p className="campaign-review-history-empty" role="status">
+                  Actualizando datos de la campaña… Las decisiones se habilitan al confirmar su
+                  estado actual.
+                </p>
+              ) : null}
+              {detailRefreshError ? (
+                <LoadErrorNotice
+                  summary="No se pudo confirmar el estado actual de la campaña. Las decisiones siguen bloqueadas."
+                  error={detailRefreshError}
+                  onRetry={onRetryDetailRefresh}
+                />
+              ) : null}
+
               {feedback ? (
                 <div className="campaign-review-action-result" role="status">
                   <CheckCircle2 size={16} />
@@ -632,7 +654,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                       <button
                         type="button"
                         className="audit-btn btn-approve-solid"
-                        disabled={isActing}
+                        disabled={decisionsLocked}
                         onClick={() => openConfirm('approve')}
                       >
                         Aprobar campaña
@@ -698,7 +720,8 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                             size="sm"
                             onClick={handleRequestChangesContinue}
                             disabled={
-                              (!hasAnySectionNote(sectionNotes) && !notesInput.trim()) || isActing
+                              (!hasAnySectionNote(sectionNotes) && !notesInput.trim()) ||
+                              decisionsLocked
                             }
                           >
                             Continuar →
@@ -753,7 +776,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                             size="sm"
                             className="btn-reject-confirm"
                             onClick={handleRejectContinue}
-                            disabled={!rejectionReasonInput.trim() || isActing}
+                            disabled={!rejectionReasonInput.trim() || decisionsLocked}
                           >
                             Continuar →
                           </Button>
@@ -794,7 +817,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                       <button
                         type="button"
                         className="audit-btn btn-approve-solid"
-                        disabled={isActing}
+                        disabled={decisionsLocked}
                         onClick={() => openConfirm('publish')}
                       >
                         {isActing ? 'Publicando…' : 'Publicar campaña'}
@@ -857,7 +880,7 @@ export const CampaignReviewDrawer: FC<CampaignReviewDrawerProps> = ({
                 className={`confirm-btn submit ${
                   confirmDialog.tone === 'publish' ? 'approve' : confirmDialog.tone
                 }`}
-                disabled={isActing}
+                disabled={decisionsLocked}
                 onClick={() => void executeAction()}
               >
                 {isActing ? 'Procesando…' : confirmDialog.confirmLabel}

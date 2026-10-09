@@ -68,6 +68,7 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
   const [campaign, setCampaign] = useState<CampaignResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [resumeError, setResumeError] = useState<string | null>(null);
 
   const [step, setStep] = useState<Step>('amount');
   const [amount, setAmount] = useState<string>('');
@@ -96,12 +97,23 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
     let cancelled = false;
     void (async () => {
       try {
-        const data = await campaignsApi.getById(campaignId);
-        const previous = resumeContributionId
-          ? await contributionsApi.getById(resumeContributionId).catch(() => null)
-          : null;
+        let previousError: unknown = null;
+        const [data, previous] = await Promise.all([
+          campaignsApi.getById(campaignId),
+          resumeContributionId
+            ? contributionsApi.getById(resumeContributionId).catch((err: unknown) => {
+                previousError = err;
+                return null;
+              })
+            : Promise.resolve(null),
+        ]);
         if (cancelled) return;
 
+        setResumeError(
+          previousError
+            ? getApiErrorMessage(previousError, 'No se pudo recuperar tu aporte anterior.')
+            : null,
+        );
         setCampaign(data);
         // El tipo por defecto es el que acepta la campaña.
         const campaignType = TYPE_OPTIONS.some((option) => option.id === data.campaignType)
@@ -282,6 +294,12 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
       </ol>
 
       {error ? <p className="brotar-checkout__error">{error}</p> : null}
+      {resumeError ? (
+        <p className="brotar-checkout__notice" role="alert">
+          {resumeError} Puedes empezar un aporte nuevo; revisa en tus aportes si el anterior quedó
+          pendiente.
+        </p>
+      ) : null}
 
       {step === 'amount' ? (
         <section className="brotar-checkout__panel">

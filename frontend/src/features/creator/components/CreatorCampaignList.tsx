@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, formatCurrency, formatPercentage } from '../../../shared/index.ts';
 import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
@@ -27,22 +27,38 @@ export const CreatorCampaignList: FC<CreatorCampaignListProps> = ({
   onViewPublished,
 }) => {
   const [selectedDetail, setSelectedDetail] = useState<CampaignResponse | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailRefreshing, setDetailRefreshing] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const detailRequestRef = useRef(0);
 
   const visible = typeof limit === 'number' ? campaigns.slice(0, limit) : campaigns;
 
-  const openDetail = async (campaignId: string) => {
-    setDetailLoading(true);
+  const refreshDetail = async (campaignId: string) => {
+    const requestId = ++detailRequestRef.current;
+    setDetailRefreshing(true);
     setDetailError(null);
     try {
       const full = await campaignsApi.getById(campaignId);
-      setSelectedDetail(full);
+      if (requestId === detailRequestRef.current) setSelectedDetail(full);
     } catch (err) {
-      setDetailError(getApiErrorMessage(err, 'No se pudo cargar el detalle.'));
+      if (requestId === detailRequestRef.current) {
+        setDetailError(getApiErrorMessage(err, 'No se pudo actualizar el detalle.'));
+      }
     } finally {
-      setDetailLoading(false);
+      if (requestId === detailRequestRef.current) setDetailRefreshing(false);
     }
+  };
+
+  const openDetail = (campaign: CampaignResponse) => {
+    setSelectedDetail(campaign);
+    void refreshDetail(campaign.id);
+  };
+
+  const closeDetail = () => {
+    detailRequestRef.current += 1;
+    setDetailRefreshing(false);
+    setDetailError(null);
+    setSelectedDetail(null);
   };
 
   const canContinue = (status: string) =>
@@ -93,7 +109,7 @@ export const CreatorCampaignList: FC<CreatorCampaignListProps> = ({
                 </div>
               </div>
               <div className="creator-list__actions">
-                <Button size="sm" variant="outline" onClick={() => void openDetail(campaign.id)}>
+                <Button size="sm" variant="outline" onClick={() => openDetail(campaign)}>
                   Ver
                 </Button>
                 {canContinue(campaign.status) ? (
@@ -120,18 +136,26 @@ export const CreatorCampaignList: FC<CreatorCampaignListProps> = ({
         })}
       </ul>
 
-      {detailLoading ? <p className="creator-list__hint">Cargando detalle…</p> : null}
-      {detailError ? (
+      {selectedDetail && detailRefreshing ? (
+        <p className="creator-list__hint" role="status">
+          Actualizando detalle…
+        </p>
+      ) : null}
+      {selectedDetail && detailError ? (
         <p className="creator-list__hint creator-list__hint--error" role="alert">
-          {detailError}
+          {detailError} Se muestran los datos del listado.{' '}
+          <Button size="sm" variant="ghost" onClick={() => void refreshDetail(selectedDetail.id)}>
+            Reintentar
+          </Button>
         </p>
       ) : null}
       {selectedDetail ? (
         <div className="creator-list__detail">
           <CampaignDetailView
+            key={selectedDetail.id}
             campaign={selectedDetail}
             variant="panel"
-            onBack={() => setSelectedDetail(null)}
+            onBack={closeDetail}
             onPrimaryAction={
               canContinue(selectedDetail.status)
                 ? () => onContinueCampaign?.(selectedDetail.id)

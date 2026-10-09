@@ -26,6 +26,7 @@ import type { CampaignResponse, CampaignUpdateItem } from '../../../shared/api/c
 import { campaignsApi } from '../../../shared/api/campaignsApi.ts';
 import { CAMPAIGN_STATUS_LABELS } from '../campaignStatusLabels.ts';
 import { useAuth } from '../../auth/context/useAuth.ts';
+import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { CampaignUpdatesFeed } from './CampaignUpdatesFeed.tsx';
 import { CreateCampaignUpdateModal } from './CreateCampaignUpdateModal.tsx';
 import { CampaignPlanBudgetView } from './CampaignPlanBudgetView.tsx';
@@ -54,7 +55,12 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'story' | 'plan' | 'updates'>('story');
   const { plan, isLoading: planLoading, error: planError } = useCampaignPlan(campaign.id);
-  const [updates, setUpdates] = useState<CampaignUpdateItem[]>([]);
+  const [updatesResult, setUpdatesResult] = useState<{
+    campaignId: string;
+    items: CampaignUpdateItem[];
+    error: string | null;
+  } | null>(null);
+  const [updatesReloadCount, setUpdatesReloadCount] = useState(0);
   const [isCreateUpdateOpen, setIsCreateUpdateOpen] = useState(false);
   const [isModelModalOpen, setIsModelModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -86,18 +92,32 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
   const isRewardCampaign = campaign.campaignType === 'reward';
   const rewardsState = useCampaignRewards(campaign.id, isRewardCampaign);
 
-  const loadUpdates = async () => {
-    try {
-      const data = await campaignsApi.getUpdates(campaign.id);
-      setUpdates(data);
-    } catch {
-      // Ignored: updates empty or unauthenticated
-    }
-  };
-
   useEffect(() => {
-    void loadUpdates();
-  }, [campaign.id]);
+    let cancelled = false;
+    const campaignId = campaign.id;
+    campaignsApi.getUpdates(campaignId).then(
+      (items) => {
+        if (!cancelled) setUpdatesResult({ campaignId, items, error: null });
+      },
+      (err: unknown) => {
+        if (!cancelled) {
+          setUpdatesResult({
+            campaignId,
+            items: [],
+            error: getApiErrorMessage(err, 'No se pudieron cargar los avances.'),
+          });
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [campaign.id, updatesReloadCount]);
+
+  const loadUpdates = () => setUpdatesReloadCount((count) => count + 1);
+  const currentUpdates = updatesResult?.campaignId === campaign.id ? updatesResult : null;
+  const updates = currentUpdates?.items ?? [];
+  const updatesError = currentUpdates?.error ?? null;
 
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -458,6 +478,14 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
             {/* Tab 2: Campaign Updates Feed */}
             {activeTab === 'updates' && (
               <div className="brotar-tab-content">
+                {updatesError ? (
+                  <p className="brotar-story-section__text" role="alert">
+                    {updatesError}{' '}
+                    <button type="button" className="link-btn" onClick={loadUpdates}>
+                      Reintentar
+                    </button>
+                  </p>
+                ) : null}
                 <CampaignUpdatesFeed
                   campaignId={campaign.id}
                   updates={updates}

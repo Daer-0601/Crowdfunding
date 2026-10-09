@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -53,9 +53,10 @@ export const AdminCampaignReviewView: FC = () => {
   const [items, setItems] = useState<CampaignResponse[]>([]);
   const [selected, setSelected] = useState<CampaignResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isOpening, setIsOpening] = useState(false);
+  const [isDetailFresh, setIsDetailFresh] = useState(false);
+  const [detailRefreshError, setDetailRefreshError] = useState<string | null>(null);
+  const detailRequestRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
-  const [openError, setOpenError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
@@ -113,17 +114,37 @@ export const AdminCampaignReviewView: FC = () => {
     return list;
   }, [items, searchQuery, categoryFilter, sortDir]);
 
-  const openDetail = async (id: string) => {
-    setOpenError(null);
-    setIsOpening(true);
+  /** Las decisiones quedan bloqueadas hasta que llega el detalle vigente del servidor. */
+  const refreshDetail = async (id: string) => {
+    const requestId = ++detailRequestRef.current;
+    setIsDetailFresh(false);
+    setDetailRefreshError(null);
     try {
       const full = await campaignsApi.getById(id);
+      if (requestId !== detailRequestRef.current) return;
       setSelected(full);
+      setIsDetailFresh(true);
     } catch (err) {
-      setOpenError(getApiErrorMessage(err, 'No se pudo cargar el detalle.'));
-    } finally {
-      setIsOpening(false);
+      if (requestId !== detailRequestRef.current) return;
+      setDetailRefreshError(getApiErrorMessage(err, 'No se pudo actualizar el detalle.'));
     }
+  };
+
+  const openDetail = (item: CampaignResponse) => {
+    setSelected(item);
+    void refreshDetail(item.id);
+  };
+
+  const closeDetail = () => {
+    detailRequestRef.current += 1;
+    setSelected(null);
+  };
+
+  const handleCampaignUpdated = (updated: CampaignResponse) => {
+    detailRequestRef.current += 1;
+    setSelected(updated);
+    setIsDetailFresh(true);
+    setDetailRefreshError(null);
   };
 
   const handleQueueRefresh = () => {
@@ -249,9 +270,6 @@ export const AdminCampaignReviewView: FC = () => {
           onRetry={retryQueue}
         />
       ) : null}
-      {openError ? (
-        <LoadErrorNotice summary="No se pudo abrir el detalle de la campaña." error={openError} />
-      ) : null}
 
       {!isLoading && !error && items.length === 0 ? (
         <div className="campaign-review-empty">
@@ -311,8 +329,7 @@ export const AdminCampaignReviewView: FC = () => {
                         <button
                           type="button"
                           className="btn-table-action"
-                          disabled={isOpening}
-                          onClick={() => void openDetail(item.id)}
+                          onClick={() => openDetail(item)}
                         >
                           Revisar
                         </button>
@@ -331,8 +348,11 @@ export const AdminCampaignReviewView: FC = () => {
         <CampaignReviewDrawer
           key={selected.id}
           campaign={selected}
-          onClose={() => setSelected(null)}
-          onCampaignUpdated={setSelected}
+          isDetailFresh={isDetailFresh}
+          detailRefreshError={detailRefreshError}
+          onRetryDetailRefresh={() => void refreshDetail(selected.id)}
+          onClose={closeDetail}
+          onCampaignUpdated={handleCampaignUpdated}
           onQueueShouldRefresh={handleQueueRefresh}
         />
       ) : null}
