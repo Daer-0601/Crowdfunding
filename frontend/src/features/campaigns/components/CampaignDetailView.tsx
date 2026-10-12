@@ -20,6 +20,8 @@ import {
   Info,
   X,
   ClipboardList,
+  Newspaper,
+  ArrowRight,
 } from 'lucide-react';
 import { formatCurrency, formatPercentage } from '../../../shared/index.ts';
 import type { CampaignResponse, CampaignUpdateItem } from '../../../shared/api/campaignsApi.ts';
@@ -29,6 +31,7 @@ import { useAuth } from '../../auth/context/useAuth.ts';
 import { CampaignUpdatesFeed } from './CampaignUpdatesFeed.tsx';
 import { CreateCampaignUpdateModal } from './CreateCampaignUpdateModal.tsx';
 import { CampaignPlanBudgetView } from './CampaignPlanBudgetView.tsx';
+import { CampaignNewspaperCanvas } from './newspaper/index.ts';
 import { useCampaignPlan } from '../hooks/useCampaignPlan.ts';
 import './CampaignDetailView.css';
 
@@ -50,7 +53,7 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
   showSponsorCta = false,
 }) => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'story' | 'plan' | 'updates'>('story');
+  const [activeTab, setActiveTab] = useState<'story' | 'plan' | 'updates' | 'newspaper'>('story');
   const { plan, isLoading: planLoading, error: planError } = useCampaignPlan(campaign.id);
   const [updates, setUpdates] = useState<CampaignUpdateItem[]>([]);
   const [isCreateUpdateOpen, setIsCreateUpdateOpen] = useState(false);
@@ -302,12 +305,42 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
                 <span>Avances</span>
                 <span className="brotar-tab-counter">{updates.length}</span>
               </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'newspaper'}
+                className={`brotar-detail-tab-btn ${activeTab === 'newspaper' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('newspaper')}
+              >
+                <Newspaper size={17} />
+                <span>Periódico (Auxiliar)</span>
+                <span className="brotar-tab-counter brotar-tab-counter--newspaper">Demo</span>
+              </button>
             </div>
 
             {/* Tab 1: Editorial Unified Story Document Canvas */}
             {activeTab === 'story' && (
               <div className="brotar-tab-content">
                 <div className="brotar-story-canvas">
+                  {/* Auxiliary Banner: Probar Formato Periódico */}
+                  <div className="brotar-story-newspaper-switch-banner">
+                    <div className="brotar-story-switch-text">
+                      <Newspaper size={18} className="brotar-newspaper-banner-icon" />
+                      <div>
+                        <strong>¿Quieres ver esta historia en formato periódico actualizable?</strong>
+                        <p>Hemos creado una vista auxiliar para probar la edición modular y el diseño editorial.</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="brotar-story-switch-btn"
+                      onClick={() => setActiveTab('newspaper')}
+                    >
+                      <span>Probar Vista Periódico</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
                   {/* 1. Lead Narrative Intro / Hook */}
                   {campaign.shortSummary ? (
                     <div className="brotar-story-lead">
@@ -449,6 +482,17 @@ export const CampaignDetailView: FC<CampaignDetailViewProps> = ({
                   canPostUpdate={canPostUpdate}
                   onOpenCreateModal={() => setIsCreateUpdateOpen(true)}
                   onUpdateCreated={loadUpdates}
+                />
+              </div>
+            )}
+
+            {/* Tab 4: Auxiliary Modular Newspaper Edition (Interactive Demo) */}
+            {activeTab === 'newspaper' && (
+              <div className="brotar-tab-content">
+                <CampaignNewspaperCanvas
+                  campaign={campaign}
+                  updates={updates}
+                  isOwner={isOwner}
                 />
               </div>
             )}
