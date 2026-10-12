@@ -19,6 +19,7 @@ import {
 } from '../../../shared/api/organizationsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { useToast } from '../../../shared/context/ToastContext.tsx';
+import { OrganizationSocialLinksSection } from './OrganizationSocialLinksSection.tsx';
 import './ManageOrganizationModal.css';
 
 interface ManageOrganizationModalProps {
@@ -231,6 +232,13 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Social Channels & WhatsApp Community */}
+          <OrganizationSocialLinksSection
+            organization={organization}
+            isOwnerOrAdmin={isOwnerOrAdmin}
+            onUpdate={onUpdate}
+          />
 
           {/* Team Members List */}
           <div className="brotar-members-section">

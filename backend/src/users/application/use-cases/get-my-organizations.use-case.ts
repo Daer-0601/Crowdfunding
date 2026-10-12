@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import type { OrganizationResponseDto } from '../dto/organization.dto';
+import { parseOrgAddressAndSocial } from '../utils/organization-social.util';
 
 @Injectable()
 export class GetMyOrganizationsUseCase {
@@ -49,11 +50,14 @@ export class GetMyOrganizationsUseCase {
         joinedAt: m.created_at.toISOString(),
       }));
 
+      const { address: cleanAddress, socialLinks } = parseOrgAddressAndSocial(org.address);
+
       return {
         id: org.id,
         legalName: org.legal_name,
         taxId: org.tax_id,
-        address: org.address,
+        address: cleanAddress,
+        socialLinks,
         inviteCode,
         inviteLink: `/organizaciones/unirse?codigo=${inviteCode}`,
         createdAt: org.created_at.toISOString(),

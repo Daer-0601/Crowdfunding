@@ -25,6 +25,7 @@ import { GetMyOrganizationsUseCase } from './application/use-cases/get-my-organi
 import { GetOrganizationByIdUseCase } from './application/use-cases/get-organization-by-id.use-case';
 import { JoinOrganizationByCodeUseCase } from './application/use-cases/join-organization-by-code.use-case';
 import { UpdateOrganizationMemberUseCase } from './application/use-cases/update-organization-member.use-case';
+import { UpdateOrganizationUseCase } from './application/use-cases/update-organization.use-case';
 import { AuthController } from './infrastructure/controllers/auth.controller';
 import { UserController } from './infrastructure/controllers/user.controller';
 import { OrganizationController } from './infrastructure/controllers/organization.controller';
@@ -72,6 +73,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     GetOrganizationByIdUseCase,
     JoinOrganizationByCodeUseCase,
     UpdateOrganizationMemberUseCase,
+    UpdateOrganizationUseCase,
   ],
   exports: [
     USER_REPOSITORY_PORT,

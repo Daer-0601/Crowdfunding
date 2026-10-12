@@ -36,6 +36,7 @@ import { useToast } from '../../shared/context/ToastContext.tsx';
 import { CreateOrganizationModal } from './components/CreateOrganizationModal.tsx';
 import { JoinOrganizationModal } from './components/JoinOrganizationModal.tsx';
 import { ManageOrganizationModal } from './components/ManageOrganizationModal.tsx';
+import { OrganizationMiniSocialRow } from './components/OrganizationSocialLinksSection.tsx';
 import './ProfilePage.css';
 
 export interface ProfilePageProps {
@@ -782,6 +783,9 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                           )}
                         </button>
                       </div>
+
+                      {/* Mini Social Badges if configured */}
+                      <OrganizationMiniSocialRow socialLinks={org.socialLinks} />
                     </div>
 
                     {/* Card Footer */}

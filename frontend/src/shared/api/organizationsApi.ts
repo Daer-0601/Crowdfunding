@@ -9,11 +9,20 @@ export interface OrganizationMember {
   joinedAt: string;
 }
 
+export interface OrganizationSocialLinks {
+  whatsapp?: string;
+  instagram?: string;
+  facebook?: string;
+  youtube?: string;
+  tiktok?: string;
+}
+
 export interface OrganizationItem {
   id: string;
   legalName: string;
   taxId: string;
   address: string | null;
+  socialLinks?: OrganizationSocialLinks;
   inviteCode: string;
   inviteLink: string;
   createdAt: string;
@@ -31,6 +40,12 @@ export interface CreateOrganizationPayload {
   description?: string;
 }
 
+export interface UpdateOrganizationPayload {
+  legalName?: string;
+  address?: string;
+  socialLinks?: OrganizationSocialLinks;
+}
+
 export const organizationsApi = {
   async getMyOrganizations(): Promise<OrganizationItem[]> {
     const { data } = await apiClient.get<OrganizationItem[]>('/organizations/my');
@@ -39,6 +54,14 @@ export const organizationsApi = {
 
   async createOrganization(payload: CreateOrganizationPayload): Promise<OrganizationItem> {
     const { data } = await apiClient.post<OrganizationItem>('/organizations', payload);
+    return data;
+  },
+
+  async updateOrganization(
+    orgId: string,
+    payload: UpdateOrganizationPayload,
+  ): Promise<OrganizationItem> {
+    const { data } = await apiClient.patch<OrganizationItem>(`/organizations/${orgId}`, payload);
     return data;
   },
 
