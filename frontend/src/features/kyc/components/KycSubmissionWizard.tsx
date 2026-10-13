@@ -166,32 +166,44 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
     const cleanOrg = orgName.trim();
 
     if (!cleanDoc) {
-      setErrorMsg('Ingresa el número de documento de identidad o NIT.');
+      setErrorMsg(docType === 'NIT' ? 'Ingresa el número de NIT.' : 'Ingresa el número de documento de identidad.');
       return false;
     }
-    if (cleanDoc.length < 3 || cleanDoc.length > 25) {
-      setErrorMsg('El número de documento debe tener entre 3 y 25 caracteres.');
+
+    if (docType === 'NIT') {
+      if (!/^\d{7,15}$/.test(cleanDoc)) {
+        setErrorMsg('El número de NIT debe contener solo dígitos numéricos (entre 7 y 15 dígitos).');
+        return false;
+      }
+      if (!cleanOrg) {
+        setErrorMsg('Ingresa la razón social o nombre de la organización.');
+        return false;
+      }
+    } else {
+      if (cleanDoc.length < 3 || cleanDoc.length > 25) {
+        setErrorMsg('El número de documento debe tener entre 3 y 25 caracteres.');
+        return false;
+      }
+    }
+
+    // Bolivian mobile number validation: 8 digits starting with 6 or 7
+    const BOLIVIAN_PHONE_REGEX = /^[67]\d{7}$/;
+    if (!cleanPhone || !BOLIVIAN_PHONE_REGEX.test(cleanPhone)) {
+      setErrorMsg('Ingresa un número de celular/WhatsApp válido de Bolivia (8 dígitos iniciando con 6 o 7).');
       return false;
     }
-    if (docType === 'NIT' && !cleanOrg) {
-      setErrorMsg('Ingresa la razón social o nombre de la organización.');
-      return false;
-    }
-    if (!cleanPhone || cleanPhone.length < 7) {
-      setErrorMsg('Ingresa un número de celular de contacto válido de al menos 7 u 8 dígitos.');
-      return false;
-    }
+
     setErrorMsg(null);
     return true;
   };
 
   const validateStep2 = (): boolean => {
     if (!frontImage) {
-      setErrorMsg('Es obligatorio cargar la foto o scan del anverso (frontal) de tu documento.');
+      setErrorMsg('Es obligatorio cargar la foto del anverso (frontal) de tu documento.');
       return false;
     }
     if (docType === 'CI' && !backImage) {
-      setErrorMsg('Por favor sube también el reverso (posterior) de tu cédula de identidad.');
+      setErrorMsg('Para la Cédula de Identidad (CI) es obligatorio subir ambas caras: anverso (frontal) y reverso (posterior).');
       return false;
     }
     setErrorMsg(null);
@@ -380,14 +392,15 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                 <>
                   <div className="form-group-block">
                     <label className="wizard-field-label" htmlFor="nit-number">
-                      Número de NIT
+                      Número de NIT *
                     </label>
                     <input
                       id="nit-number"
                       type="text"
-                      placeholder="Ej. 1029384756"
+                      inputMode="numeric"
+                      placeholder="Ej. 1029384756 (solo números)"
                       value={docNumber}
-                      onChange={(e) => setDocNumber(e.target.value.replace(/[^0-9A-Za-z-]/g, '').trim())}
+                      onChange={(e) => setDocNumber(e.target.value.replace(/\D/g, '').slice(0, 15))}
                       onBlur={() => setDocNumber((prev) => prev.trim())}
                       className="wizard-text-input"
                       autoComplete="off"
@@ -396,7 +409,7 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
 
                   <div className="form-group-block">
                     <label className="wizard-field-label" htmlFor="org-name">
-                      Razón Social / Nombre de la Organización
+                      Razón Social / Nombre de la Organización *
                     </label>
                     <input
                       id="org-name"
@@ -414,16 +427,17 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
 
               <div className="form-group-block">
                 <label className="wizard-field-label" htmlFor="phone-contact">
-                  Celular de Contacto / WhatsApp (+591)
+                  Celular de Contacto / WhatsApp (+591) *
                 </label>
                 <div className="phone-prefix-input-wrap">
                   <span className="phone-prefix-pill">+591</span>
                   <input
                     id="phone-contact"
                     type="tel"
+                    inputMode="numeric"
                     placeholder="70000000"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 8))}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 8))}
                     onBlur={() => setPhone((prev) => prev.trim())}
                     className="wizard-text-input phone-field"
                   />
@@ -437,7 +451,11 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
             <div className="wizard-step-content">
               <div className="upload-security-notice">
                 <ShieldCheck size={16} className="text-emerald" />
-                <span>Solo se admiten fotografías reales (JPG, PNG, WEBP). Se inspecciona firma binaria anti-inyección.</span>
+                <span>
+                  {docType === 'CI'
+                    ? 'Para validar tu Cédula de Identidad ante SEGIP, debes cargar ambas caras: anverso (frontal) y reverso (posterior).'
+                    : 'Solo se admiten fotografías legibles (JPG, PNG, WEBP). Se inspecciona firma binaria anti-inyección.'}
+                </span>
               </div>
 
               <div className="upload-cards-grid">

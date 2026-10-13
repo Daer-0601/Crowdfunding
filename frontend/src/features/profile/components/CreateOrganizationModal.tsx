@@ -20,18 +20,52 @@ export const CreateOrganizationModal: FC<CreateOrganizationModalProps> = ({
   const [legalName, setLegalName] = useState('');
   const [taxId, setTaxId] = useState('');
   const [address, setAddress] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{
+    legalName?: string;
+    taxId?: string;
+    address?: string;
+  }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
   if (!isOpen) return null;
 
+  const validate = (): boolean => {
+    const errors: { legalName?: string; taxId?: string; address?: string } = {};
+
+    const cleanName = legalName.trim();
+    if (!cleanName) {
+      errors.legalName = 'El nombre de la organización o equipo es obligatorio.';
+    } else if (cleanName.length < 3) {
+      errors.legalName = 'El nombre debe tener al menos 3 caracteres.';
+    } else if (cleanName.length > 150) {
+      errors.legalName = 'El nombre no puede superar los 150 caracteres.';
+    }
+
+    const cleanTaxId = taxId.trim();
+    if (cleanTaxId) {
+      if (cleanTaxId.length < 5 || cleanTaxId.length > 30) {
+        errors.taxId = 'El NIT / identificador fiscal debe tener entre 5 y 30 caracteres.';
+      } else if (!/^[A-Za-z0-9\-._]+$/.test(cleanTaxId)) {
+        errors.taxId = 'Solo se admiten números, letras y guiones (ej. NIT-102938475).';
+      }
+    }
+
+    const cleanAddress = address.trim();
+    if (cleanAddress && cleanAddress.length > 200) {
+      errors.address = 'La ubicación no puede exceder los 200 caracteres.';
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (!legalName.trim()) {
-      setError('Ingresa el nombre de la organización o equipo');
+    if (!validate()) {
       return;
     }
 
@@ -98,10 +132,17 @@ export const CreateOrganizationModal: FC<CreateOrganizationModalProps> = ({
               type="text"
               placeholder="Ej: Fundación EcoAndes, Cooperativa Solar..."
               value={legalName}
-              onChange={(e) => setLegalName(e.target.value)}
-              className="brotar-form-input"
-              required
+              onChange={(e) => {
+                setLegalName(e.target.value);
+                if (fieldErrors.legalName) setFieldErrors((prev) => ({ ...prev, legalName: undefined }));
+              }}
+              className={`brotar-form-input ${fieldErrors.legalName ? 'is-invalid' : ''}`}
             />
+            {fieldErrors.legalName && (
+              <span className="brotar-field-error-msg" style={{ color: '#dc2626', fontSize: '0.78rem', marginTop: '4px', display: 'block', fontWeight: 500 }}>
+                {fieldErrors.legalName}
+              </span>
+            )}
           </div>
 
           <div className="brotar-form-group">
@@ -113,10 +154,19 @@ export const CreateOrganizationModal: FC<CreateOrganizationModalProps> = ({
               type="text"
               placeholder="Ej: NIT-102938475"
               value={taxId}
-              onChange={(e) => setTaxId(e.target.value)}
-              className="brotar-form-input"
+              onChange={(e) => {
+                setTaxId(e.target.value);
+                if (fieldErrors.taxId) setFieldErrors((prev) => ({ ...prev, taxId: undefined }));
+              }}
+              className={`brotar-form-input ${fieldErrors.taxId ? 'is-invalid' : ''}`}
             />
-            <span className="brotar-form-help">Si no tienes uno, generaremos un código único automáticamente.</span>
+            {fieldErrors.taxId ? (
+              <span className="brotar-field-error-msg" style={{ color: '#dc2626', fontSize: '0.78rem', marginTop: '4px', display: 'block', fontWeight: 500 }}>
+                {fieldErrors.taxId}
+              </span>
+            ) : (
+              <span className="brotar-form-help">Si no tienes uno, generaremos un código único automáticamente.</span>
+            )}
           </div>
 
           <div className="brotar-form-group">
@@ -128,9 +178,17 @@ export const CreateOrganizationModal: FC<CreateOrganizationModalProps> = ({
               type="text"
               placeholder="Ej: Cochabamba, Bolivia"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="brotar-form-input"
+              onChange={(e) => {
+                setAddress(e.target.value);
+                if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
+              }}
+              className={`brotar-form-input ${fieldErrors.address ? 'is-invalid' : ''}`}
             />
+            {fieldErrors.address && (
+              <span className="brotar-field-error-msg" style={{ color: '#dc2626', fontSize: '0.78rem', marginTop: '4px', display: 'block', fontWeight: 500 }}>
+                {fieldErrors.address}
+              </span>
+            )}
           </div>
 
           <footer className="brotar-modal-footer">
