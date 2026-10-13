@@ -12,6 +12,7 @@ import {
 import { Button } from '../../../shared/index.ts';
 import { campaignsApi } from '../../../shared/api/campaignsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { useToast } from '../../../shared/context/ToastContext.tsx';
 import './CreateCampaignUpdateModal.css';
 
 export interface CreateCampaignUpdateModalProps {
@@ -27,6 +28,7 @@ export const CreateCampaignUpdateModal: FC<CreateCampaignUpdateModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const toast = useToast();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'supporters_only'>('public');
@@ -78,6 +80,7 @@ export const CreateCampaignUpdateModal: FC<CreateCampaignUpdateModalProps> = ({
         visibility,
         imageUrl: imageUrl.trim() || null,
       });
+      toast.success('El avance ha sido publicado exitosamente.', 'Avance Publicado');
       setTitle('');
       setBody('');
       setImageUrl('');
@@ -85,7 +88,9 @@ export const CreateCampaignUpdateModal: FC<CreateCampaignUpdateModalProps> = ({
       onSuccess();
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo publicar la novedad.'));
+      const msg = getApiErrorMessage(err, 'No se pudo publicar la novedad.');
+      setError(msg);
+      toast.error(msg, 'Error al publicar');
     } finally {
       setIsSubmitting(false);
     }

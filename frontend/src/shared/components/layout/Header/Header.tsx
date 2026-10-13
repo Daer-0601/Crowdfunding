@@ -36,10 +36,11 @@ const NAV_BY_VARIANT: Record<HeaderVariant, HeaderNavItem[]> = {
     { id: 'creator', label: 'Panel' },
     { id: 'creator-projects', label: 'Mis proyectos' },
     { id: 'creator-verification', label: 'Verificación' },
+    { id: 'explore-feed', label: 'Explorar' },
   ],
   sponsor: [
     { id: 'sponsor', label: 'Panel' },
-    { id: 'explore-projects', label: 'Explorar' },
+    { id: 'explore-feed', label: 'Explorar' },
   ],
   admin: [
     { id: 'administration', label: 'Revisión y Verificación' },

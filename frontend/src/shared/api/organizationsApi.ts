@@ -93,4 +93,8 @@ export const organizationsApi = {
     );
     return data;
   },
+
+  async deleteOrganization(orgId: string): Promise<void> {
+    await apiClient.delete(`/organizations/${orgId}`);
+  },
 };

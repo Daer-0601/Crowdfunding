@@ -12,6 +12,23 @@ interface CreateOrganizationModalProps {
   onSuccess: (org: OrganizationItem) => void;
 }
 
+const SENSITIVE_WORDS = [
+  'pene', 'vagina', 'verga', 'puta', 'puto', 'mierda', 'carajo', 'coño', 'polla',
+  'chota', 'culo', 'culiao', 'pendejo', 'pendeja', 'tetas', 'teta', 'chingar',
+  'concha', 'maricon', 'zorra', 'bastardo', 'dick', 'cock', 'pussy', 'bitch', 'asshole',
+];
+
+function hasSensitiveWords(text: string): boolean {
+  if (!text) return false;
+  const normalized = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ');
+  const words = normalized.split(/\s+/).filter(Boolean);
+  return words.some((w) => SENSITIVE_WORDS.includes(w));
+}
+
 export const CreateOrganizationModal: FC<CreateOrganizationModalProps> = ({
   isOpen,
   onClose,
@@ -41,6 +58,8 @@ export const CreateOrganizationModal: FC<CreateOrganizationModalProps> = ({
       errors.legalName = 'El nombre debe tener al menos 3 caracteres.';
     } else if (cleanName.length > 150) {
       errors.legalName = 'El nombre no puede superar los 150 caracteres.';
+    } else if (hasSensitiveWords(cleanName)) {
+      errors.legalName = 'El nombre de la organización contiene lenguaje sensible o no apropiado.';
     }
 
     const cleanTaxId = taxId.trim();

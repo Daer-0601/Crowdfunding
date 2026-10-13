@@ -439,6 +439,10 @@ export const AppRouter: FC = () => {
       navigate('creator-verification');
       return;
     }
+    if (itemId === 'explore-feed' || itemId === 'explore-projects' || itemId === 'explorar') {
+      navigate('explore-feed');
+      return;
+    }
     if (itemId === 'profile' || itemId === 'perfil') {
       navigate('profile');
       return;
@@ -640,7 +644,17 @@ export const AppRouter: FC = () => {
 
   const renderShell = () => {
     if (usesCreatorLayout) {
-      return renderCurrentView();
+      return (
+        <>
+          {renderCurrentView()}
+          <BottomNavBar
+            activeRoute={activeRoute}
+            onRouteChange={navigate}
+            onOpenCreateMenu={() => setIsCreateChoiceOpen(true)}
+            isAuthenticated={isAuthenticated}
+          />
+        </>
+      );
     }
 
     if (isAdminRoute) {

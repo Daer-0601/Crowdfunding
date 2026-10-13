@@ -19,6 +19,7 @@ import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaig
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { ProjectQuickPreviewModal } from './components/ProjectQuickPreviewModal.tsx';
 import { useAuth } from '../../auth/context/useAuth.ts';
+import { useToast } from '../../../shared/context/ToastContext.tsx';
 import './ExploreProjectsPage.css';
 
 export interface ExploreProjectsPageProps {
@@ -41,6 +42,7 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   onNavigate,
 }) => {
   const { user, isAuthenticated } = useAuth();
+  const toast = useToast();
   const isCreator = user?.role === 'creator';
   const [campaigns, setCampaigns] = useState<CampaignResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -84,6 +86,7 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   const handleToggleBookmark = (campaignId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!isAuthenticated) {
+      toast.info('Inicia sesión o regístrate para guardar proyectos favoritos.', 'Acceso Requerido');
       onNavigate?.('login');
       return;
     }
@@ -456,7 +459,14 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
                 <button
                   type="button"
                   className="brotar-sidebar-link-btn"
-                  onClick={() => onNavigate?.(isAuthenticated ? 'sponsor' : 'login')}
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      toast.info('Inicia sesión para ver tu impacto y proyectos apoyados.', 'Acceso Requerido');
+                      onNavigate?.('login');
+                      return;
+                    }
+                    onNavigate?.('sponsor');
+                  }}
                 >
                   <span>Ver mi impacto</span>
                   <ChevronRight size={15} />
@@ -482,9 +492,14 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
                 <button
                   type="button"
                   className="brotar-sidebar-publish-btn"
-                  onClick={() =>
-                    onNavigate?.(isCreator ? 'creator-campaign-create' : 'for-creators')
-                  }
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      toast.info('Inicia sesión o crea una cuenta para publicar un proyecto.', 'Acceso Requerido');
+                      onNavigate?.('login');
+                      return;
+                    }
+                    onNavigate?.('creator-campaign-create');
+                  }}
                 >
                   Publicar proyecto
                 </button>
