@@ -35,6 +35,17 @@ export class GetOrganizationByIdUseCase {
       throw new NotFoundException('Organización no encontrada');
     }
 
+    if (org.address && org.address.trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(org.address);
+        if (parsed.isDissolved) {
+          throw new NotFoundException('Esta organización ha sido disuelta');
+        }
+      } catch (e) {
+        if (e instanceof NotFoundException) throw e;
+      }
+    }
+
     const myMembership = currentUserId
       ? org.organization_members.find((m) => m.user_id === currentUserId)
       : undefined;

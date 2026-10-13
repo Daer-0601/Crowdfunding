@@ -37,9 +37,22 @@ export class GetMyOrganizationsUseCase {
       orderBy: { created_at: 'desc' },
     });
 
-    return memberships.map((membership) => {
-      const org = membership.organizations;
-      const inviteCode = `BROTAR-${org.id.substring(0, 6).toUpperCase()}`;
+    return memberships
+      .filter((membership) => {
+        const raw = membership.organizations.address;
+        if (raw && raw.trim().startsWith('{')) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed.isDissolved) return false;
+          } catch {
+            // ignore
+          }
+        }
+        return true;
+      })
+      .map((membership) => {
+        const org = membership.organizations;
+        const inviteCode = `BROTAR-${org.id.substring(0, 6).toUpperCase()}`;
 
       const members = org.organization_members.map((m) => ({
         userId: m.users.id,

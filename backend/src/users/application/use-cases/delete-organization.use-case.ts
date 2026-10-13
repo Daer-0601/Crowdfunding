@@ -38,9 +38,32 @@ export class DeleteOrganizationUseCase {
       );
     }
 
-    // Delete organization (cascades to organization_members)
-    await this.prisma.organizations.delete({
+    // Soft delete (borrado lógico): mark organization as dissolved in metadata
+    let addressPayload: Record<string, unknown> = {};
+    if (org.address && org.address.trim().startsWith('{')) {
+      try {
+        addressPayload = JSON.parse(org.address);
+      } catch {
+        addressPayload = { text: org.address };
+      }
+    } else if (org.address) {
+      addressPayload = { text: org.address };
+    }
+
+    addressPayload.isDissolved = true;
+    addressPayload.dissolvedAt = new Date().toISOString();
+    addressPayload.dissolvedByUserId = userId;
+
+    await this.prisma.organizations.update({
       where: { id: orgId },
+      data: {
+        address: JSON.stringify(addressPayload),
+      },
+    });
+
+    // Remove active memberships so it no longer appears in members' dashboards
+    await this.prisma.organization_members.deleteMany({
+      where: { organization_id: orgId },
     });
   }
 }
