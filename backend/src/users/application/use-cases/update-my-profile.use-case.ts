@@ -3,6 +3,7 @@ import { PrismaService } from '../../../shared/persistence/prisma.service';
 import type { UserResponseDto } from '../dto/user-response.dto';
 import { PASSWORD_HASHER_PORT, type PasswordHasherPort } from '../ports/password-hasher.port';
 import { GetUserByIdUseCase } from './get-user-by-id.use-case';
+import { UserValidationRules } from '../../domain/rules/user-validation.rules';
 
 export interface UpdateMyProfileDto {
   fullName?: string;
@@ -33,11 +34,12 @@ export class UpdateMyProfileUseCase {
     const updateData: Record<string, any> = {};
 
     if (dto.fullName !== undefined) {
-      const cleanName = dto.fullName.trim();
-      if (cleanName.length < 2) {
-        throw new BadRequestException('El nombre debe tener al menos 2 caracteres');
+      try {
+        UserValidationRules.validateFullName(dto.fullName);
+      } catch (error) {
+        throw new BadRequestException((error as Error).message);
       }
-      updateData.full_name = cleanName;
+      updateData.full_name = UserValidationRules.normalizeFullName(dto.fullName);
     }
 
     if (dto.phone !== undefined) {

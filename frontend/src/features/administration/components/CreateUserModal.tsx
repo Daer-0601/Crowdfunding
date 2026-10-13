@@ -20,6 +20,7 @@ import { ImageUploader } from '../../../shared/components/ui/ImageUploader/Image
 import { PhoneInputWithCountry } from '../../../shared/components/ui/PhoneInput/PhoneInputWithCountry.tsx';
 import { DocumentInput } from '../../../shared/components/ui/DocumentInput/DocumentInput.tsx';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { normalizeFullName, validateFullName } from '../../auth/utils/validateAuthFields.ts';
 
 export interface CreateUserModalProps {
   isOpen: boolean;
@@ -65,8 +66,9 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
   };
 
   const validateStep1 = (): boolean => {
-    if (!fullName.trim()) {
-      setErrorMessage('El nombre completo es obligatorio.');
+    const fullNameError = validateFullName(fullName);
+    if (fullNameError) {
+      setErrorMessage(`${fullNameError}.`);
       return false;
     }
     if (!email.trim() || !email.includes('@')) {
@@ -117,7 +119,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
     setErrorMessage(null);
     try {
       const payload: CreateUserPayload = {
-        fullName: fullName.trim(),
+        fullName: normalizeFullName(fullName),
         email: email.trim().toLowerCase(),
         password: temporaryPassword,
         role,

@@ -1,7 +1,13 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
-const MIN_NAME_LENGTH = 2;
+/** Must match `UserValidationRules` in the backend. */
+const MIN_NAME_LENGTH = 3;
 const MAX_NAME_LENGTH = 100;
+const FULL_NAME_PATTERN = /^\p{L}[\p{L}\p{M}0-9 .,'&()-]*$/u;
+
+export function normalizeFullName(fullName: string): string {
+  return fullName.trim().replace(/\s+/g, ' ');
+}
 
 export function validateEmail(email: string): string | null {
   const value = email.trim();
@@ -32,7 +38,7 @@ export function validateLoginPassword(password: string): string | null {
 }
 
 export function validateFullName(fullName: string): string | null {
-  const value = fullName.trim();
+  const value = normalizeFullName(fullName);
   if (!value) {
     return 'El nombre completo es obligatorio';
   }
@@ -41,6 +47,12 @@ export function validateFullName(fullName: string): string | null {
   }
   if (value.length > MAX_NAME_LENGTH) {
     return `El nombre completo no puede exceder ${MAX_NAME_LENGTH} caracteres`;
+  }
+  if (!FULL_NAME_PATTERN.test(value)) {
+    return "Debe empezar con una letra y solo usar letras, números, espacios y . , ' & ( ) -";
+  }
+  if ((value.match(/\p{L}/gu) ?? []).length < 2) {
+    return 'El nombre completo debe contener al menos 2 letras';
   }
   return null;
 }

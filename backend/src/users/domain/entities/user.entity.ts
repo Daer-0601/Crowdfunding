@@ -56,7 +56,7 @@ export class User {
       id,
       email: command.email.toLowerCase().trim(),
       passwordHash: command.passwordHash,
-      fullName: command.fullName.trim(),
+      fullName: UserValidationRules.normalizeFullName(command.fullName),
       phone: command.phone || null,
       role: command.role || UserRole.SPONSOR,
       kycStatus: command.kycStatus || KycStatus.PENDING,
@@ -215,7 +215,7 @@ export class User {
   public updateProfile(data: { fullName?: string; phone?: string; avatarUrl?: string }): void {
     if (data.fullName !== undefined) {
       UserValidationRules.validateFullName(data.fullName);
-      this.props.fullName = data.fullName.trim();
+      this.props.fullName = UserValidationRules.normalizeFullName(data.fullName);
     }
     if (data.phone !== undefined) {
       this.props.phone = data.phone;

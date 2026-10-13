@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import { User } from '../../domain/entities/user.entity';
 import { UserRole } from '../../domain/value-objects/user-role.vo';
 import { KycStatus } from '../../domain/value-objects/kyc-status.vo';
@@ -22,6 +22,11 @@ export class CreateUserUseCase {
 
   public async execute(dto: CreateUserDto): Promise<UserResponseDto> {
     UserValidationRules.validateRawPassword(dto.password);
+    try {
+      UserValidationRules.validateFullName(dto.fullName);
+    } catch (error) {
+      throw new BadRequestException((error as Error).message);
+    }
 
     const existingUser = await this.userRepository.findByEmail(dto.email);
     if (existingUser) {
