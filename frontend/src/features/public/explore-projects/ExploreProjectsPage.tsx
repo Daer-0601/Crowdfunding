@@ -40,7 +40,8 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   onSelectProject,
   onNavigate,
 }) => {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const isCreator = user?.role === 'creator';
   const [campaigns, setCampaigns] = useState<CampaignResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -391,68 +392,104 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
         {/* Right Sidebar Column (Desktop) */}
         <aside className="brotar-explore-sidebar">
           <div className="brotar-sidebar-sticky">
-            {/* User Impact Card */}
-            <section className="brotar-sidebar-card">
-              <div className="brotar-sidebar-card__header">
-                <h3 className="brotar-sidebar-card__title">Tu impacto</h3>
-                <span className="brotar-sidebar-card__icon-box">
-                  <Target size={18} />
-                </span>
-              </div>
-
-              <p className="brotar-sidebar-card__amount">
-                {isAuthenticated ? 'Bs 450' : 'Bs 0'}
-              </p>
-              <p className="brotar-sidebar-card__subtext">aportados este año</p>
-
-              <div className="brotar-sidebar-highlight-box">
-                <div className="brotar-sidebar-highlight-box__avatar">
-                  <Sprout size={16} />
+            {/* User Impact / Creator Status Card */}
+            {isCreator ? (
+              <section className="brotar-sidebar-card">
+                <div className="brotar-sidebar-card__header">
+                  <h3 className="brotar-sidebar-card__title">Panel de Creador</h3>
+                  <span className="brotar-sidebar-card__icon-box">
+                    <Target size={18} />
+                  </span>
                 </div>
-                <div>
-                  <p className="brotar-sidebar-highlight-box__title">
-                    Tu brote está creciendo
-                  </p>
-                  <p className="brotar-sidebar-highlight-box__desc">
-                    {isAuthenticated ? 'Has apoyado 3 proyectos' : 'Únete a la comunidad verde'}
-                  </p>
+
+                <div className="brotar-sidebar-highlight-box" style={{ marginTop: '0.85rem' }}>
+                  <div className="brotar-sidebar-highlight-box__avatar">
+                    <Sprout size={16} />
+                  </div>
+                  <div>
+                    <p className="brotar-sidebar-highlight-box__title">
+                      Tus Iniciativas Verdes
+                    </p>
+                    <p className="brotar-sidebar-highlight-box__desc">
+                      Gestiona campañas, avances e indicadores de impacto.
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                className="brotar-sidebar-link-btn"
-                onClick={() => onNavigate?.(isAuthenticated ? 'sponsor' : 'login')}
-              >
-                <span>Ver mi impacto</span>
-                <ChevronRight size={15} />
-              </button>
-            </section>
+                <button
+                  type="button"
+                  className="brotar-sidebar-link-btn"
+                  onClick={() => onNavigate?.('creator-projects')}
+                >
+                  <span>Gestionar mis proyectos</span>
+                  <ChevronRight size={15} />
+                </button>
+              </section>
+            ) : (
+              <section className="brotar-sidebar-card">
+                <div className="brotar-sidebar-card__header">
+                  <h3 className="brotar-sidebar-card__title">Tu impacto</h3>
+                  <span className="brotar-sidebar-card__icon-box">
+                    <Target size={18} />
+                  </span>
+                </div>
 
-            {/* Create Project CTA Card */}
-            <section className="brotar-sidebar-card brotar-sidebar-card--green">
-              <div className="brotar-sidebar-card__plus-box">
-                <Plus size={20} />
-              </div>
+                <p className="brotar-sidebar-card__amount">
+                  {isAuthenticated ? 'Bs 450' : 'Bs 0'}
+                </p>
+                <p className="brotar-sidebar-card__subtext">aportados este año</p>
 
-              <h3 className="brotar-sidebar-card__cta-title">
-                ¿Tienes una idea que puede brotar?
-              </h3>
+                <div className="brotar-sidebar-highlight-box">
+                  <div className="brotar-sidebar-highlight-box__avatar">
+                    <Sprout size={16} />
+                  </div>
+                  <div>
+                    <p className="brotar-sidebar-highlight-box__title">
+                      Tu brote está creciendo
+                    </p>
+                    <p className="brotar-sidebar-highlight-box__desc">
+                      {isAuthenticated ? 'Has apoyado 3 proyectos' : 'Únete a la comunidad verde'}
+                    </p>
+                  </div>
+                </div>
 
-              <p className="brotar-sidebar-card__cta-desc">
-                Convierte tu proyecto en un movimiento con el apoyo de tu comunidad.
-              </p>
+                <button
+                  type="button"
+                  className="brotar-sidebar-link-btn"
+                  onClick={() => onNavigate?.(isAuthenticated ? 'sponsor' : 'login')}
+                >
+                  <span>Ver mi impacto</span>
+                  <ChevronRight size={15} />
+                </button>
+              </section>
+            )}
 
-              <button
-                type="button"
-                className="brotar-sidebar-publish-btn"
-                onClick={() =>
-                  onNavigate?.(isAuthenticated ? 'creator-campaign-create' : 'login')
-                }
-              >
-                Publicar proyecto
-              </button>
-            </section>
+            {/* Create Project CTA Card: Visible only for creators or unauthenticated visitors */}
+            {(!isAuthenticated || isCreator) && (
+              <section className="brotar-sidebar-card brotar-sidebar-card--green">
+                <div className="brotar-sidebar-card__plus-box">
+                  <Plus size={20} />
+                </div>
+
+                <h3 className="brotar-sidebar-card__cta-title">
+                  ¿Tienes una idea que puede brotar?
+                </h3>
+
+                <p className="brotar-sidebar-card__cta-desc">
+                  Convierte tu proyecto en un movimiento con el apoyo de tu comunidad.
+                </p>
+
+                <button
+                  type="button"
+                  className="brotar-sidebar-publish-btn"
+                  onClick={() =>
+                    onNavigate?.(isCreator ? 'creator-campaign-create' : 'for-creators')
+                  }
+                >
+                  Publicar proyecto
+                </button>
+              </section>
+            )}
 
             {/* Footer Metadata */}
             <div className="brotar-sidebar-meta-row">
