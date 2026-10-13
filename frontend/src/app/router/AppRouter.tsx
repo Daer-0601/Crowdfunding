@@ -611,10 +611,11 @@ export const AppRouter: FC = () => {
           />
         );
       case 'profile':
-        return <ProfilePage initialTab="datos" onNavigate={navigate} />;
+        return <ProfilePage key="profile-datos" initialTab="datos" onNavigate={navigate} />;
       case 'organizations':
         return (
           <ProfilePage
+            key="profile-organizaciones"
             initialTab="organizaciones"
             joinCode={currentJoinCode}
             onNavigate={navigate}
@@ -655,6 +656,7 @@ export const AppRouter: FC = () => {
           onRouteChange={navigate}
           isAuthenticated={isAuthenticated}
           userName={user?.fullName}
+          userRole={user?.role}
           userRoleLabel={
             user?.role === 'creator'
               ? 'Creador'

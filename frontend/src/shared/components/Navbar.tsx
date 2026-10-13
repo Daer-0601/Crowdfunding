@@ -7,6 +7,7 @@ export interface NavbarProps {
   isAuthenticated?: boolean;
   userName?: string;
   userRoleLabel?: string;
+  userRole?: string;
   onLogout?: () => void;
 }
 
@@ -16,6 +17,7 @@ export const Navbar: FC<NavbarProps> = ({
   isAuthenticated = false,
   userName,
   userRoleLabel,
+  userRole,
   onLogout,
 }) => {
   return (
@@ -26,6 +28,7 @@ export const Navbar: FC<NavbarProps> = ({
       isAuthenticated={isAuthenticated}
       userName={userName}
       userRoleLabel={userRoleLabel}
+      userRole={userRole}
       onLogout={isAuthenticated ? onLogout : undefined}
     />
   );
