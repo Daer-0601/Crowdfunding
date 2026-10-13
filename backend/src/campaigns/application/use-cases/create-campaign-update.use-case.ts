@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   ForbiddenException,
+  HttpException,
   Inject,
   Injectable,
   NotFoundException,
@@ -27,18 +29,28 @@ export class CreateCampaignUpdateUseCase {
       throw new NotFoundException('La campaña especificada no existe.');
     }
 
-    if (!campaign.isOwnedBy(dto.authorUserId)) {
+    const isOwner = campaign.isOwnedBy(dto.authorUserId);
+    const isAdmin = dto.authorRole === 'admin';
+    if (!isOwner && !isAdmin) {
       throw new ForbiddenException('Solo el creador de la campaña puede publicar actualizaciones.');
     }
 
-    const update = CampaignUpdate.create({
-      campaignId: dto.campaignId,
-      authorUserId: dto.authorUserId,
-      title: dto.title,
-      body: dto.body,
-      imageUrl: dto.imageUrl,
-      visibility: dto.visibility,
-    });
+    let update: CampaignUpdate;
+    try {
+      update = CampaignUpdate.create({
+        campaignId: dto.campaignId,
+        authorUserId: dto.authorUserId,
+        title: dto.title,
+        body: dto.body,
+        imageUrl: dto.imageUrl?.trim() || null,
+        visibility: dto.visibility,
+      });
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        throw new BadRequestException(err.message);
+      }
+      throw err;
+    }
 
     const saved = await this.campaignUpdateRepository.save(update);
 
