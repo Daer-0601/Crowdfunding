@@ -33,6 +33,8 @@ export const MIN_BUDGET_CONCEPT_LENGTH = 3;
 export const MAX_BUDGET_CONCEPT_LENGTH = 300;
 export const MAX_BUDGET_AMOUNT = 5_000_000;
 export const MAX_PLAN_YEARS_AHEAD = 5;
+/** Upper bound of `campaign_rewards.quantity_total` (PostgreSQL INTEGER). */
+export const MAX_REWARD_QUANTITY = 2_147_483_647;
 
 export type RewardQuantityMode = 'limited' | 'unlimited';
 
@@ -122,7 +124,7 @@ export function maxPlanIsoDate(): string {
   return `${Number(today.slice(0, 4)) + MAX_PLAN_YEARS_AHEAD}${today.slice(4)}`;
 }
 
-const LETTER_PATTERN = /\p{L}/u;
+export const LETTER_PATTERN = /\p{L}/u;
 
 function validateText(
   value: string,
@@ -194,6 +196,13 @@ export function blockNonDecimalKeys(event: { key: string; preventDefault: () => 
   }
 }
 
+/** Like `blockNonDecimalKeys`, also blocking decimal separators for whole quantities. */
+export function blockNonIntegerKeys(event: { key: string; preventDefault: () => void }): void {
+  if (['e', 'E', '+', '-', '.', ','].includes(event.key)) {
+    event.preventDefault();
+  }
+}
+
 /**
  * `savedDelivery` is the date already stored when editing: keeping it unchanged
  * is allowed even if it is now in the past; a new date must not be.
@@ -219,9 +228,12 @@ export function validateReward(
     errors.minimumContribution = 'El aporte mínimo admite como máximo dos decimales.';
   }
   if (values.quantityMode === 'limited') {
-    const quantity = parsePositiveNumber(values.availableQuantity);
-    if (quantity === null || !Number.isInteger(quantity)) {
+    const raw = values.availableQuantity.trim();
+    const quantity = /^\d+$/.test(raw) ? Number(raw) : null;
+    if (quantity === null || quantity < 1) {
       errors.availableQuantity = 'Los cupos deben ser un número entero mayor a 0.';
+    } else if (quantity > MAX_REWARD_QUANTITY) {
+      errors.availableQuantity = `Los cupos no pueden superar ${MAX_REWARD_QUANTITY.toLocaleString('es-BO')}.`;
     }
   }
   if (!values.estimatedDelivery) {

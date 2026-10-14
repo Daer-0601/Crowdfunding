@@ -26,13 +26,11 @@ import {
   CAMPAIGN_TYPE_OPTIONS,
   FUNDING_MODEL_OPTIONS,
   MAX_GOAL_AMOUNT,
-  MAX_TITLE_LENGTH,
   MIN_GOAL_AMOUNT,
   MIN_SHORT_SUMMARY_LENGTH,
-  MIN_TITLE_LENGTH,
   SHORT_SUMMARY_MAX_LENGTH,
 } from '../types.ts';
-import { canCreateCampaign } from '../state.ts';
+import { canCreateCampaign, getCampaignTitleError } from '../state.ts';
 import { formatBob, formatIsoDate, formatRewardQuantity } from '../planningValidation.ts';
 import '../components/WizardPanel.css';
 import './StepFinalReview.css';
@@ -109,18 +107,14 @@ function getPendingItems(
   planLoadError: string | null,
 ): PendingItem[] {
   const items: PendingItem[] = [];
-  const titleLength = draft.title.trim().length;
+  const titleError = getCampaignTitleError(draft.title);
   const summaryLength = draft.shortSummary.trim().length;
 
   if (!draft.campaignType) {
     items.push({ id: 'type', message: 'Elige el tipo de campaña.', step: 1 });
   }
-  if (titleLength < MIN_TITLE_LENGTH || titleLength > MAX_TITLE_LENGTH) {
-    items.push({
-      id: 'title',
-      message: `El título debe tener entre ${MIN_TITLE_LENGTH} y ${MAX_TITLE_LENGTH} caracteres.`,
-      step: 2,
-    });
+  if (titleError) {
+    items.push({ id: 'title', message: titleError, step: 2 });
   }
   if (!draft.category) {
     items.push({ id: 'category', message: 'Elige una categoría.', step: 2 });

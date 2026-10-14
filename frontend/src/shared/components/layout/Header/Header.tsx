@@ -33,7 +33,7 @@ const NAV_BY_VARIANT: Record<HeaderVariant, HeaderNavItem[]> = {
     { id: 'sponsor', label: 'Tu impacto' },
   ],
   creator: [
-    { id: 'creator', label: 'Panel' },
+    { id: 'creator', label: 'Mi panel' },
     { id: 'creator-projects', label: 'Mis proyectos' },
     { id: 'creator-verification', label: 'Verificación' },
     { id: 'explore-feed', label: 'Explorar' },
@@ -52,6 +52,13 @@ const ROLE_LABEL: Record<HeaderVariant, string> = {
   creator: 'Creador',
   sponsor: 'Patrocinador',
   admin: 'Administración',
+};
+
+const SEARCH_PLACEHOLDER: Record<HeaderVariant, string> = {
+  public: 'Buscar proyectos...',
+  creator: 'Buscar en mis proyectos...',
+  sponsor: 'Buscar proyectos...',
+  admin: 'Buscar proyectos...',
 };
 
 export const Header: FC<HeaderProps> = ({
@@ -97,12 +104,20 @@ export const Header: FC<HeaderProps> = ({
     onNavigate?.(id);
   };
 
+  const searchPlaceholder = SEARCH_PLACEHOLDER[variant] ?? SEARCH_PLACEHOLDER.public;
+
+  /** With `onSearchSubmit` the page owns the search; otherwise it opens Explorar. */
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      onSearchSubmit?.(searchQuery.trim());
-      handleNav('explore-projects');
+    const query = searchQuery.trim();
+    if (!query) return;
+    if (onSearchSubmit) {
+      setIsMobileMenuOpen(false);
+      setIsUserMenuOpen(false);
+      onSearchSubmit(query);
+      return;
     }
+    handleNav('explore-projects');
   };
 
   const userInitials = (userName || 'AM')
@@ -167,7 +182,8 @@ export const Header: FC<HeaderProps> = ({
             <Search size={15} className="brotar-header__search-icon" />
             <input
               type="text"
-              placeholder="Buscar proyectos..."
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="brotar-header__search-input"
@@ -334,7 +350,8 @@ export const Header: FC<HeaderProps> = ({
             <Search size={16} className="brotar-header__mobile-search-icon" />
             <input
               type="search"
-              placeholder="Buscar proyectos..."
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="brotar-header__mobile-search-input"

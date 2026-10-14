@@ -43,6 +43,7 @@ export interface CampaignCreationWizardPageProps {
   onExit: () => void;
   onNavigate?: (itemId: string) => void;
   onLogout?: () => void;
+  onSearchProjects?: (query: string) => void;
 }
 
 export function CampaignCreationWizardPage({
@@ -50,6 +51,7 @@ export function CampaignCreationWizardPage({
   onExit,
   onNavigate,
   onLogout,
+  onSearchProjects,
 }: CampaignCreationWizardPageProps) {
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
@@ -616,10 +618,11 @@ export function CampaignCreationWizardPage({
   return (
     <DashboardLayout
       variant="creator"
-      activeItem="my-projects"
+      activeItem="creator-projects"
       userName={user?.fullName ?? 'Creador'}
       onNavigate={handleHeaderNavigate}
       onLogout={onLogout}
+      onSearchSubmit={onSearchProjects}
     >
       <div className="campaign-creation-wizard">{renderCurrentStep()}</div>
     </DashboardLayout>

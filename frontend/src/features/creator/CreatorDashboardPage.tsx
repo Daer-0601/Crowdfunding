@@ -13,6 +13,7 @@ export interface CreatorDashboardPageProps {
   onGoToVerification?: () => void;
   onNavigate?: (itemId: string) => void;
   onLogout?: () => void;
+  onSearchProjects?: (query: string) => void;
 }
 
 export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
@@ -23,6 +24,7 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
   onGoToVerification,
   onNavigate,
   onLogout,
+  onSearchProjects,
 }) => {
   const { user } = useAuth();
   const { campaigns, isLoading, error, counts } = useCreatorCampaigns();
@@ -31,18 +33,20 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
   return (
     <DashboardLayout
       variant="creator"
-      activeItem="panel"
+      activeItem="creator"
       userName={user?.fullName ?? 'Creador'}
       onNavigate={onNavigate}
       onLogout={onLogout}
+      onSearchSubmit={onSearchProjects}
     >
       <div className="creator-dash">
         <header className="creator-dash__header">
           <div>
-            <p className="creator-dash__eyebrow">Panel del creador</p>
+            <p className="creator-dash__eyebrow">Mi panel</p>
             <h1 className="creator-dash__title">Hola, {firstName}</h1>
             <p className="creator-dash__subtitle">
-              Resume el estado de tus campañas y continúa donde lo dejaste.
+              Resumen del estado de tus campañas y accesos rápidos. Gestiona el listado completo
+              desde Mis proyectos.
             </p>
           </div>
           <div className="creator-dash__header-actions">
@@ -73,6 +77,19 @@ export const CreatorDashboardPage: FC<CreatorDashboardPageProps> = ({
             <strong className="creator-dash__stat-value">{counts.published}</strong>
           </article>
         </section>
+
+        {!isLoading && !error && counts.changesRequested > 0 && (
+          <div className="creator-dash__notice" role="status">
+            <p>
+              {counts.changesRequested === 1
+                ? 'Tienes 1 campaña con cambios solicitados por el equipo de revisión.'
+                : `Tienes ${counts.changesRequested} campañas con cambios solicitados por el equipo de revisión.`}
+            </p>
+            <Button size="sm" variant="outline" onClick={onGoToProjects}>
+              Revisar en Mis proyectos
+            </Button>
+          </div>
+        )}
 
         <section className="creator-dash__section">
           <div className="creator-dash__section-head">

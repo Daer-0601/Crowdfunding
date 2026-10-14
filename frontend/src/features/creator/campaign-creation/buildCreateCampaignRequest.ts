@@ -1,6 +1,7 @@
 import type { CreateCampaignRequest, UpdateCampaignRequest } from '../../../shared/api/campaignsApi.ts';
-import { MIN_GOAL_AMOUNT, MAX_GOAL_AMOUNT, MIN_SHORT_SUMMARY_LENGTH, MIN_TITLE_LENGTH, MAX_TITLE_LENGTH } from './types.ts';
+import { MIN_GOAL_AMOUNT, MAX_GOAL_AMOUNT, MIN_SHORT_SUMMARY_LENGTH } from './types.ts';
 import type { CampaignCreationDraft } from './types.ts';
+import { getCampaignTitleError, normalizeCampaignTitle } from './state.ts';
 
 function optionalText(value: string): string | undefined {
   const trimmed = value.trim();
@@ -27,10 +28,10 @@ export function buildCreateCampaignRequest(
     return null;
   }
 
-  const title = draft.title.trim();
-  if (title.length < MIN_TITLE_LENGTH || title.length > MAX_TITLE_LENGTH) {
+  if (getCampaignTitleError(draft.title) !== null) {
     return null;
   }
+  const title = normalizeCampaignTitle(draft.title);
 
   if (draft.goalAmount < MIN_GOAL_AMOUNT || draft.goalAmount > MAX_GOAL_AMOUNT) {
     return null;

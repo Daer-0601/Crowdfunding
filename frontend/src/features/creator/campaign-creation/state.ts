@@ -9,6 +9,7 @@ import {
   type CampaignPlanningDraft,
   type WizardStep,
 } from './types.ts';
+import { LETTER_PATTERN } from './planningValidation.ts';
 
 export const INITIAL_PLANNING_DRAFT: CampaignPlanningDraft = {
   activities: [],
@@ -36,13 +37,31 @@ export function canProceedStep1(draft: CampaignCreationDraft): boolean {
   return draft.campaignType !== null;
 }
 
+/** Trims and collapses repeated whitespace; this is the value sent to the API. */
+export function normalizeCampaignTitle(title: string): string {
+  return title.trim().replace(/\s+/g, ' ');
+}
+
+export function getCampaignTitleError(title: string): string | null {
+  const normalized = normalizeCampaignTitle(title);
+  if (!normalized) return 'El nombre del proyecto es obligatorio.';
+  if (normalized.length < MIN_TITLE_LENGTH) {
+    return `El título debe tener al menos ${MIN_TITLE_LENGTH} caracteres.`;
+  }
+  if (normalized.length > MAX_TITLE_LENGTH) {
+    return `El título no puede exceder ${MAX_TITLE_LENGTH} caracteres.`;
+  }
+  if (!LETTER_PATTERN.test(normalized)) {
+    return 'El título debe contener texto, no solo números o símbolos.';
+  }
+  return null;
+}
+
 export function canProceedStep2(draft: CampaignCreationDraft): boolean {
-  const titleLength = draft.title.trim().length;
   const summaryLength = draft.shortSummary.trim().length;
 
   return (
-    titleLength >= MIN_TITLE_LENGTH &&
-    titleLength <= MAX_TITLE_LENGTH &&
+    getCampaignTitleError(draft.title) === null &&
     draft.category !== null &&
     draft.location.trim().length > 0 &&
     summaryLength >= MIN_SHORT_SUMMARY_LENGTH &&

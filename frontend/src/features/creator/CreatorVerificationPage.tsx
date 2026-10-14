@@ -10,6 +10,7 @@ import './CreatorVerificationPage.css';
 export interface CreatorVerificationPageProps {
   onNavigate?: (itemId: string) => void;
   onLogout?: () => void;
+  onSearchProjects?: (query: string) => void;
 }
 
 const STATUS_COPY: Record<string, string> = {
@@ -22,6 +23,7 @@ const STATUS_COPY: Record<string, string> = {
 export const CreatorVerificationPage: FC<CreatorVerificationPageProps> = ({
   onNavigate,
   onLogout,
+  onSearchProjects,
 }) => {
   const { user } = useAuth();
   const [isKycWizardOpen, setIsKycWizardOpen] = useState(false);
@@ -31,10 +33,11 @@ export const CreatorVerificationPage: FC<CreatorVerificationPageProps> = ({
   return (
     <DashboardLayout
       variant="creator"
-      activeItem="verification"
+      activeItem="creator-verification"
       userName={user?.fullName ?? 'Creador'}
       onNavigate={onNavigate}
       onLogout={onLogout}
+      onSearchSubmit={onSearchProjects}
     >
       <div className="creator-verify">
         <header className="creator-verify__header">

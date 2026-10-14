@@ -46,6 +46,7 @@ interface RouteLocation {
   detailBackRoute?: string;
   joinCode?: string | null;
   contributionId?: string | null;
+  projectsQuery?: string | null;
 }
 
 function parseLocation(pathname: string, search: string): RouteLocation {
@@ -105,7 +106,7 @@ function parseLocation(pathname: string, search: string): RouteLocation {
     cleanPath === '/creator/projects' ||
     cleanPath === '/creator-projects'
   ) {
-    return { route: 'creator-projects' };
+    return { route: 'creator-projects', projectsQuery: searchParams.get('q')?.trim() || null };
   }
   if (
     cleanPath === '/creador/verificacion' ||
@@ -172,6 +173,7 @@ function buildUrlPath(
     adminMenu?: string;
     joinCode?: string | null;
     contributionId?: string | null;
+    projectsQuery?: string | null;
   },
 ): string {
   switch (route) {
@@ -199,7 +201,9 @@ function buildUrlPath(
     case 'creator':
       return '/creador';
     case 'creator-projects':
-      return '/creador/proyectos';
+      return options?.projectsQuery
+        ? `/creador/proyectos?q=${encodeURIComponent(options.projectsQuery)}`
+        : '/creador/proyectos';
     case 'creator-verification':
       return '/creador/verificacion';
     case 'creator-campaign-create':
@@ -261,6 +265,9 @@ export const AppRouter: FC = () => {
   const [resumeContributionId, setResumeContributionId] = useState<string | null>(
     initialLoc.contributionId ?? null,
   );
+  const [creatorProjectsQuery, setCreatorProjectsQuery] = useState<string | null>(
+    initialLoc.projectsQuery ?? null,
+  );
   const [isCreateChoiceOpen, setIsCreateChoiceOpen] = useState(false);
   const [isGlobalCreateStoryOpen, setIsGlobalCreateStoryOpen] = useState(false);
 
@@ -286,6 +293,7 @@ export const AppRouter: FC = () => {
         backRoute?: string;
         replace?: boolean;
         contributionId?: string | null;
+        projectsQuery?: string | null;
         role?: UserRole;
       },
     ) => {
@@ -327,6 +335,10 @@ export const AppRouter: FC = () => {
         targetRoute === 'contribution-checkout' ? (options?.contributionId ?? null) : null;
       setResumeContributionId(nextContributionId);
 
+      const nextProjectsQuery =
+        targetRoute === 'creator-projects' ? options?.projectsQuery?.trim() || null : null;
+      setCreatorProjectsQuery(nextProjectsQuery);
+
       setCurrentRoute(targetRoute);
 
       // Synchronize browser history and URL bar
@@ -340,6 +352,7 @@ export const AppRouter: FC = () => {
           adminMenu: options?.adminMenu,
           joinCode: options?.joinCode ?? (targetRoute === 'organizations' ? currentJoinCode : undefined),
           contributionId: nextContributionId,
+          projectsQuery: nextProjectsQuery,
         });
 
         const statePayload = {
@@ -349,6 +362,7 @@ export const AppRouter: FC = () => {
           joinCode: options?.joinCode ?? null,
           backRoute: options?.backRoute ?? detailBackRoute,
           contributionId: nextContributionId,
+          projectsQuery: nextProjectsQuery,
         };
 
         if (options?.replace) {
@@ -376,6 +390,7 @@ export const AppRouter: FC = () => {
         setCurrentJoinCode(state.joinCode ?? null);
         setAdminInitialMenu(state.adminMenu);
         setResumeContributionId(state.contributionId ?? null);
+        setCreatorProjectsQuery(state.projectsQuery ?? null);
         if (state.detailBackRoute) {
           setDetailBackRoute(state.detailBackRoute);
         }
@@ -391,6 +406,7 @@ export const AppRouter: FC = () => {
         setCurrentJoinCode(parsed.joinCode ?? null);
         setAdminInitialMenu(parsed.adminMenu);
         setResumeContributionId(parsed.contributionId ?? null);
+        setCreatorProjectsQuery(parsed.projectsQuery ?? null);
         if (parsed.detailBackRoute) {
           setDetailBackRoute(parsed.detailBackRoute);
         }
@@ -411,6 +427,7 @@ export const AppRouter: FC = () => {
         adminMenu: adminInitialMenu,
         joinCode: currentJoinCode,
         contributionId: resumeContributionId,
+        projectsQuery: creatorProjectsQuery,
       });
       window.history.replaceState(
         {
@@ -420,6 +437,7 @@ export const AppRouter: FC = () => {
           joinCode: currentJoinCode,
           detailBackRoute,
           contributionId: resumeContributionId,
+          projectsQuery: creatorProjectsQuery,
         },
         '',
         url,
@@ -477,7 +495,14 @@ export const AppRouter: FC = () => {
     }
     if (itemId === 'logout') {
       handleLogout();
+      return;
     }
+    // Header links shared with other layouts (Explorar, Inicio, Cómo funciona...).
+    navigate(itemId);
+  };
+
+  const searchCreatorProjects = (query: string) => {
+    navigate('creator-projects', { projectsQuery: query });
   };
 
   const openCreateCampaign = () => {
@@ -596,11 +621,13 @@ export const AppRouter: FC = () => {
             onGoToVerification={() => navigate('creator-verification')}
             onNavigate={handleCreatorNavigate}
             onLogout={handleLogout}
+            onSearchProjects={searchCreatorProjects}
           />
         );
       case 'creator-projects':
         return (
           <CreatorProjectsPage
+            searchQuery={creatorProjectsQuery}
             onCreateProject={openCreateCampaign}
             onContinueCampaign={continueCampaign}
             onViewCampaign={(campaignId) =>
@@ -608,6 +635,7 @@ export const AppRouter: FC = () => {
             }
             onNavigate={handleCreatorNavigate}
             onLogout={handleLogout}
+            onSearchProjects={searchCreatorProjects}
           />
         );
       case 'creator-verification':
@@ -615,6 +643,7 @@ export const AppRouter: FC = () => {
           <CreatorVerificationPage
             onNavigate={handleCreatorNavigate}
             onLogout={handleLogout}
+            onSearchProjects={searchCreatorProjects}
           />
         );
       case 'creator-campaign-create':
@@ -627,6 +656,7 @@ export const AppRouter: FC = () => {
             }}
             onNavigate={handleCreatorNavigate}
             onLogout={handleLogout}
+            onSearchProjects={searchCreatorProjects}
           />
         );
       case 'sponsor':

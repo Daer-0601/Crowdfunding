@@ -5,6 +5,8 @@ import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
 import { useItemEditor } from '../hooks/useItemEditor.ts';
 import {
   EMPTY_REWARD_FORM,
+  MAX_REWARD_QUANTITY,
+  blockNonIntegerKeys,
   createLocalId,
   formatBob,
   formatIsoDate,
@@ -284,11 +286,13 @@ export function StepRewards({
                         type="number"
                         required
                         min={1}
+                        max={MAX_REWARD_QUANTITY}
                         step="1"
                         inputMode="numeric"
                         value={editor.values.availableQuantity}
                         placeholder="0"
                         error={editor.errors.availableQuantity}
+                        onKeyDown={blockNonIntegerKeys}
                         onChange={(event: ChangeEvent<HTMLInputElement>) =>
                           editor.setField('availableQuantity', event.target.value)
                         }

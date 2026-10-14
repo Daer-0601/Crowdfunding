@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react';
+import { useState } from 'react';
 import { Button, Input } from '../../../../shared/index.ts';
 import { CampaignCreationNav } from '../components/CampaignCreationNav.tsx';
 import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
@@ -12,7 +13,7 @@ import {
   type CampaignCategoryValue,
   type CampaignCreationDraft,
 } from '../types.ts';
-import { canProceedStep2 } from '../state.ts';
+import { canProceedStep2, getCampaignTitleError } from '../state.ts';
 import './StepGeneralInfo.css';
 
 export interface StepGeneralInfoProps {
@@ -32,12 +33,12 @@ export function StepGeneralInfo({
   onNext,
   onPrevious,
 }: StepGeneralInfoProps) {
+  const [titleTouched, setTitleTouched] = useState(false);
   const summaryLength = draft.shortSummary.trim().length;
-  const titleLength = draft.title.trim().length;
   const canContinue = canProceedStep2(draft);
   const titleError =
-    titleLength > 0 && titleLength < MIN_TITLE_LENGTH
-      ? `El título debe tener al menos ${MIN_TITLE_LENGTH} caracteres.`
+    titleTouched || draft.title.length > 0
+      ? getCampaignTitleError(draft.title) ?? undefined
       : undefined;
   const summaryError =
     draft.shortSummary.length > 0 && summaryLength < MIN_SHORT_SUMMARY_LENGTH
@@ -65,9 +66,10 @@ export function StepGeneralInfo({
               maxLength={MAX_TITLE_LENGTH}
               value={draft.title}
               placeholder="Nombre del proyecto"
-              helperText={`Mínimo ${MIN_TITLE_LENGTH} caracteres.`}
+              helperText={`Entre ${MIN_TITLE_LENGTH} y ${MAX_TITLE_LENGTH} caracteres, con al menos una letra.`}
               error={titleError}
               onChange={(event: ChangeEvent<HTMLInputElement>) => onChange({ title: event.target.value })}
+              onBlur={() => setTitleTouched(true)}
             />
 
             <div className="step-general-info__field">
