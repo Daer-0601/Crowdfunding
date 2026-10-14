@@ -354,11 +354,12 @@ export class CampaignController {
   public async createUpdate(
     @Param('id') campaignId: string,
     @Body() dto: CreateCampaignUpdateHttpDto,
-    @CurrentUser('id') userId: string,
+    @CurrentUser() user: { id: string; role: string },
   ): Promise<CampaignUpdateResponseDto> {
     return this.createCampaignUpdateUseCase.execute({
       campaignId,
-      authorUserId: userId,
+      authorUserId: user.id,
+      authorRole: user.role,
       title: dto.title,
       body: dto.body,
       imageUrl: dto.imageUrl,

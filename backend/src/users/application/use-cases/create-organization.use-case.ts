@@ -1,12 +1,17 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import type { CreateOrganizationDto, OrganizationResponseDto } from '../dto/organization.dto';
+import { containsSensitiveWords } from '../utils/sensitive-words.util';
 
 @Injectable()
 export class CreateOrganizationUseCase {
   constructor(private readonly prisma: PrismaService) {}
 
   public async execute(userId: string, dto: CreateOrganizationDto): Promise<OrganizationResponseDto> {
+    if (containsSensitiveWords(dto.legalName)) {
+      throw new BadRequestException('El nombre de la organización contiene lenguaje sensible o no apropiado.');
+    }
+
     // Generate unique tax_id if not provided
     const cleanTaxId = dto.taxId?.trim() || `NIT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 

@@ -91,4 +91,20 @@ describe('CreateCampaignUpdateUseCase', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(campaignUpdateRepository.save).not.toHaveBeenCalled();
   });
+
+  it('should allow admin to post updates even if not owner', async () => {
+    campaignRepository.findById.mockResolvedValue(mockCampaign);
+    campaignUpdateRepository.save.mockImplementation(async (update) => update);
+
+    const result = await useCase.execute({
+      campaignId: mockCampaign.getId(),
+      authorUserId: 'admin-user',
+      authorRole: 'admin',
+      title: 'Aviso del Administrador',
+      body: 'Esta campaña ha sido revisada y certificada por el equipo de Brotar.',
+    });
+
+    expect(result.title).toBe('Aviso del Administrador');
+    expect(campaignUpdateRepository.save).toHaveBeenCalled();
+  });
 });

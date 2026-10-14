@@ -5,6 +5,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateCampaignUpdateHttpDto {
@@ -20,8 +21,9 @@ export class CreateCampaignUpdateHttpDto {
   body: string;
 
   @IsOptional()
+  @ValidateIf((o) => o.imageUrl !== null && o.imageUrl !== undefined && o.imageUrl !== '')
   @IsString({ message: 'La URL de la imagen debe ser una cadena de texto.' })
-  imageUrl?: string;
+  imageUrl?: string | null;
 
   @IsOptional()
   @IsString({ message: 'La visibilidad debe ser una cadena de texto.' })

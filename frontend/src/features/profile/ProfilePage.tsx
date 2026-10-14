@@ -37,6 +37,7 @@ import { useToast } from '../../shared/context/ToastContext.tsx';
 import { CreateOrganizationModal } from './components/CreateOrganizationModal.tsx';
 import { JoinOrganizationModal } from './components/JoinOrganizationModal.tsx';
 import { ManageOrganizationModal } from './components/ManageOrganizationModal.tsx';
+import { OrganizationMiniSocialRow } from './components/OrganizationSocialLinksSection.tsx';
 import './ProfilePage.css';
 
 export interface ProfilePageProps {
@@ -67,6 +68,10 @@ export const ProfilePage: FC<ProfilePageProps> = ({
     return initialTab;
   });
 
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
   // User Profile State
   const [userProfile, setUserProfile] = useState<UserDto | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -74,6 +79,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
   // Phone editing state
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [phoneDraft, setPhoneDraft] = useState('');
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [isSavingPhone, setIsSavingPhone] = useState(false);
 
   // Password reset request state
@@ -234,11 +240,20 @@ export const ProfilePage: FC<ProfilePageProps> = ({
   // Handle Save Phone
   const handleSavePhone = async () => {
     if (isSavingPhone) return;
+
+    const cleanPhone = phoneDraft.trim();
+    const PHONE_REGEX = /^(\+?[1-9]\d{0,3}[- ]?)?([67]\d{7}|\d{7,14})$/;
+    if (cleanPhone && !PHONE_REGEX.test(cleanPhone)) {
+      setPhoneError('Número inválido. Usa 8 dígitos (ej. 70123456) o formato internacional (+591 70123456).');
+      return;
+    }
+
+    setPhoneError(null);
     setIsSavingPhone(true);
 
     try {
       const updated = await usersApi.updateProfile({
-        phone: phoneDraft.trim() || null,
+        phone: cleanPhone || null,
       });
       setUserProfile(updated);
       await refreshUser();
@@ -442,7 +457,14 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 
           {/* Impact & Activity Quick Metrics */}
           <div className="brotar-profile-metrics">
-            <div className="brotar-profile-metric-card">
+            <div
+              className="brotar-profile-metric-card brotar-profile-metric-card--clickable"
+              onClick={() => setActiveTab('organizaciones')}
+              role="button"
+              tabIndex={0}
+              title="Ir a Mis Equipos / Organizaciones"
+              style={{ cursor: 'pointer' }}
+            >
               <div className="brotar-profile-metric-icon">
                 <Building2 size={18} />
               </div>
@@ -578,6 +600,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                       className="brotar-phone-action-btn"
                       onClick={() => {
                         setPhoneDraft(userProfile?.phone || '');
+                        setPhoneError(null);
                         setIsEditingPhone(true);
                       }}
                     >
@@ -599,10 +622,27 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                         type="tel"
                         placeholder="Ej: +591 70000000"
                         value={phoneDraft}
-                        onChange={(e) => setPhoneDraft(e.target.value)}
-                        className="brotar-phone-input"
+                        onChange={(e) => {
+                          setPhoneDraft(e.target.value);
+                          if (phoneError) setPhoneError(null);
+                        }}
+                        className={`brotar-phone-input ${phoneError ? 'is-invalid' : ''}`}
                         autoFocus
                       />
+                      {phoneError && (
+                        <span
+                          className="brotar-phone-error-msg"
+                          style={{
+                            color: '#dc2626',
+                            fontSize: '0.78rem',
+                            marginTop: '4px',
+                            display: 'block',
+                            fontWeight: 500,
+                          }}
+                        >
+                          {phoneError}
+                        </span>
+                      )}
                       <div className="brotar-phone-actions-row">
                         <button
                           type="button"
@@ -620,7 +660,10 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                         <button
                           type="button"
                           className="brotar-phone-cancel-btn"
-                          onClick={() => setIsEditingPhone(false)}
+                          onClick={() => {
+                            setIsEditingPhone(false);
+                            setPhoneError(null);
+                          }}
                         >
                           Cancelar
                         </button>
@@ -790,6 +833,9 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                           )}
                         </button>
                       </div>
+
+                      {/* Mini Social Badges if configured */}
+                      <OrganizationMiniSocialRow socialLinks={org.socialLinks} />
                     </div>
 
                     {/* Card Footer */}

@@ -41,11 +41,54 @@ export interface OrganizationMemberDto {
   joinedAt: string;
 }
 
+export class OrganizationSocialLinksDto {
+  @IsOptional()
+  @IsString()
+  whatsapp?: string;
+
+  @IsOptional()
+  @IsString()
+  instagram?: string;
+
+  @IsOptional()
+  @IsString()
+  facebook?: string;
+
+  @IsOptional()
+  @IsString()
+  youtube?: string;
+
+  @IsOptional()
+  @IsString()
+  tiktok?: string;
+}
+
+export class UpdateOrganizationDto {
+  @IsOptional()
+  @IsString()
+  @Length(2, 150, { message: 'El nombre debe tener entre 2 y 150 caracteres' })
+  legalName?: string;
+
+  @IsOptional()
+  @IsString()
+  address?: string;
+
+  @IsOptional()
+  socialLinks?: OrganizationSocialLinksDto;
+}
+
 export interface OrganizationResponseDto {
   id: string;
   legalName: string;
   taxId: string;
   address: string | null;
+  socialLinks?: {
+    whatsapp?: string;
+    instagram?: string;
+    facebook?: string;
+    youtube?: string;
+    tiktok?: string;
+  };
   inviteCode: string;
   inviteLink: string;
   createdAt: string;

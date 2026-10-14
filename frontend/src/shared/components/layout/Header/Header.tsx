@@ -2,7 +2,7 @@
 import type { FC } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import './HeaderGreen.css';
-import { Leaf, Search, Bell, Menu, X, User as UserIcon, LogOut, LayoutDashboard, FolderKanban, Building2, UserCircle } from 'lucide-react';
+import { Leaf, Search, Bell, Menu, X, User as UserIcon, LogOut, LayoutDashboard, FolderKanban, Building2, UserCircle, ShieldCheck } from 'lucide-react';
 import { Button } from '../../ui/Button/index.ts';
 
 export type HeaderVariant = 'public' | 'creator' | 'sponsor' | 'admin';
@@ -18,6 +18,7 @@ export interface HeaderProps {
   activeItem?: string;
   userName?: string;
   userRoleLabel?: string;
+  userRole?: string;
   isAuthenticated?: boolean;
   onNavigate?: (itemId: string) => void;
   onLogout?: () => void;
@@ -35,10 +36,11 @@ const NAV_BY_VARIANT: Record<HeaderVariant, HeaderNavItem[]> = {
     { id: 'creator', label: 'Panel' },
     { id: 'creator-projects', label: 'Mis proyectos' },
     { id: 'creator-verification', label: 'Verificación' },
+    { id: 'explore-feed', label: 'Explorar' },
   ],
   sponsor: [
     { id: 'sponsor', label: 'Panel' },
-    { id: 'explore-projects', label: 'Explorar' },
+    { id: 'explore-feed', label: 'Explorar' },
   ],
   admin: [
     { id: 'administration', label: 'Revisión y Verificación' },
@@ -57,6 +59,7 @@ export const Header: FC<HeaderProps> = ({
   activeItem,
   userName = 'Usuario',
   userRoleLabel,
+  userRole,
   isAuthenticated = false,
   onNavigate,
   onLogout,
@@ -71,7 +74,9 @@ export const Header: FC<HeaderProps> = ({
   const items = NAV_BY_VARIANT[variant] || NAV_BY_VARIANT.public;
   const roleLabel = userRoleLabel ?? ROLE_LABEL[variant];
   const isPublic = variant === 'public';
-  const isAdmin = variant === 'admin';
+  const isAdmin = variant === 'admin' || userRole === 'admin';
+  const isCreatorRole = userRole === 'creator' || variant === 'creator';
+  const isSponsorRole = userRole === 'sponsor' || (!isCreatorRole && !isAdmin);
 
   // Close user dropdown on outside click
   useEffect(() => {
@@ -237,32 +242,49 @@ export const Header: FC<HeaderProps> = ({
                     <span>Mis Organizaciones</span>
                   </button>
 
-                  <button
-                    type="button"
-                    className="brotar-header__dropdown-item"
-                    onClick={() => handleNav('creator')}
-                  >
-                    <LayoutDashboard size={15} />
-                    <span>Panel de Creador</span>
-                  </button>
+                  {isCreatorRole && (
+                    <>
+                      <button
+                        type="button"
+                        className="brotar-header__dropdown-item"
+                        onClick={() => handleNav('creator')}
+                      >
+                        <LayoutDashboard size={15} />
+                        <span>Panel de Creador</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    className="brotar-header__dropdown-item"
-                    onClick={() => handleNav('creator-projects')}
-                  >
-                    <FolderKanban size={15} />
-                    <span>Mis proyectos</span>
-                  </button>
+                      <button
+                        type="button"
+                        className="brotar-header__dropdown-item"
+                        onClick={() => handleNav('creator-projects')}
+                      >
+                        <FolderKanban size={15} />
+                        <span>Mis proyectos</span>
+                      </button>
+                    </>
+                  )}
 
-                  <button
-                    type="button"
-                    className="brotar-header__dropdown-item"
-                    onClick={() => handleNav('sponsor')}
-                  >
-                    <UserIcon size={15} />
-                    <span>Mi impacto</span>
-                  </button>
+                  {isSponsorRole && (
+                    <button
+                      type="button"
+                      className="brotar-header__dropdown-item"
+                      onClick={() => handleNav('sponsor')}
+                    >
+                      <UserIcon size={15} />
+                      <span>Mi impacto</span>
+                    </button>
+                  )}
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      className="brotar-header__dropdown-item"
+                      onClick={() => handleNav('administration')}
+                    >
+                      <ShieldCheck size={15} />
+                      <span>Panel de Administración</span>
+                    </button>
+                  )}
 
                   <div className="brotar-header__dropdown-divider" />
 
@@ -366,27 +388,42 @@ export const Header: FC<HeaderProps> = ({
                 >
                   Mis Organizaciones
                 </button>
-                <button
-                  type="button"
-                  className="brotar-header__mobile-link"
-                  onClick={() => handleNav('creator')}
-                >
-                  Panel de Creador
-                </button>
-                <button
-                  type="button"
-                  className="brotar-header__mobile-link"
-                  onClick={() => handleNav('creator-projects')}
-                >
-                  Mis proyectos
-                </button>
-                <button
-                  type="button"
-                  className="brotar-header__mobile-link"
-                  onClick={() => handleNav('sponsor')}
-                >
-                  Mi impacto
-                </button>
+                {isCreatorRole && (
+                  <>
+                    <button
+                      type="button"
+                      className="brotar-header__mobile-link"
+                      onClick={() => handleNav('creator')}
+                    >
+                      Panel de Creador
+                    </button>
+                    <button
+                      type="button"
+                      className="brotar-header__mobile-link"
+                      onClick={() => handleNav('creator-projects')}
+                    >
+                      Mis proyectos
+                    </button>
+                  </>
+                )}
+                {isSponsorRole && (
+                  <button
+                    type="button"
+                    className="brotar-header__mobile-link"
+                    onClick={() => handleNav('sponsor')}
+                  >
+                    Mi impacto
+                  </button>
+                )}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className="brotar-header__mobile-link"
+                    onClick={() => handleNav('administration')}
+                  >
+                    Panel de Administración
+                  </button>
+                )}
                 {onLogout ? (
                   <button
                     type="button"

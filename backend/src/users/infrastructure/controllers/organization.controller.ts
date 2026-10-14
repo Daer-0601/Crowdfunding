@@ -12,12 +12,14 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { CreateOrganizationDto, JoinOrganizationDto, UpdateMemberRoleDto, OrganizationResponseDto } from '../../application/dto/organization.dto';
+import { CreateOrganizationDto, JoinOrganizationDto, UpdateMemberRoleDto, UpdateOrganizationDto, OrganizationResponseDto } from '../../application/dto/organization.dto';
 import { CreateOrganizationUseCase } from '../../application/use-cases/create-organization.use-case';
 import { GetMyOrganizationsUseCase } from '../../application/use-cases/get-my-organizations.use-case';
 import { GetOrganizationByIdUseCase } from '../../application/use-cases/get-organization-by-id.use-case';
 import { JoinOrganizationByCodeUseCase } from '../../application/use-cases/join-organization-by-code.use-case';
 import { UpdateOrganizationMemberUseCase } from '../../application/use-cases/update-organization-member.use-case';
+import { UpdateOrganizationUseCase } from '../../application/use-cases/update-organization.use-case';
+import { DeleteOrganizationUseCase } from '../../application/use-cases/delete-organization.use-case';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { CurrentUser } from '../decorators/current-user.decorator';
 
@@ -30,6 +32,8 @@ export class OrganizationController {
     private readonly getOrganizationByIdUseCase: GetOrganizationByIdUseCase,
     private readonly joinOrganizationByCodeUseCase: JoinOrganizationByCodeUseCase,
     private readonly updateOrganizationMemberUseCase: UpdateOrganizationMemberUseCase,
+    private readonly updateOrganizationUseCase: UpdateOrganizationUseCase,
+    private readonly deleteOrganizationUseCase: DeleteOrganizationUseCase,
   ) {}
 
   @Get('my')
@@ -67,6 +71,16 @@ export class OrganizationController {
     return this.getOrganizationByIdUseCase.execute(id, userId);
   }
 
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard)
+  public async updateOrganization(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpdateOrganizationDto,
+  ): Promise<OrganizationResponseDto> {
+    return this.updateOrganizationUseCase.execute(userId, id, dto);
+  }
+
   @Patch(':id/members/:targetUserId')
   @UseGuards(JwtAuthGuard)
   public async updateMemberRole(
@@ -86,5 +100,15 @@ export class OrganizationController {
     @CurrentUser('id') currentUserId: string,
   ): Promise<OrganizationResponseDto> {
     return this.updateOrganizationMemberUseCase.removeMember(currentUserId, id, targetUserId);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  public async deleteOrganization(
+    @Param('id') id: string,
+    @CurrentUser('id') currentUserId: string,
+  ): Promise<void> {
+    return this.deleteOrganizationUseCase.execute(currentUserId, id);
   }
 }

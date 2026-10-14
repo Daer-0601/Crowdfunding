@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import type { OrganizationResponseDto } from '../dto/organization.dto';
+import { parseOrgAddressAndSocial } from '../utils/organization-social.util';
 
 @Injectable()
 export class GetOrganizationByIdUseCase {
@@ -34,6 +35,17 @@ export class GetOrganizationByIdUseCase {
       throw new NotFoundException('Organización no encontrada');
     }
 
+    if (org.address && org.address.trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(org.address);
+        if (parsed.isDissolved) {
+          throw new NotFoundException('Esta organización ha sido disuelta');
+        }
+      } catch (e) {
+        if (e instanceof NotFoundException) throw e;
+      }
+    }
+
     const myMembership = currentUserId
       ? org.organization_members.find((m) => m.user_id === currentUserId)
       : undefined;
@@ -49,11 +61,14 @@ export class GetOrganizationByIdUseCase {
       joinedAt: m.created_at.toISOString(),
     }));
 
+    const { address: cleanAddress, socialLinks } = parseOrgAddressAndSocial(org.address);
+
     return {
       id: org.id,
       legalName: org.legal_name,
       taxId: org.tax_id,
-      address: org.address,
+      address: cleanAddress,
+      socialLinks,
       inviteCode,
       inviteLink: `/organizaciones/unirse?codigo=${inviteCode}`,
       createdAt: org.created_at.toISOString(),
