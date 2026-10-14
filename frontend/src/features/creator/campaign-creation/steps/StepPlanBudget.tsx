@@ -7,10 +7,18 @@ import {
   BUDGET_CATEGORY_OPTIONS,
   EMPTY_ACTIVITY_FORM,
   EMPTY_BUDGET_FORM,
+  MAX_ACTIVITIES,
+  MAX_ACTIVITY_DESCRIPTION_LENGTH,
+  MAX_ACTIVITY_NAME_LENGTH,
+  MAX_BUDGET_AMOUNT,
   MAX_BUDGET_CONCEPT_LENGTH,
+  MAX_BUDGET_ITEMS,
+  blockNonDecimalKeys,
   createLocalId,
   formatBob,
   formatIsoDate,
+  maxPlanIsoDate,
+  todayIsoDate,
   validateActivity,
   validateBudgetItem,
 } from '../planningValidation.ts';
@@ -44,6 +52,10 @@ export function StepPlanBudget({
 
   const totalBudget = budgetItems.reduce((sum, item) => sum + item.amount, 0);
   const exceedsGoal = goalAmount !== null && goalAmount > 0 && totalBudget > goalAmount;
+  const activityLimitReached = !activityEditor.editingId && activities.length >= MAX_ACTIVITIES;
+  const budgetLimitReached = !budgetEditor.editingId && budgetItems.length >= MAX_BUDGET_ITEMS;
+  const minDate = todayIsoDate();
+  const maxDate = maxPlanIsoDate();
 
   const saveActivity = () => {
     activityEditor.submit((values, editingId) => {
@@ -198,7 +210,7 @@ export function StepPlanBudget({
                     label="Actividad o fase"
                     name="plan-activity-name"
                     required
-                    maxLength={120}
+                    maxLength={MAX_ACTIVITY_NAME_LENGTH}
                     value={activityEditor.values.name}
                     placeholder="Nombre de la actividad"
                     error={activityEditor.errors.name}
@@ -212,15 +224,19 @@ export function StepPlanBudget({
                     </label>
                     <textarea
                       id="plan-activity-description"
-                      className="wizard-textarea"
+                      className={`wizard-textarea ${activityEditor.errors.description ? 'wizard-textarea--error' : ''}`}
                       rows={3}
-                      maxLength={500}
+                      maxLength={MAX_ACTIVITY_DESCRIPTION_LENGTH}
                       value={activityEditor.values.description}
                       placeholder="Qué se realizará en esta fase"
+                      aria-invalid={Boolean(activityEditor.errors.description)}
                       onChange={(event) =>
                         activityEditor.setField('description', event.target.value)
                       }
                     />
+                    {activityEditor.errors.description ? (
+                      <span className="wizard-field__error">{activityEditor.errors.description}</span>
+                    ) : null}
                   </div>
                   <div className="wizard-form__row">
                     <Input
@@ -228,6 +244,8 @@ export function StepPlanBudget({
                       name="plan-activity-start"
                       type="date"
                       required
+                      min={minDate}
+                      max={maxDate}
                       value={activityEditor.values.startDate}
                       error={activityEditor.errors.startDate}
                       onChange={(event: ChangeEvent<HTMLInputElement>) =>
@@ -239,7 +257,8 @@ export function StepPlanBudget({
                       name="plan-activity-end"
                       type="date"
                       required
-                      min={activityEditor.values.startDate || undefined}
+                      min={activityEditor.values.startDate || minDate}
+                      max={maxDate}
                       value={activityEditor.values.endDate}
                       error={activityEditor.errors.endDate}
                       onChange={(event: ChangeEvent<HTMLInputElement>) =>
@@ -253,10 +272,19 @@ export function StepPlanBudget({
                         Cancelar
                       </Button>
                     ) : null}
-                    <Button variant="secondary" onClick={saveActivity}>
+                    <Button
+                      variant="secondary"
+                      onClick={saveActivity}
+                      disabled={activityLimitReached}
+                    >
                       {activityEditor.editingId ? 'Guardar cambios' : 'Añadir actividad'}
                     </Button>
                   </div>
+                  {activityLimitReached ? (
+                    <p className="wizard-note wizard-note--warning">
+                      Alcanzaste el máximo de {MAX_ACTIVITIES} actividades.
+                    </p>
+                  ) : null}
                 </div>
               </section>
 
@@ -362,9 +390,11 @@ export function StepPlanBudget({
                     name="budget-amount"
                     type="number"
                     required
-                    min={0}
+                    min={0.01}
+                    max={MAX_BUDGET_AMOUNT}
                     step="0.01"
                     inputMode="decimal"
+                    onKeyDown={blockNonDecimalKeys}
                     value={budgetEditor.values.amount}
                     placeholder="0"
                     error={budgetEditor.errors.amount}
@@ -378,10 +408,19 @@ export function StepPlanBudget({
                         Cancelar
                       </Button>
                     ) : null}
-                    <Button variant="secondary" onClick={saveBudgetItem}>
+                    <Button
+                      variant="secondary"
+                      onClick={saveBudgetItem}
+                      disabled={budgetLimitReached}
+                    >
                       {budgetEditor.editingId ? 'Guardar cambios' : 'Añadir gasto'}
                     </Button>
                   </div>
+                  {budgetLimitReached ? (
+                    <p className="wizard-note wizard-note--warning">
+                      Alcanzaste el máximo de {MAX_BUDGET_ITEMS} gastos.
+                    </p>
+                  ) : null}
                 </div>
               </section>
             </div>

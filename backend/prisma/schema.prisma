@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // One JOIN query per read instead of one query per relation (each round trip to the DB is ~200 ms).
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {

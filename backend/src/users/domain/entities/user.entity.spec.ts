@@ -28,6 +28,35 @@ describe('User Domain Entity', () => {
     }).toThrow('no tiene un formato válido');
   });
 
+  it('should normalize repeated spaces in the full name', () => {
+    const user = User.create({
+      email: 'ana@example.com',
+      passwordHash: 'hashed',
+      fullName: '  Ana   María  Pérez ',
+    });
+    expect(user.getFullName()).toBe('Ana María Pérez');
+  });
+
+  it.each(['Cooperativa 21 de Marzo', "Agro & Cía. (S.R.L.) O'Neil-Ñ"])(
+    'should accept the full name "%s"',
+    (fullName) => {
+      expect(() =>
+        User.create({ email: 'x@example.com', passwordHash: 'hashed', fullName }),
+      ).not.toThrow();
+    },
+  );
+
+  it.each([
+    ['12345', 'empezar con una letra'],
+    ['Juan@#!', 'empezar con una letra'],
+    ['A1-', 'al menos 2 letras'],
+    ['Al', 'al menos 3 caracteres'],
+  ])('should reject the full name "%s"', (fullName, message) => {
+    expect(() =>
+      User.create({ email: 'x@example.com', passwordHash: 'hashed', fullName }),
+    ).toThrow(message);
+  });
+
   it('should allow updating KYC status to verified', () => {
     const user = User.create({
       email: 'creador@brotar.org',

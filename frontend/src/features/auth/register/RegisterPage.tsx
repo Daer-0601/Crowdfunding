@@ -7,6 +7,7 @@ import { homeRouteForRole } from '../utils/roleHome.ts';
 import type { UserRole } from '../../../shared/types/index.ts';
 import { getApiErrorMessage } from '../utils/getApiErrorMessage.ts';
 import {
+  normalizeFullName,
   validateEmail,
   validateFullName,
   validatePassword,
@@ -74,7 +75,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
     setIsSubmitting(true);
     try {
       const user = await register({
-        fullName: fullName.trim(),
+        fullName: normalizeFullName(fullName),
         email: email.trim(),
         password,
         role,
@@ -105,7 +106,8 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
             <input
               id="reg-name"
               type="text"
-              placeholder="Tu nombre"
+              placeholder="Ej. Ana Pérez o Fundación Río Verde"
+              maxLength={100}
               value={fullName}
               onChange={(e) => {
                 setFullName(e.target.value);
