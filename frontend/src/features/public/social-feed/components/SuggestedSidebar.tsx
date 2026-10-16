@@ -26,7 +26,7 @@ export const SuggestedSidebar: FC<SuggestedSidebarProps> = ({
           <button
             type="button"
             className="brotar-sidebar-see-all-btn"
-            onClick={() => onNavigate('explore-projects')}
+            onClick={() => onNavigate('explore-catalog')}
           >
             Ver catálogo
           </button>

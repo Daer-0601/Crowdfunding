@@ -24,8 +24,10 @@ import {
   formatCompactMoney,
   formatDate,
   formatMoney,
+  paymentMethodLabels,
   paymentStatusLabels,
   paymentStatusTone,
+  paymentTypeLabels,
 } from './financeLabels.ts';
 import './FinanceModule.css';
 
@@ -38,44 +40,100 @@ export const AdminFinanceView: FC = () => {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  // El resumen (5 agregaciones) se carga aparte: buscar o paginar solo pide la
+  // pagina de pagos, en vez de recalcular todo el resumen cada vez (QA finanzas).
+  const loadSummary = useCallback(async () => {
     try {
-      const [summaryData, paymentsData] = await Promise.all([
-        financeApi.getSummary(),
-        financeApi.listPayments({ search: search || undefined, page, limit: PAGE_SIZE }),
-      ]);
-      setSummary(summaryData);
-      setPayments(paymentsData);
-      setError(null);
+      setSummary(await financeApi.getSummary());
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo cargar el resumen financiero.'));
+    }
+  }, []);
+
+  const loadPayments = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      setPayments(
+        await financeApi.listPayments({ search: search || undefined, page, limit: PAGE_SIZE }),
+      );
+      setError(null);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudieron cargar los pagos.'));
     } finally {
       setIsLoading(false);
     }
   }, [search, page]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), search ? 350 : 0);
-    return () => clearTimeout(timer);
-  }, [load, search]);
+  const load = useCallback(async () => {
+    await Promise.all([loadSummary(), loadPayments()]);
+  }, [loadSummary, loadPayments]);
 
-  const exportCsv = () => {
-    if (!payments) return;
-    downloadCsv(
-      `brotar-pagos-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['Proyecto', 'Patrocinador', 'Fecha', 'Monto', 'Moneda', 'Estado'],
-      payments.items.map((payment) => [
-        payment.campaignTitle,
-        payment.sponsorName,
-        formatDate(payment.paidAt ?? payment.createdAt),
-        payment.amount,
-        payment.currency,
-        paymentStatusLabels[payment.status],
-      ]),
-    );
+  useEffect(() => {
+    void loadSummary();
+  }, [loadSummary]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void loadPayments(), search ? 350 : 0);
+    return () => clearTimeout(timer);
+  }, [loadPayments, search]);
+
+  /** Exporta TODOS los pagos que coinciden con la busqueda, no solo la pagina visible. */
+  const exportCsv = async () => {
+    if (!payments || payments.total === 0) return;
+    setIsExporting(true);
+    try {
+      const all: Payment[] = [];
+      const limit = 100;
+      for (let exportPage = 1; ; exportPage += 1) {
+        const chunk = await financeApi.listPayments({
+          search: search || undefined,
+          page: exportPage,
+          limit,
+        });
+        all.push(...chunk.items);
+        if (all.length >= chunk.total || chunk.items.length < limit) break;
+      }
+      downloadCsv(
+        `brotar-pagos-${new Date().toISOString().slice(0, 10)}.csv`,
+        [
+          'Proyecto',
+          'Patrocinador',
+          'Fecha',
+          'Tipo',
+          'Recompensa',
+          'Método',
+          'Código de operación',
+          'Monto',
+          'Comisión',
+          'Neto al proyecto',
+          'Moneda',
+          'Estado',
+          'Motivo de rechazo',
+        ],
+        all.map((payment) => [
+          payment.campaignTitle,
+          payment.sponsorName,
+          formatDate(payment.paidAt ?? payment.createdAt),
+          paymentTypeLabels[payment.contributionType] ?? payment.contributionType,
+          payment.rewardTitle ?? '',
+          payment.paymentMethod ? (paymentMethodLabels[payment.paymentMethod] ?? payment.paymentMethod) : '',
+          payment.gatewayReference ?? '',
+          payment.amount,
+          payment.commissionAmount,
+          payment.netAmount,
+          payment.currency,
+          paymentStatusLabels[payment.status],
+          payment.failureReason ?? '',
+        ]),
+      );
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudo exportar el CSV.'));
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const totalPages = payments ? Math.max(1, Math.ceil(payments.total / payments.limit)) : 1;
@@ -93,11 +151,11 @@ export const AdminFinanceView: FC = () => {
           <button
             type="button"
             className="brotar-finance__btn"
-            onClick={exportCsv}
-            disabled={!payments || payments.items.length === 0}
+            onClick={() => void exportCsv()}
+            disabled={!payments || payments.items.length === 0 || isExporting}
           >
             <Download size={16} />
-            Exportar CSV
+            {isExporting ? 'Exportando…' : 'Exportar CSV'}
           </button>
           <button
             type="button"
@@ -196,7 +254,10 @@ export const AdminFinanceView: FC = () => {
                 <th>Proyecto</th>
                 <th>Patrocinador</th>
                 <th>Fecha</th>
+                <th>Tipo / método</th>
                 <th className="is-numeric">Monto</th>
+                <th className="is-numeric">Comisión</th>
+                <th className="is-numeric">Neto</th>
                 <th>Estado</th>
               </tr>
             </thead>
@@ -205,18 +266,37 @@ export const AdminFinanceView: FC = () => {
                 <tr key={payment.id}>
                   <td>
                     <strong>{payment.campaignTitle}</strong>
+                    {payment.gatewayReference ? (
+                      <span className="brotar-finance__cell-sub">{payment.gatewayReference}</span>
+                    ) : null}
                   </td>
                   <td>{payment.sponsorName}</td>
                   <td>{formatDate(payment.paidAt ?? payment.createdAt)}</td>
+                  <td>
+                    {paymentTypeLabels[payment.contributionType] ?? payment.contributionType}
+                    <span className="brotar-finance__cell-sub">
+                      {payment.rewardTitle
+                        ? payment.rewardTitle
+                        : payment.paymentMethod
+                          ? (paymentMethodLabels[payment.paymentMethod] ?? payment.paymentMethod)
+                          : 'Sin pago'}
+                    </span>
+                  </td>
                   <td className="is-numeric brotar-finance__amount-strong">
                     {formatMoney(payment.amount, payment.currency)}
                   </td>
+                  <td className="is-numeric">{formatMoney(payment.commissionAmount, payment.currency)}</td>
+                  <td className="is-numeric">{formatMoney(payment.netAmount, payment.currency)}</td>
                   <td>
                     <span
                       className={`brotar-finance__badge brotar-finance__badge--${paymentStatusTone[payment.status]}`}
+                      title={payment.failureReason ?? undefined}
                     >
                       {paymentStatusLabels[payment.status]}
                     </span>
+                    {payment.failureReason ? (
+                      <span className="brotar-finance__cell-sub">{payment.failureReason}</span>
+                    ) : null}
                   </td>
                 </tr>
               ))}

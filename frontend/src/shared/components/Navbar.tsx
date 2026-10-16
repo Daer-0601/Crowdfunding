@@ -9,6 +9,8 @@ export interface NavbarProps {
   userRoleLabel?: string;
   userRole?: string;
   onLogout?: () => void;
+  /** Busqueda del header: abre el catalogo filtrado por el texto. */
+  onSearchSubmit?: (query: string) => void;
 }
 
 export const Navbar: FC<NavbarProps> = ({
@@ -19,6 +21,7 @@ export const Navbar: FC<NavbarProps> = ({
   userRoleLabel,
   userRole,
   onLogout,
+  onSearchSubmit,
 }) => {
   return (
     <Header
@@ -30,6 +33,7 @@ export const Navbar: FC<NavbarProps> = ({
       userRoleLabel={userRoleLabel}
       userRole={userRole}
       onLogout={isAuthenticated ? onLogout : undefined}
+      onSearchSubmit={onSearchSubmit}
     />
   );
 };

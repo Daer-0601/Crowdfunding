@@ -23,6 +23,7 @@ import {
   AdminKycVerificationPage,
   ContributionCheckoutPage,
   ProfilePage,
+  TrustInfoPage,
 } from '../../features/index.ts';
 import { useAuth } from '../../features/auth/context/useAuth.ts';
 import type { UserRole } from '../../shared/types/index.ts';
@@ -47,6 +48,9 @@ interface RouteLocation {
   joinCode?: string | null;
   contributionId?: string | null;
   projectsQuery?: string | null;
+  catalogQuery?: string | null;
+  /** El checkout se abrio desde el detalle del proyecto: "volver" regresa en el historial. */
+  cameFromDetail?: boolean;
 }
 
 function parseLocation(pathname: string, search: string): RouteLocation {
@@ -61,7 +65,7 @@ function parseLocation(pathname: string, search: string): RouteLocation {
     cleanPath === '/explorar/catalogo' ||
     (cleanPath === '/explorar' && searchParams.get('vista') === 'catalogo')
   ) {
-    return { route: 'explore-catalog' };
+    return { route: 'explore-catalog', catalogQuery: searchParams.get('q')?.trim() || null };
   }
   if (
     cleanPath === '/explorar' ||
@@ -82,6 +86,15 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   }
   if (cleanPath === '/campanas' || cleanPath === '/campaigns') {
     return { route: 'campaigns' };
+  }
+  if (cleanPath === '/verificacion' || cleanPath === '/verification') {
+    return { route: 'verification' };
+  }
+  if (cleanPath === '/preguntas-frecuentes' || cleanPath === '/faq') {
+    return { route: 'faq' };
+  }
+  if (cleanPath === '/terminos' || cleanPath === '/terms') {
+    return { route: 'terms' };
   }
   if (cleanPath === '/como-funciona' || cleanPath === '/how-it-works') {
     return { route: 'how-it-works' };
@@ -148,7 +161,7 @@ function parseLocation(pathname: string, search: string): RouteLocation {
     return {
       route: 'contribution-checkout',
       campaignId: parts[2] || null,
-      detailBackRoute: 'project-detail',
+      detailBackRoute: 'explore-projects',
       contributionId: searchParams.get('aporte'),
     };
   }
@@ -174,6 +187,7 @@ function buildUrlPath(
     joinCode?: string | null;
     contributionId?: string | null;
     projectsQuery?: string | null;
+    catalogQuery?: string | null;
   },
 ): string {
   switch (route) {
@@ -183,7 +197,15 @@ function buildUrlPath(
     case 'explore-feed':
       return '/explorar';
     case 'explore-catalog':
-      return '/explorar/campanas';
+      return options?.catalogQuery
+        ? `/explorar/campanas?q=${encodeURIComponent(options.catalogQuery)}`
+        : '/explorar/campanas';
+    case 'verification':
+      return '/verificacion';
+    case 'faq':
+      return '/preguntas-frecuentes';
+    case 'terms':
+      return '/terminos';
     case 'project-detail':
       return options?.campaignId ? `/proyectos/${options.campaignId}` : '/explorar';
     case 'campaigns':
@@ -268,6 +290,7 @@ export const AppRouter: FC = () => {
   const [creatorProjectsQuery, setCreatorProjectsQuery] = useState<string | null>(
     initialLoc.projectsQuery ?? null,
   );
+  const [catalogQuery, setCatalogQuery] = useState<string | null>(initialLoc.catalogQuery ?? null);
   const [isCreateChoiceOpen, setIsCreateChoiceOpen] = useState(false);
   const [isGlobalCreateStoryOpen, setIsGlobalCreateStoryOpen] = useState(false);
 
@@ -294,6 +317,7 @@ export const AppRouter: FC = () => {
         replace?: boolean;
         contributionId?: string | null;
         projectsQuery?: string | null;
+        catalogQuery?: string | null;
         role?: UserRole;
       },
     ) => {
@@ -339,6 +363,15 @@ export const AppRouter: FC = () => {
         targetRoute === 'creator-projects' ? options?.projectsQuery?.trim() || null : null;
       setCreatorProjectsQuery(nextProjectsQuery);
 
+      const nextCatalogQuery =
+        targetRoute === 'explore-catalog' ? options?.catalogQuery?.trim() || null : null;
+      setCatalogQuery(nextCatalogQuery);
+
+      // Si el checkout se abre desde el detalle, "Volver al proyecto" regresa en el
+      // historial en vez de apilar otro detalle (evita el bucle detalle <-> apoyar).
+      const cameFromDetail =
+        targetRoute === 'contribution-checkout' && currentRoute === 'project-detail';
+
       setCurrentRoute(targetRoute);
 
       // Synchronize browser history and URL bar
@@ -353,16 +386,19 @@ export const AppRouter: FC = () => {
           joinCode: options?.joinCode ?? (targetRoute === 'organizations' ? currentJoinCode : undefined),
           contributionId: nextContributionId,
           projectsQuery: nextProjectsQuery,
+          catalogQuery: nextCatalogQuery,
         });
 
-        const statePayload = {
+        const statePayload: RouteLocation = {
           route: targetRoute,
           campaignId: options?.campaignId ?? null,
           adminMenu: options?.adminMenu,
           joinCode: options?.joinCode ?? null,
-          backRoute: options?.backRoute ?? detailBackRoute,
+          detailBackRoute: options?.backRoute ?? detailBackRoute,
           contributionId: nextContributionId,
           projectsQuery: nextProjectsQuery,
+          catalogQuery: nextCatalogQuery,
+          cameFromDetail,
         };
 
         if (options?.replace) {
@@ -372,7 +408,7 @@ export const AppRouter: FC = () => {
         }
       }
     },
-    [user, selectedCampaignId, currentJoinCode, detailBackRoute],
+    [user, selectedCampaignId, currentJoinCode, detailBackRoute, currentRoute],
   );
 
   // Listen to browser Back and Forward buttons (popstate event)
@@ -391,6 +427,7 @@ export const AppRouter: FC = () => {
         setAdminInitialMenu(state.adminMenu);
         setResumeContributionId(state.contributionId ?? null);
         setCreatorProjectsQuery(state.projectsQuery ?? null);
+        setCatalogQuery(state.catalogQuery ?? null);
         if (state.detailBackRoute) {
           setDetailBackRoute(state.detailBackRoute);
         }
@@ -407,6 +444,7 @@ export const AppRouter: FC = () => {
         setAdminInitialMenu(parsed.adminMenu);
         setResumeContributionId(parsed.contributionId ?? null);
         setCreatorProjectsQuery(parsed.projectsQuery ?? null);
+        setCatalogQuery(parsed.catalogQuery ?? null);
         if (parsed.detailBackRoute) {
           setDetailBackRoute(parsed.detailBackRoute);
         }
@@ -428,6 +466,7 @@ export const AppRouter: FC = () => {
         joinCode: currentJoinCode,
         contributionId: resumeContributionId,
         projectsQuery: creatorProjectsQuery,
+        catalogQuery,
       });
       window.history.replaceState(
         {
@@ -438,6 +477,7 @@ export const AppRouter: FC = () => {
           detailBackRoute,
           contributionId: resumeContributionId,
           projectsQuery: creatorProjectsQuery,
+          catalogQuery,
         },
         '',
         url,
@@ -513,6 +553,16 @@ export const AppRouter: FC = () => {
     navigate('creator-campaign-create', { campaignId });
   };
 
+  const handleBackFromCheckout = () => {
+    const state = (typeof window !== 'undefined' ? window.history.state : null) as RouteLocation | null;
+    if (state?.cameFromDetail && window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    // Se entro directo a /apoyar: reemplazamos esta entrada para no dejar un bucle.
+    navigate('project-detail', { campaignId: selectedCampaignId, replace: true });
+  };
+
   const handleBackFromDetail = () => {
     if (typeof window !== 'undefined' && window.history.length > 1) {
       window.history.back();
@@ -546,6 +596,7 @@ export const AppRouter: FC = () => {
       case 'explore-feed':
         return (
           <ExploreSocialFeedPage
+            key="explore-feed"
             initialMode="feed"
             onSelectProject={handleSelectCampaign}
             onNavigate={navigate}
@@ -554,7 +605,9 @@ export const AppRouter: FC = () => {
       case 'explore-catalog':
         return (
           <ExploreSocialFeedPage
+            key="explore-catalog"
             initialMode="catalog"
+            catalogQuery={catalogQuery}
             onSelectProject={handleSelectCampaign}
             onNavigate={navigate}
           />
@@ -575,14 +628,21 @@ export const AppRouter: FC = () => {
             key={`${selectedCampaignId ?? 'none'}:${resumeContributionId ?? 'new'}`}
             campaignId={selectedCampaignId}
             resumeContributionId={resumeContributionId}
-            onBack={() =>
-              navigate('project-detail', { campaignId: selectedCampaignId, backRoute: 'explore-projects' })
-            }
+            onBack={handleBackFromCheckout}
             onFinished={() => navigate('sponsor')}
           />
         );
       case 'how-it-works':
         return <HowItWorksPage />;
+      case 'verification':
+      case 'faq':
+      case 'terms':
+        return (
+          <TrustInfoPage
+            section={activeRoute as 'verification' | 'faq' | 'terms'}
+            onNavigate={navigate}
+          />
+        );
       case 'for-creators':
         return (
           <ForCreatorsPage
@@ -726,6 +786,7 @@ export const AppRouter: FC = () => {
         <Navbar
           currentRoute={activeRoute}
           onRouteChange={navigate}
+          onSearchSubmit={(query) => navigate('explore-catalog', { catalogQuery: query })}
           isAuthenticated={isAuthenticated}
           userName={user?.fullName}
           userRole={user?.role}
@@ -741,7 +802,7 @@ export const AppRouter: FC = () => {
           onLogout={handleLogout}
         />
         <main className="brotar-main-content">{renderCurrentView()}</main>
-        <Footer />
+        <Footer onNavigate={navigate} />
         <BottomNavBar
           activeRoute={activeRoute}
           onRouteChange={navigate}

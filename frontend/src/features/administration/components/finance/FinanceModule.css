@@ -648,3 +648,12 @@
     font-size: 1.7rem;
   }
 }
+
+/* Segunda linea de una celda (codigo de operacion, metodo, motivo de rechazo). */
+.brotar-finance__cell-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-weight: 400;
+}

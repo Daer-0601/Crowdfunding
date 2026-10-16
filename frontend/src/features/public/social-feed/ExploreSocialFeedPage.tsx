@@ -29,6 +29,8 @@ export interface ExploreSocialFeedPageProps {
   onSelectProject?: (projectId: string) => void;
   onNavigate?: (route: string) => void;
   initialMode?: 'feed' | 'catalog';
+  /** Busqueda del header que llega al catalogo. */
+  catalogQuery?: string | null;
 }
 
 const CATEGORIES = [
@@ -94,6 +96,7 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
   onSelectProject,
   onNavigate,
   initialMode = 'feed',
+  catalogQuery = null,
 }) => {
   const { user, isAuthenticated } = useAuth();
 
@@ -342,6 +345,7 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
           <ExploreProjectsPage
             onSelectProject={onSelectProject}
             onNavigate={onNavigate}
+            initialQuery={catalogQuery}
           />
         </div>
       )}

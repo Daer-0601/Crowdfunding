@@ -680,3 +680,14 @@
     align-items: flex-start;
   }
 }
+
+.brotar-checkout__link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #14532d;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

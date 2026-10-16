@@ -26,6 +26,14 @@ export interface PaymentView {
   status: string;
   paidAt: string | null;
   createdAt: string;
+  /** Detalle del pago (QA finanzas): lo mismo que se exporta al CSV. */
+  commissionAmount: number;
+  netAmount: number;
+  contributionType: string;
+  paymentMethod: string | null;
+  gatewayReference: string | null;
+  rewardTitle: string | null;
+  failureReason: string | null;
 }
 
 export interface PaginatedView<T> {

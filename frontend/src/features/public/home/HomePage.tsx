@@ -8,7 +8,6 @@ import {
   categoryLabels,
   heroContent,
   impactStats,
-  projectsFundedStat,
   PROJECTS_PAGE_SIZE,
   purposeCards,
   purposeContent,
@@ -121,7 +120,25 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => 
     return days === 0 ? 'Último día' : `${days} días restantes`;
   };
 
-  const ProjectsFundedIcon = projectsFundedStat.icon;
+  /** Banda de impacto: datos reales de las campañas publicadas. */
+  const impactValues = useMemo(() => {
+    const raised = campaigns.reduce((sum, campaign) => sum + (Number(campaign.currentAmount) || 0), 0);
+    const progress =
+      campaigns.length > 0
+        ? Math.round(
+            campaigns.reduce(
+              (sum, campaign) => sum + formatPercentage(campaign.currentAmount, campaign.goalAmount),
+              0,
+            ) / campaigns.length,
+          )
+        : 0;
+    const currency = campaigns[0]?.currency || 'BOB';
+    return {
+      projects: String(campaigns.length),
+      raised: formatCurrency(raised, currency),
+      progress: `${progress}%`,
+    };
+  }, [campaigns]);
 
   return (
     <div className="brotar-landing">
@@ -156,15 +173,6 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => 
 
       <section className="brotar-landing__bleed brotar-impact">
         <div className="brotar-landing__inner brotar-impact__grid">
-          <div className="brotar-impact__item">
-            <span className="brotar-impact__icon">
-              <ProjectsFundedIcon size={18} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="brotar-impact__value">{isLoading ? '—' : campaigns.length}</p>
-              <p className="brotar-impact__label">{projectsFundedStat.label}</p>
-            </div>
-          </div>
           {impactStats.map((stat) => {
             const Icon = stat.icon;
             return (
@@ -173,7 +181,9 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => 
                   <Icon size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="brotar-impact__value">{stat.value}</p>
+                  <p className="brotar-impact__value">
+                    {isLoading || error ? '—' : impactValues[stat.id]}
+                  </p>
                   <p className="brotar-impact__label">{stat.label}</p>
                 </div>
               </div>

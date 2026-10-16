@@ -166,6 +166,39 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
     amountHint = `El aporte mínimo ${needsReward ? 'para esta recompensa ' : ''}es ${formatMoney(minAmount, currency)}.`;
   }
 
+  const selectableRewards = rewardsState.rewards.filter(isRewardSelectable);
+  const noRewardsAvailable =
+    needsReward && !rewardsState.isLoading && !rewardsState.error && selectableRewards.length === 0;
+
+  // Si la campaña tiene una sola recompensa disponible, se elige sola: así el
+  // botón de continuar no queda bloqueado sin que se entienda por qué (QA #16).
+  if (needsReward && !rewardId && !rewardsState.isLoading && selectableRewards.length === 1) {
+    const onlyReward = selectableRewards[0];
+    setRewardId(onlyReward.id);
+    if (!(Number(amount) >= onlyReward.minimumContribution)) {
+      setAmount(String(onlyReward.minimumContribution));
+    }
+  }
+
+  /** Por qué no se puede continuar todavía; se muestra junto al botón. */
+  let continueBlockedReason: string | null = null;
+  if (!canContinue) {
+    if (needsReward && rewardsState.isLoading) {
+      continueBlockedReason = 'Cargando las recompensas de la campaña…';
+    } else if (noRewardsAvailable) {
+      continueBlockedReason =
+        'Esta campaña no tiene recompensas disponibles en este momento. Puedes apoyarla con una donación.';
+    } else if (needsReward && !selectedReward) {
+      continueBlockedReason = 'Elige una recompensa para continuar.';
+    } else if (needsReward && selectedReward && !isRewardSelectable(selectedReward)) {
+      continueBlockedReason = 'La recompensa elegida ya no está disponible. Elige otra.';
+    } else if (!amount.trim()) {
+      continueBlockedReason = 'Ingresa el monto de tu aporte para continuar.';
+    } else if (!amountHint) {
+      continueBlockedReason = 'Revisa el monto de tu aporte.';
+    }
+  }
+
   /** Donación siempre; además, el tipo propio de la campaña. */
   const availableTypes = useMemo(() => {
     if (!campaign) return TYPE_OPTIONS.filter((option) => option.id === 'donation');
@@ -422,6 +455,24 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
                 <strong>{formatMoney(numericAmount - commission, currency)}</strong>
               </div>
             </div>
+          ) : null}
+
+          {continueBlockedReason ? (
+            <p className="brotar-checkout__notice" role="status">
+              {continueBlockedReason}
+              {noRewardsAvailable ? (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="brotar-checkout__link"
+                    onClick={() => setContributionType('donation')}
+                  >
+                    Apoyar con una donación
+                  </button>
+                </>
+              ) : null}
+            </p>
           ) : null}
 
           <button

@@ -36,6 +36,13 @@ export interface Payment {
   status: PaymentStatus;
   paidAt: string | null;
   createdAt: string;
+  commissionAmount: number;
+  netAmount: number;
+  contributionType: string;
+  paymentMethod: string | null;
+  gatewayReference: string | null;
+  rewardTitle: string | null;
+  failureReason: string | null;
 }
 
 export interface ReconciliationSummary {

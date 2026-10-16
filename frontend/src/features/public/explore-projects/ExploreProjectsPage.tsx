@@ -25,6 +25,8 @@ import './ExploreProjectsPage.css';
 export interface ExploreProjectsPageProps {
   onSelectProject?: (projectId: string) => void;
   onNavigate?: (route: string) => void;
+  /** Texto buscado desde el header; filtra el catalogo al abrirlo. */
+  initialQuery?: string | null;
 }
 
 const CATEGORIES = [
@@ -40,6 +42,7 @@ const CATEGORIES = [
 export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   onSelectProject,
   onNavigate,
+  initialQuery = null,
 }) => {
   const { user, isAuthenticated } = useAuth();
   const toast = useToast();
@@ -49,7 +52,13 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   // Search & Filter
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery ?? '');
+  // Una nueva busqueda desde el header reemplaza el filtro actual.
+  const [appliedQuery, setAppliedQuery] = useState(initialQuery);
+  if (initialQuery !== appliedQuery) {
+    setAppliedQuery(initialQuery);
+    setSearchQuery(initialQuery ?? '');
+  }
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 

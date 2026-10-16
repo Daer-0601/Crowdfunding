@@ -112,15 +112,35 @@ export class PrismaFinanceRepository implements FinanceRepositoryPort {
       where.status = filters.status as contribution_status;
     }
     if (filters.search) {
-      where.campaigns = { title: { contains: filters.search, mode: 'insensitive' } };
+      // Busca por proyecto, patrocinador o codigo de operacion.
+      const search = filters.search.trim();
+      where.OR = [
+        { campaigns: { title: { contains: search, mode: 'insensitive' } } },
+        { users: { full_name: { contains: search, mode: 'insensitive' } } },
+        { gateway_reference: { contains: search, mode: 'insensitive' } },
+      ];
     }
 
     const [records, total] = await Promise.all([
       this.prisma.contributions.findMany({
         where,
-        include: {
+        // select en vez de include: solo las columnas que muestra la tabla.
+        select: {
+          id: true,
+          amount: true,
+          commission_amount: true,
+          net_amount: true,
+          currency: true,
+          status: true,
+          contribution_type: true,
+          payment_method: true,
+          gateway_reference: true,
+          failure_reason: true,
+          paid_at: true,
+          created_at: true,
           campaigns: { select: { id: true, title: true } },
           users: { select: { full_name: true } },
+          reward: { select: { title: true } },
         },
         orderBy: [{ paid_at: 'desc' }, { created_at: 'desc' }],
         skip: (page - 1) * limit,
@@ -140,6 +160,13 @@ export class PrismaFinanceRepository implements FinanceRepositoryPort {
         status: record.status,
         paidAt: record.paid_at?.toISOString() ?? null,
         createdAt: record.created_at.toISOString(),
+        commissionAmount: toNumber(record.commission_amount),
+        netAmount: toNumber(record.net_amount),
+        contributionType: record.contribution_type,
+        paymentMethod: record.payment_method,
+        gatewayReference: record.gateway_reference,
+        rewardTitle: record.reward?.title ?? null,
+        failureReason: record.failure_reason,
       })),
       total,
       page,

@@ -5,3 +5,4 @@ export * from './errors/index.ts';
 export * from './project-detail/index.ts';
 export * from './how-it-works/index.ts';
 export * from './for-creators/index.ts';
+export * from './trust/index.ts';

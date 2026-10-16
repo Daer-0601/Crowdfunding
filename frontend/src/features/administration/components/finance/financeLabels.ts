@@ -73,6 +73,21 @@ export const disputeTypeLabels: Record<DisputeType, string> = {
   other: 'Otro',
 };
 
+export const paymentMethodLabels: Record<string, string> = {
+  card: 'Tarjeta',
+  qr: 'QR',
+  transfer: 'Transferencia',
+  // Datos de semilla antiguos guardan el metodo en espanol.
+  tarjeta: 'Tarjeta',
+  transferencia: 'Transferencia',
+};
+
+export const paymentTypeLabels: Record<string, string> = {
+  donation: 'Donación',
+  reward: 'Recompensa',
+  presale: 'Preventa',
+};
+
 export function formatMoney(amount: number, currency = 'BOB'): string {
   return `${currency === 'BOB' ? 'Bs.' : currency} ${new Intl.NumberFormat('es-BO', {
     minimumFractionDigits: 2,

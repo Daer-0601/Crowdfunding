@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Globe2, Sprout, TrendingUp, TreePine, Users2, Wind } from 'lucide-react';
+import { Coins, Globe2, Sprout, Target, TrendingUp, Users2 } from 'lucide-react';
 
 /**
  * Contenido estático del landing (copy del Figma "01.Landing Principal").
@@ -7,9 +7,8 @@ import { Globe2, Sprout, TrendingUp, TreePine, Users2, Wind } from 'lucide-react
  */
 
 export interface ImpactStat {
-  id: string;
+  id: 'projects' | 'raised' | 'progress';
   icon: LucideIcon;
-  value: string;
   label: string;
 }
 
@@ -30,20 +29,15 @@ export const heroContent = {
 } as const;
 
 /**
- * "Proyectos financiados" se calcula con las campañas reales de la API.
- * Los otros dos indicadores son del copy institucional: todavía no existe
- * una fuente de datos de impacto ambiental en el backend.
+ * Indicadores de la banda de impacto. Todos se calculan con las campañas
+ * publicadas que devuelve la API (QA #2: antes había cifras ambientales
+ * inventadas que no coincidían con el resto de la plataforma).
  */
 export const impactStats: ImpactStat[] = [
-  { id: 'trees', icon: TreePine, value: '32.5K', label: 'Árboles plantados' },
-  { id: 'co2', icon: Wind, value: '85T', label: 'Toneladas de CO₂ evitadas' },
+  { id: 'projects', icon: Sprout, label: 'Proyectos publicados' },
+  { id: 'raised', icon: Coins, label: 'Recaudado por la comunidad' },
+  { id: 'progress', icon: Target, label: 'Avance promedio de las metas' },
 ];
-
-export const projectsFundedStat = {
-  id: 'projects',
-  icon: Sprout,
-  label: 'Proyectos financiados',
-};
 
 export const purposeContent = {
   eyebrow: 'Qué es Brotar',
