@@ -346,6 +346,8 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
             onSelectProject={onSelectProject}
             onNavigate={onNavigate}
             initialQuery={catalogQuery}
+            category={selectedCategory}
+            onCategoryChange={setSelectedCategory}
           />
         </div>
       )}

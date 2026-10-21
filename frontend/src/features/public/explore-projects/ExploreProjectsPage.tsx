@@ -27,6 +27,9 @@ export interface ExploreProjectsPageProps {
   onNavigate?: (route: string) => void;
   /** Texto buscado desde el header; filtra el catalogo al abrirlo. */
   initialQuery?: string | null;
+  /** Categoria controlada desde fuera (filtros superiores de Explorar). */
+  category?: string;
+  onCategoryChange?: (category: string) => void;
 }
 
 const CATEGORIES = [
@@ -43,6 +46,8 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   onSelectProject,
   onNavigate,
   initialQuery = null,
+  category,
+  onCategoryChange,
 }) => {
   const { user, isAuthenticated } = useAuth();
   const toast = useToast();
@@ -59,7 +64,10 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
     setAppliedQuery(initialQuery);
     setSearchQuery(initialQuery ?? '');
   }
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  // Si Explorar controla la categoria, ambas filas de filtros quedan sincronizadas.
+  const [internalCategory, setInternalCategory] = useState<string>('all');
+  const selectedCategory = category ?? internalCategory;
+  const setSelectedCategory = onCategoryChange ?? setInternalCategory;
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
   // Quick Preview modal
