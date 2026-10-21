@@ -79,6 +79,59 @@ export interface PayContributionResult {
   contribution: Contribution;
 }
 
+/** Tipos de problema que el patrocinador puede reportar. */
+export type SponsorDisputeType =
+  | 'payment_not_recognized'
+  | 'reward_not_received'
+  | 'project_not_executed'
+  | 'refund_request'
+  | 'other';
+
+export interface SponsorDispute {
+  id: string;
+  code: string;
+  contributionId: string | null;
+  disputeType: SponsorDisputeType | string;
+  description: string;
+  status: 'open' | 'in_review' | 'resolved' | 'rejected' | string;
+  resolution: string | null;
+  openedAt: string;
+  resolvedAt: string | null;
+}
+
+/** Metricas del panel del patrocinador, calculadas sobre todos sus aportes. */
+export interface SponsorSummary {
+  confirmedAmount: number;
+  confirmedCount: number;
+  supportedCampaigns: number;
+  pendingCount: number;
+  refundedAmount: number;
+  refundedCount: number;
+  openDisputes: number;
+  currency: string;
+}
+
+/** Campana todo-o-nada vencida sin meta, con aportes por devolver (admin). */
+export interface SettlementCandidate {
+  campaignId: string;
+  title: string;
+  goalAmount: number;
+  confirmedAmount: number;
+  currency: string;
+  /** YYYY-MM-DD. */
+  endDate: string;
+  confirmedCount: number;
+  pendingCount: number;
+}
+
+export interface RefundSettlementResult {
+  campaignId: string;
+  refundedCount: number;
+  refundedAmount: number;
+  expiredPending: number;
+  gatewayFailures: string[];
+}
+
 export const contributionsApi = {
   async create(payload: CreateContributionRequest): Promise<Contribution> {
     const { data } = await apiClient.post<Contribution>('/contributions', payload);
@@ -113,6 +166,38 @@ export const contributionsApi = {
 
   async getById(id: string): Promise<Contribution> {
     const { data } = await apiClient.get<Contribution>(`/contributions/${id}`);
+    return data;
+  },
+
+  async getMySummary(): Promise<SponsorSummary> {
+    const { data } = await apiClient.get<SponsorSummary>('/contributions/me/summary');
+    return data;
+  },
+
+  async reportProblem(
+    id: string,
+    payload: { disputeType: SponsorDisputeType; description: string },
+  ): Promise<SponsorDispute> {
+    const { data } = await apiClient.post<SponsorDispute>(`/contributions/${id}/disputes`, payload);
+    return data;
+  },
+
+  async listDisputes(id: string): Promise<SponsorDispute[]> {
+    const { data } = await apiClient.get<SponsorDispute[]>(`/contributions/${id}/disputes`);
+    return data;
+  },
+
+  /** Admin: campanas todo-o-nada vencidas que no alcanzaron su meta. */
+  async listSettlementCandidates(): Promise<SettlementCandidate[]> {
+    const { data } = await apiClient.get<SettlementCandidate[]>('/admin/settlements/all-or-nothing');
+    return data;
+  },
+
+  /** Admin: simula la devolucion de los aportes de una campana todo-o-nada. */
+  async refundCampaign(campaignId: string): Promise<RefundSettlementResult> {
+    const { data } = await apiClient.post<RefundSettlementResult>(
+      `/admin/settlements/all-or-nothing/${campaignId}/refund`,
+    );
     return data;
   },
 

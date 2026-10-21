@@ -21,6 +21,12 @@ import type {
   PaginatedContributions,
   RewardCheckoutView,
   RewardGuard,
+  CreateSponsorDisputeData,
+  RefundedContribution,
+  SettlementCandidate,
+  SettlementResult,
+  SponsorDisputeView,
+  SponsorSummary,
 } from '../../application/ports/contribution.repository.port';
 
 type ContributionRecord = Prisma.contributionsGetPayload<{
@@ -338,6 +344,269 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
         claimedByReward,
       };
     });
+  }
+
+  // ------------------------------------------------ Panel del patrocinador
+
+  public async getSponsorSummary(sponsorUserId: string): Promise<SponsorSummary> {
+    return this.run(async () => {
+      const [confirmed, campaigns, pendingCount, refunded, openDisputes, latest] =
+        await Promise.all([
+          this.prisma.contributions.aggregate({
+            where: { sponsor_user_id: sponsorUserId, status: 'confirmed' },
+            _sum: { amount: true },
+            _count: { _all: true },
+          }),
+          this.prisma.contributions.findMany({
+            where: { sponsor_user_id: sponsorUserId, status: 'confirmed' },
+            distinct: ['campaign_id'],
+            select: { campaign_id: true },
+          }),
+          this.prisma.contributions.count({
+            where: { sponsor_user_id: sponsorUserId, status: 'pending' },
+          }),
+          this.prisma.contributions.aggregate({
+            where: { sponsor_user_id: sponsorUserId, status: 'refunded' },
+            _sum: { amount: true },
+            _count: { _all: true },
+          }),
+          this.prisma.disputes.count({
+            where: { reporter_user_id: sponsorUserId, status: { in: ['open', 'in_review'] } },
+          }),
+          this.prisma.contributions.findFirst({
+            where: { sponsor_user_id: sponsorUserId },
+            orderBy: { created_at: 'desc' },
+            select: { currency: true },
+          }),
+        ]);
+
+      return {
+        confirmedAmount: toNumber(confirmed._sum.amount),
+        confirmedCount: confirmed._count._all,
+        supportedCampaigns: campaigns.length,
+        pendingCount,
+        refundedAmount: toNumber(refunded._sum.amount),
+        refundedCount: refunded._count._all,
+        openDisputes,
+        currency: latest?.currency ?? 'BOB',
+      };
+    });
+  }
+
+  // ---------------------------------------------- Disputas del patrocinador
+
+  public async findOpenDisputeForContribution(
+    contributionId: string,
+  ): Promise<SponsorDisputeView | null> {
+    return this.run(async () => {
+      const record = await this.prisma.disputes.findFirst({
+        where: { contribution_id: contributionId, status: { in: ['open', 'in_review'] } },
+        orderBy: { opened_at: 'desc' },
+      });
+      return record ? this.toDisputeView(record) : null;
+    });
+  }
+
+  public async createSponsorDispute(data: CreateSponsorDisputeData): Promise<SponsorDisputeView> {
+    try {
+      const record = await this.prisma.$transaction(async (tx) => {
+        const dispute = await tx.disputes.create({
+          data: {
+            code: data.code,
+            campaign_id: data.campaignId,
+            contribution_id: data.contributionId,
+            reporter_user_id: data.reporterUserId,
+            dispute_type: data.disputeType,
+            description: data.description,
+            priority: data.priority,
+            status: 'open',
+          },
+        });
+        await tx.dispute_messages.create({
+          data: {
+            dispute_id: dispute.id,
+            author_user_id: null,
+            is_system: true,
+            body: `Caso ${data.code} abierto por el patrocinador desde "Mis aportes".`,
+          },
+        });
+        return dispute;
+      });
+      return this.toDisputeView(record);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('El codigo de disputa ya existe');
+      }
+      throw toPersistenceUnavailable(error);
+    }
+  }
+
+  public async listDisputesForContribution(
+    contributionId: string,
+    reporterUserId: string,
+  ): Promise<SponsorDisputeView[]> {
+    return this.run(async () => {
+      const records = await this.prisma.disputes.findMany({
+        where: { contribution_id: contributionId, reporter_user_id: reporterUserId },
+        orderBy: { opened_at: 'desc' },
+      });
+      return records.map((record) => this.toDisputeView(record));
+    });
+  }
+
+  // --------------------------------------- Liquidacion de campanas todo-o-nada
+
+  public async listAllOrNothingSettlementCandidates(): Promise<SettlementCandidate[]> {
+    return this.run(async () => {
+      const rows = await this.prisma.$queryRaw<
+        Array<{
+          campaign_id: string;
+          title: string;
+          goal_amount: Prisma.Decimal;
+          currency: string;
+          end_date: Date;
+          confirmed_amount: Prisma.Decimal;
+          confirmed_count: bigint;
+          pending_count: bigint;
+        }>
+      >`
+        SELECT c.id AS campaign_id, c.title, c.goal_amount, c.currency, c.end_date,
+               COALESCE(SUM(ct.amount) FILTER (WHERE ct.status = 'confirmed'), 0) AS confirmed_amount,
+               COUNT(ct.id) FILTER (WHERE ct.status = 'confirmed') AS confirmed_count,
+               COUNT(ct.id) FILTER (WHERE ct.status = 'pending') AS pending_count
+        FROM campaigns c
+        JOIN contributions ct ON ct.campaign_id = c.id
+        WHERE c.funding_model = 'all_or_nothing'
+          AND c.end_date IS NOT NULL
+          AND c.end_date < CURRENT_DATE
+        GROUP BY c.id, c.title, c.goal_amount, c.currency, c.end_date
+        HAVING COUNT(ct.id) FILTER (WHERE ct.status IN ('confirmed', 'pending')) > 0
+           AND COALESCE(SUM(ct.amount) FILTER (WHERE ct.status = 'confirmed'), 0) < c.goal_amount
+        ORDER BY c.end_date ASC`;
+
+      return rows.map((row) => ({
+        campaignId: row.campaign_id,
+        title: row.title,
+        goalAmount: toNumber(row.goal_amount),
+        confirmedAmount: toNumber(row.confirmed_amount),
+        currency: row.currency,
+        endDate: row.end_date.toISOString().slice(0, 10),
+        confirmedCount: Number(row.confirmed_count),
+        pendingCount: Number(row.pending_count),
+      }));
+    });
+  }
+
+  public async refundAllOrNothingCampaign(campaignId: string): Promise<SettlementResult> {
+    return this.run(() =>
+      this.prisma.$transaction(async (tx) => {
+        // Bloquea la campana: dos liquidaciones simultaneas no pueden devolver dos veces.
+        const locked = await tx.$queryRaw<
+          Array<{
+            funding_model: string;
+            has_ended: boolean;
+            goal_amount: Prisma.Decimal;
+            currency: string;
+          }>
+        >`
+          SELECT funding_model::text AS funding_model,
+                 (end_date IS NOT NULL AND end_date < CURRENT_DATE) AS has_ended,
+                 goal_amount, currency
+          FROM campaigns WHERE id = ${campaignId}::uuid FOR UPDATE`;
+        const campaign = locked[0];
+        if (!campaign) {
+          throw new NotFoundException('Campana no encontrada');
+        }
+        if (campaign.funding_model !== 'all_or_nothing') {
+          throw new BadRequestException('Solo se devuelven aportes de campanas todo o nada');
+        }
+        if (!campaign.has_ended) {
+          throw new BadRequestException('La campana todavia no cerro su periodo de recaudacion');
+        }
+
+        const confirmed = await tx.contributions.aggregate({
+          where: { campaign_id: campaignId, status: 'confirmed' },
+          _sum: { amount: true },
+        });
+        if (toNumber(confirmed._sum.amount) >= toNumber(campaign.goal_amount)) {
+          throw new ConflictException('La campana alcanzo su meta: no corresponde devolver los aportes');
+        }
+
+        const expiredPending = await tx.$executeRaw`
+          UPDATE contributions SET status = 'expired', updated_at = now()
+          WHERE campaign_id = ${campaignId}::uuid AND status = 'pending'`;
+
+        const rows = await tx.$queryRaw<
+          Array<{
+            id: string;
+            amount: Prisma.Decimal;
+            currency: string;
+            reward_id: string | null;
+            gateway_reference: string | null;
+          }>
+        >`
+          UPDATE contributions SET status = 'refunded', updated_at = now()
+          WHERE campaign_id = ${campaignId}::uuid AND status = 'confirmed'
+          RETURNING id, amount, currency, reward_id, gateway_reference`;
+
+        // Cada aporte devuelto libera el cupo que habia adjudicado.
+        const releasedByReward = new Map<string, number>();
+        for (const row of rows) {
+          if (row.reward_id) {
+            releasedByReward.set(row.reward_id, (releasedByReward.get(row.reward_id) ?? 0) + 1);
+          }
+        }
+        for (const [rewardId, released] of releasedByReward) {
+          await tx.$executeRaw`
+            UPDATE campaign_rewards
+            SET quantity_claimed = GREATEST(quantity_claimed - ${released}::int, 0), updated_at = now()
+            WHERE id = ${rewardId}::uuid`;
+        }
+
+        const refunded: RefundedContribution[] = rows.map((row) => ({
+          id: row.id,
+          amount: toNumber(row.amount),
+          currency: row.currency,
+          gatewayReference: row.gateway_reference,
+        }));
+        const refundedAmount =
+          Math.round(refunded.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
+
+        if (refundedAmount > 0) {
+          await tx.$executeRaw`
+            UPDATE campaigns
+            SET current_amount = GREATEST(current_amount - ${refundedAmount.toFixed(2)}::numeric, 0),
+                updated_at = now()
+            WHERE id = ${campaignId}::uuid`;
+        }
+
+        return { campaignId, refunded, refundedAmount, expiredPending };
+      }),
+    );
+  }
+
+  private toDisputeView(record: {
+    id: string;
+    code: string;
+    contribution_id: string | null;
+    dispute_type: string;
+    description: string;
+    status: string;
+    resolution: string | null;
+    opened_at: Date;
+    resolved_at: Date | null;
+  }): SponsorDisputeView {
+    return {
+      id: record.id,
+      code: record.code,
+      contributionId: record.contribution_id,
+      disputeType: record.dispute_type,
+      description: record.description,
+      status: record.status,
+      resolution: record.resolution,
+      openedAt: record.opened_at.toISOString(),
+      resolvedAt: record.resolved_at ? record.resolved_at.toISOString() : null,
+    };
   }
 
   private async run<T>(operation: () => Promise<T>): Promise<T> {

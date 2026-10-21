@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, Receipt, RotateCcw, X } from 'lucide-react';
+import { ExternalLink, ListChecks, Receipt, RotateCcw, X } from 'lucide-react';
 import {
   contributionsApi,
   type Contribution,
@@ -15,6 +15,7 @@ import {
   contributionTypeLabels,
   formatDate,
   formatMoney,
+  paymentMethodLabels,
 } from './contributionLabels.ts';
 import './ContributionsModule.css';
 
@@ -23,21 +24,32 @@ export interface MyContributionsPanelProps {
   onOpenCampaign?: (campaignId: string) => void;
   /** Reanuda el checkout con los datos del aporte (campaña, tipo y recompensa). */
   onResumeCheckout?: (campaignId: string, contributionId: string) => void;
+  /** Abre la pantalla de seguimiento del aporte (estado, avances y reportes). */
+  onOpenTracking?: (contributionId: string) => void;
+  /** Avisa al panel cuando cambia algo (cancelacion) para refrescar las metricas. */
+  onChanged?: () => void;
 }
+
+const PAGE_SIZE = 10;
 
 const FILTERS: { id: ContributionStatus | ''; label: string }[] = [
   { id: '', label: 'Todos' },
   { id: 'confirmed', label: 'Confirmados' },
   { id: 'pending', label: 'Pendientes' },
   { id: 'failed', label: 'Rechazados' },
+  { id: 'refunded', label: 'Reembolsados' },
+  { id: 'cancelled', label: 'Cancelados' },
 ];
 
 /** "Mis aportes": historial del patrocinador con su estado real de pago. */
 export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
   onOpenCampaign,
   onResumeCheckout,
+  onOpenTracking,
+  onChanged,
 }) => {
   const [data, setData] = useState<PaginatedContributions | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [status, setStatus] = useState<ContributionStatus | ''>('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +58,7 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
   const load = useCallback(async () => {
     setIsLoading(true);
     try {
-      setData(await contributionsApi.listMine({ status: status || undefined, limit: 10 }));
+      setData(await contributionsApi.listMine({ status: status || undefined, page: 1, limit: PAGE_SIZE }));
       setError(null);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudieron cargar tus aportes.'));
@@ -59,11 +71,37 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
     void load();
   }, [load]);
 
+  const loadMore = async () => {
+    if (!data) return;
+    setIsLoadingMore(true);
+    try {
+      const next = await contributionsApi.listMine({
+        status: status || undefined,
+        page: data.page + 1,
+        limit: PAGE_SIZE,
+      });
+      setData({
+        ...next,
+        // Evita duplicados si entro un aporte nuevo mientras se paginaba.
+        items: [
+          ...data.items,
+          ...next.items.filter((item) => !data.items.some((existing) => existing.id === item.id)),
+        ],
+      });
+      setError(null);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudieron cargar más aportes.'));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
+
   const cancel = async (contribution: Contribution) => {
     setBusyId(contribution.id);
     try {
       await contributionsApi.cancel(contribution.id);
       await load();
+      onChanged?.();
       setError(null);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo cancelar el aporte.'));
@@ -129,6 +167,9 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
               <p className="brotar-contribution-card__meta">
                 {contributionTypeLabels[contribution.contributionType]} ·{' '}
                 {formatDate(contribution.paidAt ?? contribution.createdAt)}
+                {contribution.paymentMethod
+                  ? ` · ${paymentMethodLabels[contribution.paymentMethod] ?? contribution.paymentMethod}`
+                  : ''}
                 {contribution.gatewayReference ? ` · ${contribution.gatewayReference}` : ''}
               </p>
 
@@ -145,6 +186,12 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
                 <p className="brotar-contribution-card__reason">{contribution.failureReason}</p>
               ) : null}
 
+              {contribution.status === 'refunded' ? (
+                <p className="brotar-contribution-card__refund">
+                  Te devolvimos este aporte: la campaña no alcanzó su meta o el cobro se revirtió.
+                </p>
+              ) : null}
+
               {contribution.supporterMessage ? (
                 <p className="brotar-contribution-card__message">
                   “{contribution.supporterMessage}”
@@ -158,6 +205,15 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
               </span>
 
               <div className="brotar-contribution-card__actions">
+                {onOpenTracking ? (
+                  <button
+                    type="button"
+                    className="brotar-contributions__link"
+                    onClick={() => onOpenTracking(contribution.id)}
+                  >
+                    <ListChecks size={13} /> Seguimiento
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="brotar-contributions__link"
@@ -202,9 +258,19 @@ export const MyContributionsPanel: FC<MyContributionsPanelProps> = ({
       </ul>
 
       {data && data.total > data.items.length ? (
-        <p className="brotar-contributions__state">
-          Mostrando {data.items.length} de {data.total} aportes.
-        </p>
+        <div className="brotar-contributions__more">
+          <span>
+            Mostrando {data.items.length} de {data.total} aportes.
+          </span>
+          <button
+            type="button"
+            className="brotar-checkout__ghost"
+            disabled={isLoadingMore}
+            onClick={() => void loadMore()}
+          >
+            {isLoadingMore ? 'Cargando…' : 'Cargar más'}
+          </button>
+        </div>
       ) : null}
     </section>
   );

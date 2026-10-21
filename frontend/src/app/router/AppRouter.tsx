@@ -22,6 +22,7 @@ import {
   SponsorDashboardPage,
   AdminKycVerificationPage,
   ContributionCheckoutPage,
+  ContributionTrackingPage,
   ProfilePage,
   TrustInfoPage,
 } from '../../features/index.ts';
@@ -165,6 +166,13 @@ function parseLocation(pathname: string, search: string): RouteLocation {
       contributionId: searchParams.get('aporte'),
     };
   }
+  if (cleanPath.startsWith('/mis-aportes/')) {
+    const parts = cleanPath.split('/');
+    return {
+      route: 'contribution-tracking',
+      contributionId: parts[2] ? decodeURIComponent(parts[2]) : null,
+    };
+  }
   if (cleanPath === '/admin' || cleanPath === '/administration') {
     const menu = searchParams.get('menu');
     return { route: 'administration', adminMenu: menu || undefined };
@@ -243,6 +251,10 @@ function buildUrlPath(
       return options.contributionId
         ? `/apoyar/${options.campaignId}?aporte=${encodeURIComponent(options.contributionId)}`
         : `/apoyar/${options.campaignId}`;
+    case 'contribution-tracking':
+      return options?.contributionId
+        ? `/mis-aportes/${encodeURIComponent(options.contributionId)}`
+        : '/patrocinador';
     case 'administration':
       return options?.adminMenu ? `/admin?menu=${options.adminMenu}` : '/admin';
     case 'not-found':
@@ -356,7 +368,9 @@ export const AppRouter: FC = () => {
       }
 
       const nextContributionId =
-        targetRoute === 'contribution-checkout' ? (options?.contributionId ?? null) : null;
+        targetRoute === 'contribution-checkout' || targetRoute === 'contribution-tracking'
+          ? (options?.contributionId ?? null)
+          : null;
       setResumeContributionId(nextContributionId);
 
       const nextProjectsQuery =
@@ -632,6 +646,20 @@ export const AppRouter: FC = () => {
             onFinished={() => navigate('sponsor')}
           />
         );
+      case 'contribution-tracking':
+        return (
+          <ContributionTrackingPage
+            key={resumeContributionId ?? 'none'}
+            contributionId={resumeContributionId}
+            onBack={() => navigate('sponsor')}
+            onOpenCampaign={(campaignId) =>
+              navigate('project-detail', { campaignId, backRoute: 'sponsor' })
+            }
+            onResumeCheckout={(campaignId, contributionId) =>
+              navigate('contribution-checkout', { campaignId, contributionId })
+            }
+          />
+        );
       case 'how-it-works':
         return <HowItWorksPage />;
       case 'verification':
@@ -729,6 +757,9 @@ export const AppRouter: FC = () => {
             }
             onResumeCheckout={(campaignId, contributionId) =>
               navigate('contribution-checkout', { campaignId, contributionId })
+            }
+            onOpenTracking={(contributionId) =>
+              navigate('contribution-tracking', { contributionId })
             }
           />
         );

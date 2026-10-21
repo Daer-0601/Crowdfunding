@@ -29,6 +29,7 @@ import {
   paymentStatusTone,
   paymentTypeLabels,
 } from './financeLabels.ts';
+import { AdminSettlementsPanel } from './AdminSettlementsPanel.tsx';
 import './FinanceModule.css';
 
 const PAGE_SIZE = 8;
@@ -336,6 +337,8 @@ export const AdminFinanceView: FC = () => {
           </div>
         ) : null}
       </section>
+
+      <AdminSettlementsPanel onRefunded={() => void load()} />
     </div>
   );
 };

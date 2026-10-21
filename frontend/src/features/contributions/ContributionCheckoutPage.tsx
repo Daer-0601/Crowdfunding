@@ -32,6 +32,7 @@ import {
   formatMoney,
   isTwoDecimalAmount,
   MIN_DONATION_AMOUNT,
+  paymentMethodLabels,
   SUGGESTED_AMOUNTS,
 } from './contributionLabels.ts';
 import './ContributionsModule.css';
@@ -86,6 +87,8 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
   const [contribution, setContribution] = useState<Contribution | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [declineReason, setDeclineReason] = useState<string | null>(null);
+  /** El pago se rechazo porque la recompensa se quedo sin cupos. */
+  const [rewardSoldOut, setRewardSoldOut] = useState(false);
 
   useEffect(() => {
     if (!campaignId) {
@@ -180,9 +183,18 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
     }
   }
 
+  /** Mismas reglas que el backend: solo campañas publicadas y dentro de su periodo. */
+  let campaignClosedReason: string | null = null;
+  if (campaign && campaign.status !== 'published') {
+    campaignClosedReason = 'Esta campaña no está recibiendo aportes en este momento.';
+  } else if (campaign?.endDate && new Date(campaign.endDate) < new Date()) {
+    campaignClosedReason = `Esta campaña cerró su recaudación el ${formatIsoDate(campaign.endDate.slice(0, 10))}.`;
+  }
+
   /** Por qué no se puede continuar todavía; se muestra junto al botón. */
   let continueBlockedReason: string | null = null;
-  if (!canContinue) {
+  // Con la campaña cerrada el aviso ya se muestra arriba del formulario.
+  if (!campaignClosedReason && !canContinue) {
     if (needsReward && rewardsState.isLoading) {
       continueBlockedReason = 'Cargando las recompensas de la campaña…';
     } else if (noRewardsAvailable) {
@@ -253,6 +265,13 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
       );
       setContribution(result.contribution);
       setDeclineReason(result.approved ? null : (result.declineReason ?? 'El pago fue rechazado'));
+      const soldOut =
+        !result.approved &&
+        Boolean(result.contribution.rewardId) &&
+        /recompensa/i.test(result.declineReason ?? result.contribution.failureReason ?? '');
+      setRewardSoldOut(soldOut);
+      // Los cupos cambiaron: la lista de recompensas tiene que reflejarlo al volver.
+      if (soldOut) rewardsState.reload();
       setStep('result');
       setError(null);
     } catch (err) {
@@ -265,8 +284,24 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
 
   const retry = async () => {
     if (!campaign) return;
+    if (rewardSoldOut) {
+      // La recompensa agotada ya no se puede elegir: el patrocinador elige otra.
+      setRewardId(null);
+      rewardsState.reload();
+    }
     setContribution(null);
     setDeclineReason(null);
+    setRewardSoldOut(false);
+    setStep('amount');
+  };
+
+  /** Tras agotarse la recompensa, ofrece seguir apoyando con una donación. */
+  const switchToDonation = () => {
+    setContributionType('donation');
+    setRewardId(null);
+    setContribution(null);
+    setDeclineReason(null);
+    setRewardSoldOut(false);
     setStep('amount');
   };
 
@@ -331,6 +366,12 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
         <p className="brotar-checkout__notice" role="alert">
           {resumeError} Puedes empezar un aporte nuevo; revisa en tus aportes si el anterior quedó
           pendiente.
+        </p>
+      ) : null}
+
+      {step === 'amount' && campaignClosedReason ? (
+        <p className="brotar-checkout__notice" role="alert">
+          {campaignClosedReason} Puedes ver otros proyectos que siguen recaudando.
         </p>
       ) : null}
 
@@ -478,7 +519,7 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
           <button
             type="button"
             className="brotar-checkout__cta"
-            disabled={!canContinue || isSubmitting}
+            disabled={!canContinue || isSubmitting || Boolean(campaignClosedReason)}
             onClick={() => void goToPayment()}
           >
             {isSubmitting ? <Loader2 size={16} className="brotar-checkout__spin" /> : null}
@@ -607,7 +648,11 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
                 </div>
                 <div>
                   <dt>Método</dt>
-                  <dd>{contribution.paymentMethod}</dd>
+                  <dd>
+                    {contribution.paymentMethod
+                      ? (paymentMethodLabels[contribution.paymentMethod] ?? contribution.paymentMethod)
+                      : '—'}
+                  </dd>
                 </div>
                 <div>
                   <dt>Llega al proyecto</dt>
@@ -643,8 +688,13 @@ export const ContributionCheckoutPage: FC<ContributionCheckoutPageProps> = ({
               </p>
               <div className="brotar-checkout__result-actions">
                 <button type="button" className="brotar-checkout__cta" onClick={() => void retry()}>
-                  Intentar de nuevo
+                  {rewardSoldOut ? 'Elegir otra recompensa' : 'Intentar de nuevo'}
                 </button>
+                {rewardSoldOut ? (
+                  <button type="button" className="brotar-checkout__ghost" onClick={switchToDonation}>
+                    Apoyar con una donación
+                  </button>
+                ) : null}
                 <button type="button" className="brotar-checkout__ghost" onClick={onBack}>
                   Volver al proyecto
                 </button>

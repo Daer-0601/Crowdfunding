@@ -4,6 +4,8 @@ import type {
   PaymentChargeRequest,
   PaymentChargeResult,
   PaymentGatewayPort,
+  PaymentRefundRequest,
+  PaymentRefundResult,
 } from '../../application/ports/payment-gateway.port';
 
 /**
@@ -53,6 +55,17 @@ export class SimulatedPaymentGateway implements PaymentGatewayPort {
     return { approved: true, reference: this.buildReference('card') };
   }
 
+  /**
+   * La devolucion simulada siempre se acepta cuando existe el cobro original:
+   * no hay dinero real que mover, solo se deja una referencia de la operacion.
+   */
+  public async refund(request: PaymentRefundRequest): Promise<PaymentRefundResult> {
+    if (!request.reference) {
+      return { refunded: false };
+    }
+    return { refunded: true, reference: this.buildReference('refund') };
+  }
+
   private validateCard(card: NonNullable<PaymentChargeRequest['card']>): void {
     const digits = card.number.replace(/\D/g, '');
 
@@ -85,7 +98,8 @@ export class SimulatedPaymentGateway implements PaymentGatewayPort {
   }
 
   private buildReference(method: string): string {
-    const prefix = method === 'card' ? 'SIMC' : method === 'qr' ? 'SIMQ' : 'SIMT';
+    const prefixes: Record<string, string> = { card: 'SIMC', qr: 'SIMQ', refund: 'SIMR' };
+    const prefix = prefixes[method] ?? 'SIMT';
     return `${prefix}-${randomUUID().slice(0, 8).toUpperCase()}`;
   }
 }

@@ -1,7 +1,7 @@
 import type { FC } from 'react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, Button, formatCurrency } from '../../shared/index.ts';
-import { contributionsApi } from '../../shared/api/contributionsApi.ts';
+import { contributionsApi, type SponsorSummary } from '../../shared/api/contributionsApi.ts';
 import { useAuth } from '../auth/context/useAuth.ts';
 import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
 import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
@@ -11,53 +11,48 @@ export interface SponsorDashboardPageProps {
   onLogout?: () => void;
   onOpenCampaign?: (campaignId: string) => void;
   onResumeCheckout?: (campaignId: string, contributionId: string) => void;
+  onOpenTracking?: (contributionId: string) => void;
   onExplore?: () => void;
-}
-
-interface SponsorTotals {
-  contributed: number;
-  projects: number;
-  contributions: number;
-  currency: string;
 }
 
 export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({
   onLogout,
   onOpenCampaign,
   onResumeCheckout,
+  onOpenTracking,
   onExplore,
 }) => {
   const { user } = useAuth();
   const [isKycWizardOpen, setIsKycWizardOpen] = useState<boolean>(false);
-  const [totals, setTotals] = useState<SponsorTotals | null>(null);
+  const [summary, setSummary] = useState<SponsorSummary | null>(null);
 
-  /** Las metricas se calculan sobre los aportes confirmados del patrocinador. */
+  /** Las metricas vienen calculadas por el backend sobre TODOS los aportes del patrocinador. */
+  const loadSummary = useCallback(async () => {
+    try {
+      setSummary(await contributionsApi.getMySummary());
+    } catch {
+      // El panel sigue siendo util sin las metricas; "Mis aportes" muestra
+      // su propio error si la API no responde.
+      setSummary(null);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-
-    void (async () => {
-      try {
-        const confirmed = await contributionsApi.listMine({ status: 'confirmed', limit: 50 });
-        if (cancelled) return;
-
-        const campaigns = new Set(confirmed.items.map((item) => item.campaignId));
-        setTotals({
-          contributed: confirmed.items.reduce((sum, item) => sum + item.amount, 0),
-          projects: campaigns.size,
-          contributions: confirmed.total,
-          currency: confirmed.items[0]?.currency ?? 'BOB',
-        });
-      } catch {
-        // El panel sigue siendo util sin las metricas; "Mis aportes" muestra
-        // su propio error si la API no responde.
-        if (!cancelled) setTotals(null);
-      }
-    })();
-
+    contributionsApi
+      .getMySummary()
+      .then((data) => {
+        if (!cancelled) setSummary(data);
+      })
+      .catch(() => {
+        // Sin metricas el panel sigue siendo util; "Mis aportes" muestra su propio error.
+      });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const currency = summary?.currency ?? 'BOB';
 
   return (
     <div className="feature-page dashboard-page">
@@ -88,24 +83,48 @@ export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({
 
       <div className="dashboard-metrics">
         <Card padding="md" variant="flat">
-          <span className="metric-label">Total Aportado</span>
+          <span className="metric-label">Total aportado</span>
           <span className="metric-value">
-            {totals ? formatCurrency(totals.contributed, totals.currency) : '—'}
+            {summary ? formatCurrency(summary.confirmedAmount, currency) : '—'}
           </span>
+          <span className="brotar-sponsor-metric__hint">Solo pagos confirmados</span>
         </Card>
         <Card padding="md" variant="flat">
-          <span className="metric-label">Proyectos Apoyados</span>
-          <span className="metric-value">{totals ? totals.projects : '—'}</span>
+          <span className="metric-label">Proyectos apoyados</span>
+          <span className="metric-value">{summary ? summary.supportedCampaigns : '—'}</span>
         </Card>
         <Card padding="md" variant="flat">
-          <span className="metric-label">Aportes Confirmados</span>
-          <span className="metric-value">{totals ? totals.contributions : '—'}</span>
+          <span className="metric-label">Aportes confirmados</span>
+          <span className="metric-value">{summary ? summary.confirmedCount : '—'}</span>
+          {summary && summary.pendingCount > 0 ? (
+            <span className="brotar-sponsor-metric__hint">
+              {summary.pendingCount} {summary.pendingCount === 1 ? 'pendiente de pago' : 'pendientes de pago'}
+            </span>
+          ) : null}
+        </Card>
+        <Card padding="md" variant="flat">
+          <span className="metric-label">Reembolsado</span>
+          <span className="metric-value">
+            {summary ? formatCurrency(summary.refundedAmount, currency) : '—'}
+          </span>
+          {summary && summary.refundedCount > 0 ? (
+            <span className="brotar-sponsor-metric__hint">
+              {summary.refundedCount} {summary.refundedCount === 1 ? 'aporte devuelto' : 'aportes devueltos'}
+            </span>
+          ) : null}
+        </Card>
+        <Card padding="md" variant="flat">
+          <span className="metric-label">Casos abiertos</span>
+          <span className="metric-value">{summary ? summary.openDisputes : '—'}</span>
+          <span className="brotar-sponsor-metric__hint">Problemas reportados en revisión</span>
         </Card>
       </div>
 
       <MyContributionsPanel
         onOpenCampaign={onOpenCampaign}
         onResumeCheckout={onResumeCheckout}
+        onOpenTracking={onOpenTracking}
+        onChanged={() => void loadSummary()}
       />
 
       {/* KYC Wizard Modal */}
