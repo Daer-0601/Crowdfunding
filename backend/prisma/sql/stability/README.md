@@ -1,24 +1,37 @@
-# Estabilidad BD y autenticaciÛn
+# Estabilidad BD y autenticaci√≥n
 
-## Contrato de envÌo a revisiÛn
+## Contrato de env√≠o a revisi√≥n
 
-`POST /campaigns/:id/submit-review`, con Bearer token y sin body. Conserva el DTO de campaÒa y respuesta 200. Devuelve 404 si no existe, 403 si no pertenece al usuario o si la cuenta no est· activa/con KYC `verified`, y 409 si el estado o las recompensas impiden enviarla. El KYC se consulta en BD en cada envÌo; no se acepta el estado antiguo del JWT. Los borradores siguen permitidos sin KYC aprobado.
+`POST /campaigns/:id/submit-review`, con Bearer token y sin body. Conserva el DTO de campa√±a y respuesta 200. Devuelve 404 si no existe, 403 si no pertenece al usuario o si la cuenta no est√° activa/con KYC `verified`, y 409 si el estado o las recompensas impiden enviarla. El KYC se consulta en BD en cada env√≠o; no se acepta el estado antiguo del JWT. Los borradores siguen permitidos sin KYC aprobado.
 
 La estrategia JWT obtiene rol, KYC y estado actual de la cuenta; cuentas ausentes/inactivas reciben 401. Login no emite tokens a cuentas inactivas.
 
 ## SQL por propietario
 
 - `01_updates_grants.sql`: ejecutar con el propietario de updates (`greenbit_joe`). Aplicado el 2026-10-22 y verificados los cuatro privilegios para cada destinatario.
-- `02_finance_grants.sql`: ejecutar con el propietario de finanzas (`greenbit_alex`). PENDIENTE: la conexiÛn disponible no pertenece ni puede asumir ese rol. No se puede resolver con una migraciÛn ejecutada como `greenbit_joe`.
+- `02_finance_grants.sql`: ejecutar con el propietario de finanzas (`greenbit_alex`). PENDIENTE: la conexi√≥n disponible no pertenece ni puede asumir ese rol. No se puede resolver con una migraci√≥n ejecutada como `greenbit_joe`.
 
-Ambos scripts son repetibles, transaccionales y no cambian filas ni conceden privilegios a PUBLIC. Para psql: `psql "<conexion del propietario>" -v ON_ERROR_STOP=1 -f <script>`. No guardar la conexiÛn en el repositorio.
+Ambos scripts son repetibles, transaccionales y no cambian filas ni conceden privilegios a PUBLIC. Para psql: `psql "<conexion del propietario>" -v ON_ERROR_STOP=1 -f <script>`. No guardar la conexi√≥n en el repositorio.
 
-Rewards, plan, presupuesto y columnas de revisiÛn ya existen en la BD consultada; no se deben recrear. Rewards ya permite SELECT/INSERT/UPDATE/DELETE a los cuatro roles del equipo. No se aplicaron migraciones destructivas ni seeds.
+Rewards, plan, presupuesto y columnas de revisi√≥n ya existen en la BD consultada; no se deben recrear. Rewards ya permite SELECT/INSERT/UPDATE/DELETE a los cuatro roles del equipo. No se aplicaron migraciones destructivas ni seeds.
 
-## ComprobaciÛn
+## Comprobaci√≥n
 
-Desde backend: `pnpm db:check`. Ejecuta una lectura de todos los campos escalares por modelo, sin imprimir filas ni secretos; termina con cÛdigo 1 si alg˙n modelo falla. No verifica escrituras ni reemplaza QA funcional. Actualmente pasan 11 modelos y fallan contributions, payment_reconciliations, disbursements, disputes y dispute_messages por permisos.
+Desde backend: `pnpm db:check`. Ejecuta una lectura de todos los campos escalares por modelo, sin imprimir filas ni secretos; termina con c√≥digo 1 si alg√∫n modelo falla. No verifica escrituras ni reemplaza QA funcional. Actualmente pasan 11 modelos y fallan contributions, payment_reconciliations, disbursements, disputes y dispute_messages por permisos.
 
-`pnpm db:generate` regenera Prisma cuando cambia el esquema; hacerlo con los procesos Node detenidos en Windows para evitar bloqueo de la DLL. `pnpm build` solo compila. La instalaciÛn local advierte CLI 6.4.1 vs cliente 6.19.3; no se cambiaron versiones ni lockfile en esta tarea.
+`pnpm db:generate` regenera Prisma cuando cambia el esquema; hacerlo con los procesos Node detenidos en Windows para evitar bloqueo de la DLL. `pnpm build` solo compila. La instalaci√≥n local advierte CLI 6.4.1 vs cliente 6.19.3; no se cambiaron versiones ni lockfile en esta tarea.
 
-Pendiente para cerrar el criterio de flujo feliz sin 503: aplicar el script financiero con su propietario, repetir db:check y probar flujos completos de aportes/finanzas. El cat·logo y /users/me autenticado respondieron 200 en una instancia temporal local; /users/me sin token respondiÛ 401. No se crearon usuarios, campaÒas ni aportes en la BD compartida durante ese smoke test.
+Pendiente para cerrar el criterio de flujo feliz sin 503: aplicar el script financiero con su propietario, repetir db:check y probar flujos completos de aportes/finanzas. El cat√°logo y /users/me autenticado respondieron 200 en una instancia temporal local; /users/me sin token respondi√≥ 401. No se crearon usuarios, campa√±as ni aportes en la BD compartida durante ese smoke test.
+
+
+## Pool de API: revision posterior
+
+PrismaModule global registra un PrismaService compartido: 19 consumidores verificados y test de regresion del grafo. No crear clientes por controlador/repositorio ni repetir su registro en providers de features.
+
+El motor elegia hasta 27 conexiones por proceso; el rol remoto tiene limite 50. PrismaService ahora establece por defecto connection_limit=10, pool_timeout=5 y connect_timeout=5 segundos y etiqueta por PID. Los valores explicitos validos de URL prevalecen. No se modifico .env, esquema ni ajustes globales del servidor. Los scripts de PrismaClient independientes tienen su propio pool y deben cerrarlo; las herramientas Nest de QA usan el PrismaService de su contexto.
+
+Cada replica tiene su pool. Cuatro procesos de 10 pueden usar 40 conexiones; hay que reservar capacidad para otros procesos que compartan el rol. Es un ejemplo, no una recomendacion de desplegar cuatro replicas sin conocer el consumo total. max_connections=500 del servidor no es presupuesto exclusivo.
+
+Los timeouts de pool/conexion NO acortan SQL. La sesion remota mantiene statement_timeout=3600000 ms y lock_timeout=0; ajustar eso requiere cambios por rol/sesion y pruebas de rollback, sin afectar otras tareas. No se modificaron en esta revision.
+
+Auditorias: pnpm exec node scripts/audit-pool.cjs <reporte.json> y pnpm exec node scripts/audit-permissions.cjs <reporte.json>. Son lecturas, sin guardar URLs ni filas personales.
