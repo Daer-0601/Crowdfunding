@@ -1,3 +1,4 @@
+import { getJwtSecret } from './infrastructure/config/jwt.config';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -38,7 +39,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     NotificationsModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'brotar-secret-key-green-crowdfunding-2026',
+      secret: getJwtSecret(),
       signOptions: { expiresIn: '7d' },
     }),
   ],

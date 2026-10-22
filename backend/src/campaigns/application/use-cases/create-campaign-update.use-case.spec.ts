@@ -93,7 +93,7 @@ describe('CreateCampaignUpdateUseCase', () => {
   });
 
   it('should allow admin to post updates even if not owner', async () => {
-    campaignRepository.findById.mockResolvedValue(mockCampaign);
+    campaignRepository.findAccessById.mockResolvedValue(mockCampaign);
     campaignUpdateRepository.save.mockImplementation(async (update) => update);
 
     const result = await useCase.execute({

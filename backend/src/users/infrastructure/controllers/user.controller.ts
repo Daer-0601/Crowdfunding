@@ -1,3 +1,4 @@
+import type { AuthenticatedUser } from '../adapters/jwt.strategy';
 import {
   Body,
   Controller,
@@ -49,8 +50,8 @@ export class UserController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  public async getProfile(@CurrentUser('id') userId: string): Promise<OwnerUserResponseDto> {
-    return this.getUserByIdUseCase.executeForOwner(userId);
+  public async getProfile(@CurrentUser() user: AuthenticatedUser): Promise<OwnerUserResponseDto> {
+    return user.getOwnerProfile();
   }
 
   @Patch('me')

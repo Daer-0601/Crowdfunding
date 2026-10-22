@@ -8,6 +8,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -211,7 +212,7 @@ export class CampaignController {
   @Get(':id')
   @UseGuards(OptionalJwtAuthGuard)
   public async findById(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser() user?: { id: string; role: string } | null,
   ): Promise<CampaignResponseDto> {
     return this.getCampaignByIdUseCase.execute(
@@ -225,7 +226,7 @@ export class CampaignController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('creator')
   public async update(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @Body() dto: UpdateCampaignHttpDto,
     @CurrentUser('id') userId: string,
   ): Promise<CampaignResponseDto> {
@@ -240,7 +241,7 @@ export class CampaignController {
   @Get(':id/plan')
   @UseGuards(OptionalJwtAuthGuard)
   public async getPlan(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser() user?: { id: string; role: string } | null,
   ): Promise<CampaignPlanResponseDto> {
     return this.getCampaignPlanUseCase.execute(
@@ -254,7 +255,7 @@ export class CampaignController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('creator')
   public async savePlan(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @Body() dto: SaveCampaignPlanHttpDto,
     @CurrentUser('id') userId: string,
   ): Promise<CampaignPlanResponseDto> {
@@ -271,7 +272,7 @@ export class CampaignController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('creator')
   public async submitReview(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser('id') userId: string,
   ): Promise<CampaignResponseDto> {
     return this.submitCampaignForReviewUseCase.execute(campaignId, userId);
@@ -282,7 +283,7 @@ export class CampaignController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   public async approve(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser('id') reviewerUserId: string,
     @Body() dto: ReviewCampaignHttpDto = {},
   ): Promise<CampaignResponseDto> {
@@ -300,7 +301,7 @@ export class CampaignController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   public async reject(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser('id') reviewerUserId: string,
     @Body() dto: ReviewCampaignHttpDto,
   ): Promise<CampaignResponseDto> {
@@ -319,7 +320,7 @@ export class CampaignController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   public async requestChanges(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser('id') reviewerUserId: string,
     @Body() dto: ReviewCampaignHttpDto,
   ): Promise<CampaignResponseDto> {
@@ -335,7 +336,7 @@ export class CampaignController {
   @Get(':id/reviews')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  public async getReviews(@Param('id') campaignId: string) {
+  public async getReviews(@Param('id', new ParseUUIDPipe()) campaignId: string) {
     return this.getCampaignReviewsUseCase.execute(campaignId);
   }
 
@@ -343,7 +344,7 @@ export class CampaignController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  public async publish(@Param('id') campaignId: string): Promise<CampaignResponseDto> {
+  public async publish(@Param('id', new ParseUUIDPipe()) campaignId: string): Promise<CampaignResponseDto> {
     return this.publishCampaignUseCase.execute(campaignId);
   }
 
@@ -352,7 +353,7 @@ export class CampaignController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('creator', 'admin')
   public async createUpdate(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @Body() dto: CreateCampaignUpdateHttpDto,
     @CurrentUser() user: { id: string; role: string },
   ): Promise<CampaignUpdateResponseDto> {
@@ -370,7 +371,7 @@ export class CampaignController {
   @Get(':id/updates')
   @UseGuards(OptionalJwtAuthGuard)
   public async getUpdates(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser() user?: { id: string; role: string } | null,
   ): Promise<CampaignUpdateResponseDto[]> {
     return this.getCampaignUpdatesUseCase.execute({
@@ -383,7 +384,7 @@ export class CampaignController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
   public async deleteUpdate(
-    @Param('id') campaignId: string,
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
     @Param('updateId') updateId: string,
     @CurrentUser() user: { id: string; role: string },
   ): Promise<void> {

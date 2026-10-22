@@ -57,14 +57,27 @@ describe('Campaign workflow use cases', () => {
   } as never;
 
   it('submits owned draft for review', async () => {
-    const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository);
+    const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository, { findById: jest.fn().mockResolvedValue({ isActive: () => true, isVerified: () => true }) } as never);
     const result = await useCase.execute(campaign.getId(), ownerId);
     expect(result.status).toBe('pending_review');
     expect(mockRepository.update).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['pending', 'rejected', 'requires_documentation', 'missing', 'inactive'])(
+    'blocks submission when owner verification is %s', async (state) => {
+      const users = { findById: jest.fn().mockResolvedValue(state === 'missing' ? null : {
+        isActive: () => state !== 'inactive',
+        isVerified: () => state === 'inactive',
+      }) };
+      const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository, users as never);
+      await expect(useCase.execute(campaign.getId(), ownerId)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockRepository.update).not.toHaveBeenCalled();
+      expect(campaign.getStatus().getValue()).toBe('draft');
+    },
+  );
+
   it('forbids submit for non-owner', async () => {
-    const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository);
+    const useCase = new SubmitCampaignForReviewUseCase(mockRepository, rewardRepository, { findById: jest.fn().mockResolvedValue({ isActive: () => true, isVerified: () => true }) } as never);
     await expect(useCase.execute(campaign.getId(), otherUserId)).rejects.toBeInstanceOf(
       ForbiddenException,
     );

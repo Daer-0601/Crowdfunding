@@ -479,7 +479,7 @@ describe('Campaign reward use cases', () => {
 
     beforeEach(() => {
       campaignRepository.update.mockImplementation(async (target: Campaign) => target);
-      useCase = new SubmitCampaignForReviewUseCase(campaignRepository, rewardRepository);
+      useCase = new SubmitCampaignForReviewUseCase(campaignRepository, rewardRepository, { findById: jest.fn().mockResolvedValue({ isActive: () => true, isVerified: () => true }) } as never);
     });
 
     it('rejects a reward campaign without saved rewards', async () => {

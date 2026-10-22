@@ -31,6 +31,10 @@ export class LoginUserUseCase {
       throw new UnauthorizedException('Credenciales inválidas. Compruebe su correo y contraseña.');
     }
 
+    if (!user.isActive()) {
+      throw new UnauthorizedException('La cuenta no está disponible.');
+    }
+
     const tokens = await this.tokenService.generateTokens(user);
 
     return {
