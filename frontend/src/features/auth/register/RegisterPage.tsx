@@ -1,7 +1,22 @@
 import type { FC, FormEvent } from 'react';
 import { useState } from 'react';
-import { Sprout, Heart, Leaf } from 'lucide-react';
-import { Card, Button } from '../../../shared/index.ts';
+import {
+  Sprout,
+  Heart,
+  Leaf,
+  Mail,
+  Lock,
+  User,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  Trees,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
+import '../AuthPages.css';
 import { useAuth } from '../context/useAuth.ts';
 import { homeRouteForRole } from '../utils/roleHome.ts';
 import type { UserRole } from '../../../shared/types/index.ts';
@@ -32,6 +47,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'creator' | 'sponsor'>('sponsor');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -90,150 +106,299 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onSuccess }) =
   };
 
   return (
-    <div className="auth-page-container">
-      <Card padding="lg" className="auth-card">
-        <div className="auth-header">
-          <span className="auth-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Sprout size={32} color="#059669" />
-          </span>
-          <h2>Únete a la Comunidad Brotar</h2>
-          <p>Crea tu cuenta como patrocinador o creador de iniciativas verdes.</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          <div className={`form-group ${fieldErrors.fullName ? 'has-error' : ''}`}>
-            <label htmlFor="reg-name">Nombre Completo o Empresa</label>
-            <input
-              id="reg-name"
-              type="text"
-              placeholder="Ej. Ana Pérez o Fundación Río Verde"
-              maxLength={100}
-              value={fullName}
-              onChange={(e) => {
-                setFullName(e.target.value);
-                if (fieldErrors.fullName) {
-                  setFieldError('fullName', validateFullName(e.target.value));
-                }
-              }}
-              onBlur={() => setFieldError('fullName', validateFullName(fullName))}
-              autoComplete="name"
-              aria-invalid={Boolean(fieldErrors.fullName)}
-              aria-describedby={fieldErrors.fullName ? 'reg-name-error' : undefined}
-              disabled={isSubmitting}
-            />
-            {fieldErrors.fullName ? (
-              <span id="reg-name-error" className="field-error">
-                {fieldErrors.fullName}
-              </span>
-            ) : null}
-          </div>
-
-          <div className={`form-group ${fieldErrors.email ? 'has-error' : ''}`}>
-            <label htmlFor="reg-email">Correo Electrónico</label>
-            <input
-              id="reg-email"
-              type="email"
-              placeholder="tu@correo.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (fieldErrors.email) {
-                  setFieldError('email', validateEmail(e.target.value));
-                }
-              }}
-              onBlur={() => setFieldError('email', validateEmail(email))}
-              autoComplete="email"
-              aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? 'reg-email-error' : undefined}
-              disabled={isSubmitting}
-            />
-            {fieldErrors.email ? (
-              <span id="reg-email-error" className="field-error">
-                {fieldErrors.email}
-              </span>
-            ) : null}
-          </div>
-
-          <div className={`form-group ${fieldErrors.role ? 'has-error' : ''}`}>
-            <label>Tipo de Perfil</label>
-            <div className="role-selector" role="group" aria-label="Tipo de perfil">
-              <button
-                type="button"
-                className={`role-tab ${role === 'sponsor' ? 'active' : ''}`}
-                onClick={() => {
-                  setRole('sponsor');
-                  setFieldError('role', validateRegisterRole('sponsor'));
-                }}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}
-                disabled={isSubmitting}
-              >
-                <Heart size={16} />
-                <span>Patrocinador / Ciudadano</span>
-              </button>
-              <button
-                type="button"
-                className={`role-tab ${role === 'creator' ? 'active' : ''}`}
-                onClick={() => {
-                  setRole('creator');
-                  setFieldError('role', validateRegisterRole('creator'));
-                }}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}
-                disabled={isSubmitting}
-              >
-                <Leaf size={16} />
-                <span>Creador de Proyectos</span>
-              </button>
+    <div className="brotar-auth-layout-root">
+      <div className="brotar-auth-card-wrapper">
+        {/* =======================================================
+            COLUMNA IZQUIERDA: HERO Y VALOR DE MARCA (BOTÁNICO / CLAUDE STYLE)
+            ======================================================= */}
+        <div className="brotar-auth-hero-pane">
+          <div className="brotar-auth-hero-top">
+            <div className="brotar-auth-hero-badge">
+              <Sparkles size={14} />
+              <span>Comunidad de Impacto Positivo</span>
             </div>
-            {fieldErrors.role ? (
-              <span className="field-error">{fieldErrors.role}</span>
-            ) : null}
+
+            <h1 className="brotar-auth-hero-title">
+              Siembra hoy los proyectos del <span>mañana</span>.
+            </h1>
+
+            <p className="brotar-auth-hero-desc">
+              Únete a Brotar como patrocinador para canalizar microinversiones a causas ecológicas o como creador para financiar tu iniciativa comunitaria.
+            </p>
+
+            <div className="brotar-auth-features-list">
+              <div className="brotar-auth-feature-item">
+                <div className="brotar-auth-feature-icon-box">
+                  <Trees size={18} />
+                </div>
+                <div className="brotar-auth-feature-content">
+                  <h4>Financiamiento Ágil y Ético</h4>
+                  <p>Mecanismos todo-o-nada y flexibles con contratos claros y trazabilidad contable.</p>
+                </div>
+              </div>
+
+              <div className="brotar-auth-feature-item">
+                <div className="brotar-auth-feature-icon-box">
+                  <ShieldCheck size={18} />
+                </div>
+                <div className="brotar-auth-feature-content">
+                  <h4>Verificación de Identidad (KYC)</h4>
+                  <p>Seguridad jurídica y respaldo institucional para cada participante en la red.</p>
+                </div>
+              </div>
+
+              <div className="brotar-auth-feature-item">
+                <div className="brotar-auth-feature-icon-box">
+                  <CheckCircle2 size={18} />
+                </div>
+                <div className="brotar-auth-feature-content">
+                  <h4>Recompensas e Impacto</h4>
+                  <p>Recibe beneficios simbólicos o productos sostenibles por impulsar la transición verde.</p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className={`form-group ${fieldErrors.password ? 'has-error' : ''}`}>
-            <label htmlFor="reg-password">Contraseña</label>
-            <input
-              id="reg-password"
-              type="password"
-              placeholder="Mínimo 8 caracteres"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (fieldErrors.password) {
-                  setFieldError('password', validatePassword(e.target.value));
-                }
-              }}
-              onBlur={() => setFieldError('password', validatePassword(password))}
-              autoComplete="new-password"
-              aria-invalid={Boolean(fieldErrors.password)}
-              aria-describedby={fieldErrors.password ? 'reg-password-error' : undefined}
-              disabled={isSubmitting}
-            />
-            {fieldErrors.password ? (
-              <span id="reg-password-error" className="field-error">
-                {fieldErrors.password}
-              </span>
-            ) : null}
+          <div className="brotar-auth-hero-footer">
+            <div className="brotar-auth-hero-stats-row">
+              <div className="brotar-auth-stat-col">
+                <strong>0%</strong>
+                <span>Comisión Oculta</span>
+              </div>
+              <div className="brotar-auth-stat-col">
+                <strong>100%</strong>
+                <span>Auditable</span>
+              </div>
+              <div className="brotar-auth-stat-col">
+                <strong>24/7</strong>
+                <span>Soporte Ético</span>
+              </div>
+            </div>
           </div>
-
-          {formError ? <p className="auth-error" role="alert">{formError}</p> : null}
-
-          <Button type="submit" fullWidth size="lg" disabled={isSubmitting}>
-            {isSubmitting ? 'Creando cuenta…' : 'Crear Cuenta'}
-          </Button>
-        </form>
-
-        <div className="auth-switch">
-          <span>¿Ya tienes una cuenta?</span>
-          <button
-            type="button"
-            className="link-btn highlight"
-            onClick={() => onNavigate?.('login')}
-            disabled={isSubmitting}
-          >
-            Inicia sesión
-          </button>
         </div>
-      </Card>
+
+        {/* =======================================================
+            COLUMNA DERECHA: FORMULARIO INTERACTIVO DE REGISTRO
+            ======================================================= */}
+        <div className="brotar-auth-form-pane">
+          <div className="brotar-auth-form-header">
+            <div className="brotar-auth-brand-logo-row">
+              <div className="brotar-auth-brand-icon-wrap">
+                <Sprout size={24} />
+              </div>
+              <span className="brotar-auth-brand-name">brotar<span>.</span></span>
+            </div>
+            <h2 className="brotar-auth-form-title">Crea tu cuenta en Brotar</h2>
+            <p className="brotar-auth-form-subtitle">
+              Elige tu rol y completa el formulario para comenzar.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="brotar-auth-form-body" noValidate>
+            {/* Campo: Tipo de Perfil (Interactive Role Cards) */}
+            <div className="brotar-auth-input-group">
+              <span className="brotar-auth-input-label">¿Cómo deseas participar?</span>
+              <div className="brotar-auth-role-grid" role="radiogroup" aria-label="Tipo de perfil">
+                {/* Opción 1: Patrocinador */}
+                <button
+                  type="button"
+                  className={`brotar-auth-role-card ${role === 'sponsor' ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    setRole('sponsor');
+                    setFieldError('role', validateRegisterRole('sponsor'));
+                  }}
+                  disabled={isSubmitting}
+                  role="radio"
+                  aria-checked={role === 'sponsor'}
+                >
+                  <div className="brotar-auth-role-card-top">
+                    <div className="brotar-auth-role-icon">
+                      <Heart size={18} />
+                    </div>
+                    <div className="brotar-auth-role-radio-dot" />
+                  </div>
+                  <span className="brotar-auth-role-title">Patrocinador</span>
+                  <span className="brotar-auth-role-desc">Quiero aportar y financiar proyectos</span>
+                </button>
+
+                {/* Opción 2: Creador */}
+                <button
+                  type="button"
+                  className={`brotar-auth-role-card ${role === 'creator' ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    setRole('creator');
+                    setFieldError('role', validateRegisterRole('creator'));
+                  }}
+                  disabled={isSubmitting}
+                  role="radio"
+                  aria-checked={role === 'creator'}
+                >
+                  <div className="brotar-auth-role-card-top">
+                    <div className="brotar-auth-role-icon">
+                      <Leaf size={18} />
+                    </div>
+                    <div className="brotar-auth-role-radio-dot" />
+                  </div>
+                  <span className="brotar-auth-role-title">Creador</span>
+                  <span className="brotar-auth-role-desc">Quiero publicar proyectos y recaudar</span>
+                </button>
+              </div>
+              {fieldErrors.role && (
+                <div className="brotar-auth-inline-error">
+                  <AlertCircle size={14} />
+                  <span>{fieldErrors.role}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Campo: Nombre Completo o Empresa */}
+            <div className={`brotar-auth-input-group ${fieldErrors.fullName ? 'is-invalid' : ''}`}>
+              <label htmlFor="reg-name" className="brotar-auth-input-label">
+                <span>{role === 'creator' ? 'Nombre o Razón Social' : 'Nombre Completo'}</span>
+              </label>
+              <div className="brotar-auth-input-field-wrap">
+                <User size={18} className="field-icon-left" />
+                <input
+                  id="reg-name"
+                  type="text"
+                  placeholder={role === 'creator' ? 'Ej. Fundación Río Verde o Ana Pérez' : 'Ej. Ana Pérez'}
+                  maxLength={100}
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (fieldErrors.fullName) {
+                      setFieldError('fullName', validateFullName(e.target.value));
+                    }
+                  }}
+                  onBlur={() => setFieldError('fullName', validateFullName(fullName))}
+                  autoComplete="name"
+                  aria-invalid={Boolean(fieldErrors.fullName)}
+                  aria-describedby={fieldErrors.fullName ? 'reg-name-error' : undefined}
+                  disabled={isSubmitting}
+                />
+              </div>
+              {fieldErrors.fullName && (
+                <div id="reg-name-error" className="brotar-auth-inline-error">
+                  <AlertCircle size={14} />
+                  <span>{fieldErrors.fullName}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Campo: Correo Electrónico */}
+            <div className={`brotar-auth-input-group ${fieldErrors.email ? 'is-invalid' : ''}`}>
+              <label htmlFor="reg-email" className="brotar-auth-input-label">
+                <span>Correo Electrónico</span>
+              </label>
+              <div className="brotar-auth-input-field-wrap">
+                <Mail size={18} className="field-icon-left" />
+                <input
+                  id="reg-email"
+                  type="email"
+                  placeholder="tu@correo.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) {
+                      setFieldError('email', validateEmail(e.target.value));
+                    }
+                  }}
+                  onBlur={() => setFieldError('email', validateEmail(email))}
+                  autoComplete="email"
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'reg-email-error' : undefined}
+                  disabled={isSubmitting}
+                />
+              </div>
+              {fieldErrors.email && (
+                <div id="reg-email-error" className="brotar-auth-inline-error">
+                  <AlertCircle size={14} />
+                  <span>{fieldErrors.email}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Campo: Contraseña */}
+            <div className={`brotar-auth-input-group ${fieldErrors.password ? 'is-invalid' : ''}`}>
+              <div className="brotar-auth-input-label">
+                <span>Contraseña</span>
+              </div>
+              <div className="brotar-auth-input-field-wrap">
+                <Lock size={18} className="field-icon-left" />
+                <input
+                  id="reg-password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Mínimo 8 caracteres"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldError('password', validatePassword(e.target.value));
+                    }
+                  }}
+                  onBlur={() => setFieldError('password', validatePassword(password))}
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? 'reg-password-error' : undefined}
+                  disabled={isSubmitting}
+                />
+                <button
+                  type="button"
+                  className="brotar-auth-password-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  tabIndex={-1}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {fieldErrors.password && (
+                <div id="reg-password-error" className="brotar-auth-inline-error">
+                  <AlertCircle size={14} />
+                  <span>{fieldErrors.password}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Error global de API */}
+            {formError && (
+              <div className="brotar-auth-alert-box" role="alert">
+                <AlertCircle size={18} />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            {/* Botón Submit */}
+            <button
+              type="submit"
+              className="brotar-auth-submit-btn"
+              disabled={isSubmitting}
+            >
+              <span>{isSubmitting ? 'Creando tu cuenta…' : 'Crear mi cuenta gratis'}</span>
+              <ArrowRight size={18} />
+            </button>
+          </form>
+
+          {/* Switch a Login */}
+          <div className="brotar-auth-switch-box">
+            <span>¿Ya tienes una cuenta registrada?</span>
+            <button
+              type="button"
+              className="brotar-auth-switch-btn"
+              onClick={() => onNavigate?.('login')}
+              disabled={isSubmitting}
+            >
+              Inicia sesión aquí
+            </button>
+          </div>
+
+          {/* Seguridad y Privacidad */}
+          <div className="brotar-auth-trust-footer">
+            <Lock size={13} />
+            <span>Tus datos están protegidos bajo protocolos de privacidad y cifrado SSL</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
