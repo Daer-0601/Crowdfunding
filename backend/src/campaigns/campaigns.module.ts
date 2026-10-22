@@ -1,3 +1,7 @@
+import { CampaignCatalogController } from './infrastructure/controllers/campaign-catalog.controller';
+import { GetCampaignCatalogUseCase } from './application/use-cases/get-campaign-catalog.use-case';
+import { PrismaCampaignCatalogRepository } from './infrastructure/persistence/prisma-campaign-catalog.repository';
+import { CAMPAIGN_CATALOG_PORT } from './application/ports/campaign-catalog.repository.port';
 import { Module } from '@nestjs/common';
 import { UsersModule } from '../users/users.module';
 import { CAMPAIGN_REPOSITORY_PORT } from './application/ports/campaign.repository.port';
@@ -40,8 +44,10 @@ import { CampaignRewardController } from './infrastructure/controllers/campaign-
 
 @Module({
   imports: [UsersModule],
-  controllers: [CampaignController, CampaignRewardController],
+  controllers: [CampaignCatalogController, CampaignController, CampaignRewardController],
   providers: [
+    GetCampaignCatalogUseCase,
+    { provide: CAMPAIGN_CATALOG_PORT, useClass: PrismaCampaignCatalogRepository },
     {
       provide: CAMPAIGN_REPOSITORY_PORT,
       useClass: PrismaCampaignRepository,

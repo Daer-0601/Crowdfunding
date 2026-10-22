@@ -13,6 +13,10 @@ export function configureDatabaseUrl(rawUrl: string | undefined): string {
     }
     url.searchParams.set(key, value);
   }
+  // Session settings affect this API pool only; never ALTER ROLE or the shared server.
+  if (!url.searchParams.has('options')) {
+    url.searchParams.set('options', '-c statement_timeout=15000 -c lock_timeout=3000 -c idle_in_transaction_session_timeout=15000');
+  }
   if (!url.searchParams.has('application_name')) {
     url.searchParams.set('application_name', `brotar-api-${process.pid}`);
   }

@@ -35,3 +35,12 @@ Cada replica tiene su pool. Cuatro procesos de 10 pueden usar 40 conexiones; hay
 Los timeouts de pool/conexion NO acortan SQL. La sesion remota mantiene statement_timeout=3600000 ms y lock_timeout=0; ajustar eso requiere cambios por rol/sesion y pruebas de rollback, sin afectar otras tareas. No se modificaron en esta revision.
 
 Auditorias: pnpm exec node scripts/audit-pool.cjs <reporte.json> y pnpm exec node scripts/audit-permissions.cjs <reporte.json>. Son lecturas, sin guardar URLs ni filas personales.
+
+
+## Actualizacion posterior: permisos y limites resueltos
+
+Esta actualizacion sustituye los pendientes historicos anteriores: el propietario aplico GRANT financiero y la auditoria normal verifico SELECT/INSERT/UPDATE en los 16 modelos; db:check paso 16/16. Tambien se comprobaron los cinco permisos financieros para el rol principal greenbit. No se requieren mas cambios de permisos de Alex para esos modelos.
+
+La API ahora configura por sesion statement_timeout=15000 ms, lock_timeout=3000 ms e idle_in_transaction_session_timeout=15000 ms, salvo options explicito en URL. No modifica el servidor ni ALTER ROLE. Los tests aislados verifican cancelacion, rollback, bloqueo y recuperacion, ademas de timeouts de pool. Revisar estos valores con transacciones de negocio representativas antes del despliegue.
+
+El nuevo repositorio de catalogo reutiliza PrismaService: hay 20 consumidores, sin registrar otro pool. Reportes detallados y limitaciones estan en la boveda compartida, Reportes QA.

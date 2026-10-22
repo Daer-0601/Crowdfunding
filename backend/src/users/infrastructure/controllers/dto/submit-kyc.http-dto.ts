@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, Matches, IsIn, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Matches, IsIn, MaxLength, ValidateIf } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class SubmitKycHttpDto {
@@ -38,7 +38,8 @@ export class SubmitKycHttpDto {
   documentFrontUrl: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsOptional()
+  @ValidateIf((value: SubmitKycHttpDto) => value.documentType === 'CI' || value.documentBackUrl !== undefined)
+  @IsNotEmpty({ message: 'El reverso es obligatorio para CI.' })
   @IsString({ message: 'La URL o imagen del documento posterior debe ser texto.' })
   documentBackUrl?: string;
 }

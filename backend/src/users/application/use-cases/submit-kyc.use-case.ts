@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { USER_REPOSITORY_PORT } from '../ports/user.repository.port';
 import type { UserRepositoryPort } from '../ports/user.repository.port';
 import type { SubmitKycDto } from '../dto/submit-kyc.dto';
@@ -14,6 +14,9 @@ export class SubmitKycUseCase {
   ) {}
 
   public async execute(userId: string, dto: SubmitKycDto): Promise<OwnerUserResponseDto> {
+    if (dto.documentType.trim().toUpperCase() === 'CI' && !dto.documentBackUrl?.trim()) {
+      throw new BadRequestException('El reverso es obligatorio para CI.');
+    }
     const user = await this.userRepository.findById(userId);
     if (!user) {
       throw new NotFoundException(`Usuario con ID "${userId}" no encontrado.`);

@@ -11,10 +11,10 @@ const {AppModule}=require('../dist/app.module');const {PrismaService}=require('.
  const catalogCount=await db.campaign.count({where:{status:'published'}});
  const token=app.get(JwtService).sign({sub:user.id,email:user.email,role:user.role,kycStatus:user.kyc_status});
  await app.close();
- const profile=process.env.QA_PROFILE==='harness-smoke'?[[1,'2s','harness-smoke']]:process.env.QA_PROFILE==='final'?[[500,'20s','500-final-ramp']]:process.env.QA_PROFILE==='realistic'?[[1000,'30s','1000-think3']]:process.env.QA_PROFILE==='ramp'?[[500,'20s','500-ramp'],[1000,'20s','1000-ramp'],[10,'20s','recovery-ramp']]:process.env.QA_PROFILE==='capacity'?[[250,'20s','250-vus'],[500,'20s','500-vus'],[1000,'20s','1000-monitored'],[100,'60s','endurance-100-vus'],[10,'20s','recovery-monitored']]:[[10,'20s','10-vus'],[100,'20s','100-vus'],[1000,'20s','1000-vus'],[10,'20s','recovery']];
+ const profile=process.env.QA_PROFILE==='recovery-only'?[[10,'10s','paged-post-stress-recovery']]:process.env.QA_PROFILE==='catalog-reverse'?[[1000,'20s','1000-paged-reverse'],[1000,'20s','1000-legacy-reverse']]:process.env.QA_PROFILE==='catalog-compare'?[[500,'20s','500-legacy-comparison'],[500,'20s','500-paged-comparison'],[1000,'20s','1000-legacy-comparison'],[1000,'20s','1000-paged-comparison'],[10,'10s','paged-recovery']]:process.env.QA_PROFILE==='harness-smoke'?[[1,'2s','harness-smoke']]:process.env.QA_PROFILE==='final'?[[500,'20s','500-final-ramp']]:process.env.QA_PROFILE==='realistic'?[[1000,'30s','1000-think3']]:process.env.QA_PROFILE==='ramp'?[[500,'20s','500-ramp'],[1000,'20s','1000-ramp'],[10,'20s','recovery-ramp']]:process.env.QA_PROFILE==='capacity'?[[250,'20s','250-vus'],[500,'20s','500-vus'],[1000,'20s','1000-monitored'],[100,'60s','endurance-100-vus'],[10,'20s','recovery-monitored']]:[[10,'20s','10-vus'],[100,'20s','100-vus'],[1000,'20s','1000-vus'],[10,'20s','recovery']];
  for(const [vus,duration,label] of profile){
   const summary=path.join(dir,`${runId}-load-${label}.json`);let output='';const started=new Date().toISOString();
-  const env={USERPROFILE:process.env.USERPROFILE,APPDATA:process.env.APPDATA,LOCALAPPDATA:process.env.LOCALAPPDATA,PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,WINDIR:process.env.WINDIR,TEMP:process.env.TEMP,TMP:process.env.TMP,BASE_URL:'http://127.0.0.1:3100',QA_ISOLATED:'true',QA_TOKEN:token,CAMPAIGN_ID:campaign.id,VUS:String(vus),DURATION:duration,CATALOG_COUNT:String(catalogCount),RAMP:['ramp','realistic','final'].includes(process.env.QA_PROFILE)?'true':'false',THINK_TIME:process.env.QA_PROFILE==='realistic'?'3':'1'};
+  const env={USERPROFILE:process.env.USERPROFILE,APPDATA:process.env.APPDATA,LOCALAPPDATA:process.env.LOCALAPPDATA,PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,WINDIR:process.env.WINDIR,TEMP:process.env.TEMP,TMP:process.env.TMP,BASE_URL:'http://127.0.0.1:3100',QA_ISOLATED:'true',QA_TOKEN:token,CAMPAIGN_ID:campaign.id,VUS:String(vus),DURATION:duration,CATALOG_COUNT:String(catalogCount),RAMP:['ramp','realistic','final','catalog-compare','catalog-reverse'].includes(process.env.QA_PROFILE)?'true':'false',CATALOG_MODE:label.includes('paged')?'paged':'legacy',THINK_TIME:process.env.QA_PROFILE==='realistic'?'3':'1'};
   const child=spawn(exe,['run','--quiet','--summary-export',summary,path.resolve('../k6/scripts/brotar-read-load.js')],{env,windowsHide:true});
   child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);
   const code=await new Promise((resolve,reject)=>{child.on('error',reject);child.on('exit',resolve)});
@@ -25,31 +25,32 @@ const {AppModule}=require('../dist/app.module');const {PrismaService}=require('.
   const report=`# Carga HTTP: ${label}
 
 - Fecha UTC: ${started}. Agente: Codex. Proyecto: Brotar.
-- Entorno: PostgreSQL 17.6 local 127.0.0.1:55432/brotar_qa; Nest compilado :3100. Generador, API y BD comparten equipo Windows, 18 CPU l骻icas, 15.6 GB RAM.
-- Datos: 1.001 usuarios y ${catalogCount} campa馻s sint閠icas; perfil de un patrocinador. No datos personales ni BD remota bajo carga.
-- Configuraci髇: ${vus} usuarios virtuales, ${duration}, pausa de ${env.THINK_TIME} segundos; mezcla 50% perfil, 30% detalle, 20% cat醠ogo. Una petici髇 por iteraci髇. No equivale a ${vus} peticiones simult醤eas ni a usuarios distintos.
-- Rampa: ${['ramp','realistic','final'].includes(process.env.QA_PROFILE)?'10 s de subida y 5 s de bajada; hold indicado arriba':'sin rampa: escalon instantaneo, puede saturar aceptacion TCP'}.
-- C骴igo de salida k6: ${code}.
+- Entorno: PostgreSQL 17.6 local 127.0.0.1:55432/brotar_qa; Nest compilado :3100. Generador, API y BD comparten equipo Windows, 18 CPU l贸gicas, 15.6 GB RAM.
+- Datos: 1.001 usuarios y ${catalogCount} campa帽as sint茅ticas; perfil de un patrocinador. No datos personales ni BD remota bajo carga.
+- Configuraci贸n: ${vus} usuarios virtuales, ${duration}, pausa de ${env.THINK_TIME} segundos; mezcla 50% perfil, 30% detalle, 20% cat谩logo. Una petici贸n por iteraci贸n. No equivale a ${vus} peticiones simult谩neas ni a usuarios distintos.
+- Catalogo: ${env.CATALOG_MODE}; lectura de ${env.CATALOG_MODE==='paged'?'24 filas por pagina':'lista completa legacy'}.
+- Rampa: ${['ramp','realistic','final','catalog-compare','catalog-reverse'].includes(process.env.QA_PROFILE)?'10 s de subida y 5 s de bajada; hold indicado arriba':'sin rampa: escalon instantaneo, puede saturar aceptacion TCP'}.
+- C贸digo de salida k6: ${code}.
 
 ## Resultados
 
 - Peticiones: ${value('http_reqs','count')}; tasa: ${value('http_reqs','rate')} req/s.
-- Duraci髇 HTTP ms: ${JSON.stringify(latency)}.
+- Duraci贸n HTTP ms: ${JSON.stringify(latency)}.
 - Errores HTTP: ${value('http_req_failed','value')??value('http_req_failed','rate')}.
 - Checks: ${JSON.stringify(metrics.checks)}.
 - Evidencia: [[${runId}-load-${label}.json]] y [[${runId}-load-${label}.log]].
 
 ## Criterios y hallazgos
 
-Umbrales propuestos para diagn髎tico: p95 < 1.000 ms, errores < 1%, checks > 99%; parada anticipada despu閟 de 10 s si falla latencia o errores. No son SLO acordados. Revisar c骴igo de salida, m閠ricas y umbrales del JSON; un fin normal no demuestra capacidad de producci髇.
+Umbrales propuestos para diagn贸stico: p95 < 1.000 ms, errores < 1%, checks > 99%; parada anticipada despu茅s de 10 s si falla latencia o errores. No son SLO acordados. Revisar c贸digo de salida, m茅tricas y umbrales del JSON; un fin normal no demuestra capacidad de producci贸n.
 
-## Mejoras, l韒ites y siguiente paso
+## Mejoras, l铆mites y siguiente paso
 
-Comparar escalones y recuperaci髇 para detectar saturaci髇. El cat醠ogo carece de paginaci髇 y su coste crece con datos; dise馻r contrato paginado conservando b鷖queda/orden y resultados. Faltan distribuci髇 de generadores, RTT remoto, muchos usuarios diferentes, escrituras y duraci髇 prolongada; esta prueba no certifica 1.000 usuarios en AlwaysData. No se instrumentaron CPU/IO ni event loop durante esta corrida.
+Comparar escalones y recuperaci贸n para detectar saturaci贸n. El cat谩logo carece de paginaci贸n y su coste crece con datos; dise帽ar contrato paginado conservando b煤squeda/orden y resultados. Faltan distribuci贸n de generadores, RTT remoto, muchos usuarios diferentes, escrituras y duraci贸n prolongada; esta prueba no certifica 1.000 usuarios en AlwaysData. No se instrumentaron CPU/IO ni event loop durante esta corrida.
 
-## Reproducci髇
+## Reproducci贸n
 
-Script: k6/scripts/brotar-read-load.js. Runner: backend/scripts/run-qa-load.cjs, con DATABASE_URL apuntando exclusivamente a la BD local aislada. QA_TOKEN se genera en memoria, no se guarda. Los IDs son sint閠icos. Para ejecutar, pnpm exec node scripts/run-qa-load.cjs <directorio-reportes> <ruta-k6.exe>.
+Script: k6/scripts/brotar-read-load.js. Runner: backend/scripts/run-qa-load.cjs, con DATABASE_URL apuntando exclusivamente a la BD local aislada. QA_TOKEN se genera en memoria, no se guarda. Los IDs son sint茅ticos. Para ejecutar, pnpm exec node scripts/run-qa-load.cjs <directorio-reportes> <ruta-k6.exe>.
 `;
   fs.writeFileSync(path.join(dir,`${runId}-Carga-${label}.md`),report);
   console.log(JSON.stringify({label,code,requests:value('http_reqs','count'),latency}));

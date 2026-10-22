@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useEffect, useState, useMemo } from 'react';
+import { useState } from 'react';
 import {
   X,
   Sprout,
@@ -15,8 +15,8 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { formatCurrency, formatPercentage, BrotinProcessLoader } from '../../../shared/index.ts';
-import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
-import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
+import { useCampaignCatalog } from '../../../shared/hooks/useCampaignCatalog.ts';
 import { ProjectQuickPreviewModal } from './components/ProjectQuickPreviewModal.tsx';
 import { useAuth } from '../../auth/context/useAuth.ts';
 import { useToast } from '../../../shared/context/ToastContext.tsx';
@@ -52,9 +52,6 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   const { user, isAuthenticated } = useAuth();
   const toast = useToast();
   const isCreator = user?.role === 'creator';
-  const [campaigns, setCampaigns] = useState<CampaignResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState(initialQuery ?? '');
@@ -68,37 +65,12 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   const [internalCategory, setInternalCategory] = useState<string>('all');
   const selectedCategory = category ?? internalCategory;
   const setSelectedCategory = onCategoryChange ?? setInternalCategory;
+  const { items: campaigns, isLoading, isLoadingMore, error, loadMoreError, nextCursor, loadMore, refresh } = useCampaignCatalog(selectedCategory === 'all' ? undefined : selectedCategory, searchQuery);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
   // Quick Preview modal
   const [previewCampaign, setPreviewCampaign] = useState<CampaignResponse | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const data = await campaignsApi.listPublic();
-        if (!cancelled) {
-          setCampaigns(data);
-          setError(null);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, 'No se pudieron cargar los proyectos.'));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const handleToggleBookmark = (campaignId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -128,23 +100,6 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
     setIsPreviewOpen(false);
     setPreviewCampaign(null);
   };
-
-  const filteredCampaigns = useMemo(() => {
-    return campaigns.filter((camp) => {
-      const matchesCategory =
-        selectedCategory === 'all' ||
-        camp.category.toLowerCase() === selectedCategory.toLowerCase();
-
-      const query = searchQuery.trim().toLowerCase();
-      const matchesQuery =
-        !query ||
-        camp.title.toLowerCase().includes(query) ||
-        (camp.shortSummary && camp.shortSummary.toLowerCase().includes(query)) ||
-        (camp.location && camp.location.toLowerCase().includes(query));
-
-      return matchesCategory && matchesQuery;
-    });
-  }, [campaigns, selectedCategory, searchQuery]);
 
   return (
     <div className="brotar-explore-root">
@@ -263,7 +218,7 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
             ) : null}
 
             {/* Empty State */}
-            {!isLoading && !error && filteredCampaigns.length === 0 ? (
+            {!isLoading && !error && campaigns.length === 0 ? (
               <div className="brotar-empty-state">
                 <div className="brotar-empty-state__icon">
                   <Sprout size={36} />
@@ -284,9 +239,9 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
             ) : null}
 
             {/* Campaign Cards Grid */}
-            {!isLoading && !error && filteredCampaigns.length > 0 ? (
+            {!isLoading && !error && campaigns.length > 0 ? (
               <div className="brotar-cards-grid">
-                {filteredCampaigns.map((camp) => {
+                {campaigns.map((camp) => {
                   const currency = camp.currency || 'BOB';
                   const progress = formatPercentage(camp.currentAmount, camp.goalAmount);
                   const isSaved = savedIds.has(camp.id);
@@ -405,6 +360,12 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
                   );
                 })}
               </div>
+            ) : null}
+            {loadMoreError ? <div role="alert"><p>{loadMoreError}</p><button type="button" onClick={refresh}>Actualizar catalogo</button></div> : null}
+            {!isLoading && nextCursor ? (
+              <button type="button" className="brotar-btn-green" disabled={isLoadingMore} onClick={() => void loadMore()}>
+                {isLoadingMore ? 'Cargando...' : 'Cargar mas proyectos'}
+              </button>
             ) : null}
           </section>
         </div>

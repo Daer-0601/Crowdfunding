@@ -6,8 +6,7 @@ const {AppModule}=require('../dist/app.module');const {PrismaService}=require('.
 const u=new URL(process.env.DATABASE_URL||'');if(u.hostname!=='127.0.0.1'||u.port!=='55432'||u.pathname!=='/brotar_qa')throw Error('Isolated QA required');
 (async()=>{
  const app=await NestFactory.create(AppModule,{logger:false,bodyParser:false});
- app.useBodyParser('json',{limit:'50mb'});app.useBodyParser('urlencoded',{extended:true,limit:'50mb'});app.enableCors();
- app.useGlobalPipes(new ValidationPipe({whitelist:true,transform:true,forbidNonWhitelisted:true,transformOptions:{enableImplicitConversion:true}}));
+ require('../dist/shared/http/configure-http').configureHttp(app);
  const context=new AsyncLocalStorage();const db=app.get(PrismaService);
  for(const model of require('@prisma/client').Prisma.dmmf.datamodel.models){const delegate=db[model.name[0].toLowerCase()+model.name.slice(1)];for(const action of ['findFirst','findMany','findUnique','count','aggregate']){const original=delegate[action].bind(delegate);delegate[action]=async(...args)=>{const start=performance.now();try{return await original(...args)}finally{const c=context.getStore();if(c){c.prismaMs+=performance.now()-start;c.operations++}}};}}
  const routes={};

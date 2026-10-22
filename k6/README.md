@@ -31,3 +31,14 @@ Usar PostgreSQL local aislado con el nombre/puerto de arriba; configurar DATABAS
 Umbrales de diagnostico propuestos: p95 < 1000 ms, error < 1%, checks > 99%; se detiene carga al fallar latencia/errores despues de 10 s. Un codigo k6 99 indica incumplimiento y debe investigarse, no ocultarse. La mezcla es 50% perfil, 30% detalle, 20% catalogo, un patrocinador firmado y 1 s entre acciones (3 s en realistic). No equivale a 1000 usuarios distintos ni 1000 consultas simultaneas.
 
 Los resultados locales incluyen coste del generador y BD en el mismo equipo. Diferenciar errores TCP de HTTP 500, conteos de operaciones Prisma de sentencias SQL, y tiempos inclusivos de tiempos exclusivos. Una corrida de 60 s no demuestra resistencia durante horas. Falta repetir con infraestructura de staging equivalente, clientes distribuidos, datos representativos y cuentas distintas antes de certificar capacidad productiva.
+
+
+## Catalogo y protecciones: cierre del 22 de octubre
+
+- `QA_PROFILE=catalog-compare` compara lista completa y catalogo paginado a 500/1000 VUs; `catalog-reverse` repite 1000 empezando por paginado. Mantener fixtures y otras cargas constantes.
+- `qa-catalog-security.cjs <json>` comprueba paginacion completa sin omisiones, busqueda literal, filtros, entradas invalidas, login, aportes simulados, limites por IP, CORS y cursor eliminado. Modifica fixtures; ejecutar antes de carga y con contadores de login limpios.
+- `qa-timeouts.cjs <json>` verifica ajustes efectivos, cancelacion/rollback, bloqueo y recuperacion tras agotamiento del pool. Solo QA aislada.
+- API usa por defecto statement_timeout=15 s, lock_timeout=3 s e idle_in_transaction_session_timeout=15 s por conexion; options explicito prevalece. Pool=10, espera/adquisicion=5 s.
+- Login limita 10 intentos/minuto, registro 5, por IP/ruta/proceso. Con replicas se necesita almacen compartido y configurar proxy confiable segun despliegue. No protege por si solo contra DDoS.
+- `/campaigns/catalog` devuelve 24 registros por defecto, maximo 48, con cursor; Explorar y CampaignsPage lo utilizan. Home y consumidores antiguos conservan `/campaigns`: su listado completo sigue pendiente de migrar preservando seleccion global.
+- Compilacion frontend advierte bundle principal ~779 kB; falta dividir carga. Cargas cortas locales no certifican 1000 usuarios reales ni resistencia prolongada.

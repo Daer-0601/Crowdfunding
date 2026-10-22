@@ -5,6 +5,7 @@ import exec from 'k6/execution';
 const base=__ENV.BASE_URL;
 if(base!=='http://127.0.0.1:3100'||__ENV.QA_ISOLATED!=='true')throw Error('Isolated QA target required');
 const vus=Number(__ENV.VUS||10);
+const paged=__ENV.CATALOG_MODE==='paged';
 export const options={
   scenarios:{users:__ENV.RAMP==='true'?{executor:'ramping-vus',startVUs:0,stages:[{duration:'10s',target:vus},{duration:__ENV.DURATION||'20s',target:vus},{duration:'5s',target:0}],gracefulRampDown:'5s'}:{executor:'constant-vus',vus,duration:__ENV.DURATION||'20s'}},discardResponseBodies:false,
   thresholds:{
@@ -15,9 +16,9 @@ export const options={
 };
 export default function(){
  const pick=exec.scenario.iterationInTest%10;
- const path=pick<5?'/users/me':pick<8?'/campaigns/'+__ENV.CAMPAIGN_ID:'/campaigns';
+ const path=pick<5?'/users/me':pick<8?'/campaigns/'+__ENV.CAMPAIGN_ID:paged?'/campaigns/catalog?limit=24':'/campaigns';
  const name=pick<5?'profile':pick<8?'detail':'catalog';
  const r=http.get(base+path,{headers:pick<5?{Authorization:'Bearer '+__ENV.QA_TOKEN}:{},timeout:'5s',tags:{name}});
- check(r,{'status 200':r=>r.status===200,'valid body':r=>{try{const b=r.json();return name==='catalog'?Array.isArray(b)&&b.length===Number(__ENV.CATALOG_COUNT):name==='profile'?b.role==='sponsor'&&!('passwordHash'in b)&&!('password_hash'in b)&&!('kycNotes'in b):b.id===__ENV.CAMPAIGN_ID;}catch{return false;}}});
+ check(r,{'status 200':r=>r.status===200,'valid body':r=>{try{const b=r.json();return name==='catalog'?(paged?Array.isArray(b.items)&&b.items.length===Math.min(24,Number(__ENV.CATALOG_COUNT)):Array.isArray(b)&&b.length===Number(__ENV.CATALOG_COUNT)):name==='profile'?b.role==='sponsor'&&!('passwordHash'in b)&&!('password_hash'in b)&&!('kycNotes'in b):b.id===__ENV.CAMPAIGN_ID;}catch{return false;}}});
  sleep(Number(__ENV.THINK_TIME||1));
 }

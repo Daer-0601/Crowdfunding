@@ -17,6 +17,12 @@ describe('Prisma connection budget', () => {
     expect(url.searchParams.get('connect_timeout')).toBe('9');
     expect(url.searchParams.get('application_name')).toBe('qa');
   });
+  it('preserves explicit per-session SQL settings', () => {
+    const raw = new URL('postgresql://example.test/db');
+    raw.searchParams.set('options', '-c statement_timeout=30000 -c lock_timeout=1000');
+    const configured = new URL(configureDatabaseUrl(raw.toString()));
+    expect(configured.searchParams.get('options')).toBe(raw.searchParams.get('options'));
+  });
   it.each(['0', '-1', 'NaN', 'Infinity', '1.5'])('rejects an unbounded or invalid timeout %s', (value) => {
     expect(() => configureDatabaseUrl(`postgresql://example.test/db?pool_timeout=${value}`)).toThrow('positive integer');
   });

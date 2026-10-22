@@ -203,6 +203,8 @@ export interface CampaignResponse {
   publishedAt: string | null;
 }
 
+export interface CampaignCatalogPage { items: CampaignResponse[]; nextCursor: string | null; }
+
 export const campaignsApi = {
   async create(payload: CreateCampaignRequest): Promise<CampaignResponse> {
     const { data } = await apiClient.post<CampaignResponse>('/campaigns', payload);
@@ -221,6 +223,11 @@ export const campaignsApi = {
 
   async getById(id: string): Promise<CampaignResponse> {
     const { data } = await apiClient.get<CampaignResponse>(`/campaigns/${id}`);
+    return data;
+  },
+
+  async listCatalog(params: { category?: string; query?: string; cursor?: string; limit?: number } = {}, signal?: AbortSignal): Promise<CampaignCatalogPage> {
+    const { data } = await apiClient.get<CampaignCatalogPage>('/campaigns/catalog', { params, signal });
     return data;
   },
 

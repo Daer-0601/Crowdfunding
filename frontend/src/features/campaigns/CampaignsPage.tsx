@@ -1,43 +1,13 @@
 import type { FC } from 'react';
-import { useEffect, useState } from 'react';
 import { Card, Button, formatCurrency } from '../../shared/index.ts';
-import { campaignsApi, type CampaignResponse } from '../../shared/api/campaignsApi.ts';
-import { getApiErrorMessage } from '../auth/utils/getApiErrorMessage.ts';
+import { useCampaignCatalog } from '../../shared/hooks/useCampaignCatalog.ts';
 
 export interface CampaignsPageProps {
   onSelectCampaign?: (campaignId: string) => void;
 }
 
 export const CampaignsPage: FC<CampaignsPageProps> = ({ onSelectCampaign }) => {
-  const [campaigns, setCampaigns] = useState<CampaignResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const data = await campaignsApi.listPublic();
-        if (!cancelled) {
-          setCampaigns(data);
-          setError(null);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, 'No se pudieron cargar las campañas.'));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { items: campaigns, isLoading, isLoadingMore, error, loadMoreError, nextCursor, loadMore, refresh } = useCampaignCatalog();
 
   return (
     <div className="feature-page campaigns-page">
@@ -91,6 +61,8 @@ export const CampaignsPage: FC<CampaignsPageProps> = ({ onSelectCampaign }) => {
           );
         })}
       </div>
+      {loadMoreError ? <div role="alert"><p>{loadMoreError}</p><Button onClick={refresh}>Actualizar catalogo</Button></div> : null}
+      {!isLoading && nextCursor ? <Button disabled={isLoadingMore} onClick={() => void loadMore()}>{isLoadingMore ? 'Cargando...' : 'Cargar mas campanas'}</Button> : null}
     </div>
   );
 };
