@@ -42,3 +42,12 @@ Los resultados locales incluyen coste del generador y BD en el mismo equipo. Dif
 - Login limita 10 intentos/minuto, registro 5, por IP/ruta/proceso. Con replicas se necesita almacen compartido y configurar proxy confiable segun despliegue. No protege por si solo contra DDoS.
 - `/campaigns/catalog` devuelve 24 registros por defecto, maximo 48, con cursor; Explorar y CampaignsPage lo utilizan. Home y consumidores antiguos conservan `/campaigns`: su listado completo sigue pendiente de migrar preservando seleccion global.
 - Compilacion frontend advierte bundle principal ~779 kB; falta dividir carga. Cargas cortas locales no certifican 1000 usuarios reales ni resistencia prolongada.
+
+
+## Continuacion: Home acotado
+
+Home usa `/campaigns/home` para destacado global, categorias/conteos y cifras agregadas, mas `/campaigns/catalog` para tarjetas. PostgreSQL calcula agregados; no transfiere todas las campanas a Node/navegador. Se conserva el redondeo/cap de progreso del cliente; empates de destacado usan created_at/id descendentes deterministas. La suma multimoneda conserva el comportamiento historico y no representa conversion monetaria.
+
+`pnpm exec node scripts/qa-home-summary.cjs <reporte.json>` verifica equivalencia global, destacado fuera de primera pagina, conteos, payload publico y recorrido completo; crea y elimina una fixture aislada. Ejecutar fuera de carga. `QA_PROFILE=home` prueba mezcla 50% perfil, 30% detalle y 20% resumen Home a 1000 VUs y recuperacion; no representa la apertura completa de Home (que requiere tambien catalogo y assets).
+
+Ninguna pantalla actual invoca `listPublic`; `/campaigns` permanece compatible para clientes externos, todavia sin limite, y debe retirarse o versionarse antes de exponerlo a trafico abusivo. El resumen es O(n) en PostgreSQL; volver a medir con volumen representativo antes de decidir cache, materializacion o indices. No anadir cache a autorizacion/KYC.

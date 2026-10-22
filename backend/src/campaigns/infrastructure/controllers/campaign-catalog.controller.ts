@@ -1,3 +1,4 @@
+import { GetCampaignHomeUseCase } from '../../application/use-cases/get-campaign-home.use-case';
 import { Controller, Get, Query, UsePipes, ValidationPipe } from '@nestjs/common';
 import { Type, Transform } from 'class-transformer';
 import { IsIn, IsUUID, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
@@ -11,10 +12,12 @@ export class CatalogQuery {
   @IsOptional() @IsUUID() cursor?: string;
 }
 
-@Controller('campaigns/catalog')
+@Controller('campaigns')
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
 export class CampaignCatalogController {
-  constructor(private readonly catalog: GetCampaignCatalogUseCase) {}
-  @Get()
+  constructor(private readonly catalog: GetCampaignCatalogUseCase, private readonly home: GetCampaignHomeUseCase) {}
+  @Get('home')
+  summary() { return this.home.execute(); }
+  @Get('catalog')
   list(@Query() query: CatalogQuery) { return this.catalog.execute(query); }
 }

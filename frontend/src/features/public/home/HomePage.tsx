@@ -1,8 +1,9 @@
 import type { FC } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, ChevronDown, Star } from 'lucide-react';
 import { calculateDaysRemaining, formatCurrency, formatPercentage } from '../../../shared/index.ts';
 import { campaignsApi, type CampaignResponse } from '../../../shared/api/campaignsApi.ts';
+import { useCampaignCatalog } from '../../../shared/hooks/useCampaignCatalog.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import {
   categoryLabels,
@@ -42,76 +43,40 @@ function useViewportWidthVariable(): void {
 }
 
 export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => {
-  const [campaigns, setCampaigns] = useState<CampaignResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof campaignsApi.home>> | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES);
   const [visibleCount, setVisibleCount] = useState(PROJECTS_PAGE_SIZE);
+  const catalog = useCampaignCatalog(activeCategory === ALL_CATEGORIES ? undefined : activeCategory);
+  const campaigns = catalog.items;
+  const isLoading = summaryLoading || catalog.isLoading;
+  const error = summaryError || catalog.error;
+  const featured = summary?.featured ?? null;
+  const availableCategories = summary?.categories ?? [];
+  const gridCampaigns = campaigns.filter(c => c.id !== featured?.id);
+  const visibleCampaigns = gridCampaigns.slice(0, visibleCount);
+  const totalFiltered = activeCategory === ALL_CATEGORIES ? Math.max(0, (summary?.projects ?? 0) - (featured ? 1 : 0)) : (summary?.categoryCounts[activeCategory] ?? 0);
+  const hasMore = visibleCount < gridCampaigns.length || Boolean(catalog.nextCursor);
 
   useViewportWidthVariable();
-
   useEffect(() => {
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const data = await campaignsApi.listPublic();
-        if (!cancelled) {
-          setCampaigns(data);
-          setError(null);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, 'No se pudieron cargar los proyectos.'));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+    const controller = new AbortController();
+    void campaignsApi.home(controller.signal).then(data => {
+      if (!controller.signal.aborted) setSummary(data);
+    }).catch(err => {
+      if (!controller.signal.aborted) setSummaryError(getApiErrorMessage(err, 'No se pudieron cargar los proyectos.'));
+    }).finally(() => { if (!controller.signal.aborted) setSummaryLoading(false); });
+    return () => controller.abort();
   }, []);
-
-  /** El destacado es la campana publicada mas cerca de su meta. */
-  const featured = useMemo(() => {
-    if (campaigns.length === 0) return null;
-    return campaigns.reduce((best, candidate) =>
-      formatPercentage(candidate.currentAmount, candidate.goalAmount) >
-      formatPercentage(best.currentAmount, best.goalAmount)
-        ? candidate
-        : best,
-    );
-  }, [campaigns]);
-
-  const gridCampaigns = useMemo(
-    () => campaigns.filter((campaign) => campaign.id !== featured?.id),
-    [campaigns, featured],
-  );
-
-  /** Solo mostramos filtros de categorias que existen de verdad en la base. */
-  const availableCategories = useMemo(() => {
-    const unique = new Set(gridCampaigns.map((campaign) => campaign.category));
-    return Array.from(unique);
-  }, [gridCampaigns]);
-
-  const filteredCampaigns = useMemo(
-    () =>
-      activeCategory === ALL_CATEGORIES
-        ? gridCampaigns
-        : gridCampaigns.filter((campaign) => campaign.category === activeCategory),
-    [gridCampaigns, activeCategory],
-  );
-
-  const visibleCampaigns = filteredCampaigns.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredCampaigns.length;
 
   const selectCategory = (category: string) => {
     setActiveCategory(category);
     setVisibleCount(PROJECTS_PAGE_SIZE);
+  };
+  const showMore = async () => {
+    if (visibleCount >= gridCampaigns.length && catalog.nextCursor) await catalog.loadMore();
+    setVisibleCount(count => count + PROJECTS_PAGE_SIZE);
   };
 
   const renderDaysRemaining = (campaign: CampaignResponse) => {
@@ -121,24 +86,11 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => 
   };
 
   /** Banda de impacto: datos reales de las campañas publicadas. */
-  const impactValues = useMemo(() => {
-    const raised = campaigns.reduce((sum, campaign) => sum + (Number(campaign.currentAmount) || 0), 0);
-    const progress =
-      campaigns.length > 0
-        ? Math.round(
-            campaigns.reduce(
-              (sum, campaign) => sum + formatPercentage(campaign.currentAmount, campaign.goalAmount),
-              0,
-            ) / campaigns.length,
-          )
-        : 0;
-    const currency = campaigns[0]?.currency || 'BOB';
-    return {
-      projects: String(campaigns.length),
-      raised: formatCurrency(raised, currency),
-      progress: `${progress}%`,
-    };
-  }, [campaigns]);
+  const impactValues = {
+    projects: String(summary?.projects ?? 0),
+    raised: formatCurrency(Number(summary?.raised ?? 0), summary?.currency || 'BOB'),
+    progress: `${summary?.progress ?? 0}%`,
+  };
 
   return (
     <div className="brotar-landing">
@@ -222,7 +174,7 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => 
         <p className="brotar-landing__message">Cargando proyectos publicados…</p>
       ) : null}
 
-      {!isLoading && !error && campaigns.length === 0 ? (
+      {!isLoading && !error && summary?.projects === 0 ? (
         <p className="brotar-landing__message">
           Todavía no hay proyectos publicados. Vuelve pronto.
         </p>
@@ -296,7 +248,7 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => 
         </section>
       ) : null}
 
-      {gridCampaigns.length > 0 ? (
+      {summary && summary.projects > (featured ? 1 : 0) ? (
         <section className="brotar-projects">
           <header className="brotar-projects__header">
             <h2 className="brotar-section-title">Proyectos Activos</h2>
@@ -322,8 +274,8 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => 
           </header>
 
           <p className="brotar-projects__count">
-            {filteredCampaigns.length}{' '}
-            {filteredCampaigns.length === 1 ? 'campaña activa' : 'campañas activas'}
+            {totalFiltered}{' '}
+            {totalFiltered === 1 ? 'campaña activa' : 'campañas activas'}
           </p>
 
           <div className="brotar-projects__grid">
@@ -380,11 +332,13 @@ export const HomePage: FC<HomePageProps> = ({ onNavigate, onSelectProject }) => 
             })}
           </div>
 
+          {catalog.loadMoreError ? <div role="alert"><p>{catalog.loadMoreError}</p><button type="button" onClick={catalog.refresh}>Actualizar proyectos</button></div> : null}
           {hasMore ? (
             <button
               type="button"
               className="brotar-projects__more"
-              onClick={() => setVisibleCount((count) => count + PROJECTS_PAGE_SIZE)}
+              disabled={catalog.isLoadingMore}
+              onClick={() => void showMore()}
             >
               Cargar más proyectos
               <ChevronDown size={16} aria-hidden="true" />

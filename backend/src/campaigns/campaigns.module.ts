@@ -1,3 +1,6 @@
+import { CAMPAIGN_HOME_PORT } from './application/ports/campaign-home.repository.port';
+import { GetCampaignHomeUseCase } from './application/use-cases/get-campaign-home.use-case';
+import { PrismaCampaignHomeRepository } from './infrastructure/persistence/prisma-campaign-home.repository';
 import { CampaignCatalogController } from './infrastructure/controllers/campaign-catalog.controller';
 import { GetCampaignCatalogUseCase } from './application/use-cases/get-campaign-catalog.use-case';
 import { PrismaCampaignCatalogRepository } from './infrastructure/persistence/prisma-campaign-catalog.repository';
@@ -46,6 +49,8 @@ import { CampaignRewardController } from './infrastructure/controllers/campaign-
   imports: [UsersModule],
   controllers: [CampaignCatalogController, CampaignController, CampaignRewardController],
   providers: [
+    GetCampaignHomeUseCase,
+    { provide: CAMPAIGN_HOME_PORT, useClass: PrismaCampaignHomeRepository },
     GetCampaignCatalogUseCase,
     { provide: CAMPAIGN_CATALOG_PORT, useClass: PrismaCampaignCatalogRepository },
     {

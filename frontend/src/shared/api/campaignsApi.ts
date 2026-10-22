@@ -226,6 +226,11 @@ export const campaignsApi = {
     return data;
   },
 
+  async home(signal?: AbortSignal): Promise<{ featured: CampaignResponse | null; categories: string[]; categoryCounts: Record<string, number>; projects: number; raised: string; progress: number; currency: string }> {
+    const { data } = await apiClient.get('/campaigns/home', { signal });
+    return data;
+  },
+
   async listCatalog(params: { category?: string; query?: string; cursor?: string; limit?: number } = {}, signal?: AbortSignal): Promise<CampaignCatalogPage> {
     const { data } = await apiClient.get<CampaignCatalogPage>('/campaigns/catalog', { params, signal });
     return data;
