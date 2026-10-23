@@ -657,14 +657,45 @@ export const AppRouter: FC = () => {
         );
       case 'login':
         return (
-          <LoginPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
+          <LoginPage
+            onNavigate={navigate}
+            onBack={() => {
+              if (window.history.length > 1) {
+                window.history.back();
+              } else {
+                navigate('home');
+              }
+            }}
+            onSuccess={(route, role) => navigate(route, { role })}
+          />
         );
       case 'register':
         return (
-          <RegisterPage onNavigate={navigate} onSuccess={(route, role) => navigate(route, { role })} />
+          <RegisterPage
+            onNavigate={navigate}
+            onBack={() => {
+              if (window.history.length > 1) {
+                window.history.back();
+              } else {
+                navigate('home');
+              }
+            }}
+            onSuccess={(route, role) => navigate(route, { role })}
+          />
         );
       case 'recover-password':
-        return <RecoverPasswordPage onNavigate={navigate} />;
+        return (
+          <RecoverPasswordPage
+            onNavigate={navigate}
+            onBack={() => {
+              if (window.history.length > 1) {
+                window.history.back();
+              } else {
+                navigate('login');
+              }
+            }}
+          />
+        );
       case 'campaigns':
         return (
           <CampaignsPage
@@ -781,6 +812,17 @@ export const AppRouter: FC = () => {
       );
     }
 
+    const isAuthRoute =
+      activeRoute === 'login' ||
+      activeRoute === 'register' ||
+      activeRoute === 'recover-password';
+
+    if (isAuthRoute) {
+      return (
+        <main className="brotar-auth-fullscreen">{renderCurrentView()}</main>
+      );
+    }
+
     return (
       <>
         <Navbar
@@ -801,14 +843,16 @@ export const AppRouter: FC = () => {
           }
           onLogout={handleLogout}
         />
-        <main className="brotar-main-content">{renderCurrentView()}</main>
-        <Footer onNavigate={navigate} />
-        <BottomNavBar
-          activeRoute={activeRoute}
-          onRouteChange={navigate}
-          onOpenCreateMenu={() => setIsCreateChoiceOpen(true)}
-          isAuthenticated={isAuthenticated}
-        />
+        <main className={`brotar-main-content ${isAuthRoute ? 'brotar-main-content--auth' : ''}`}>{renderCurrentView()}</main>
+        {!isAuthRoute && <Footer onNavigate={navigate} />}
+        {!isAuthRoute && (
+          <BottomNavBar
+            activeRoute={activeRoute}
+            onRouteChange={navigate}
+            onOpenCreateMenu={() => setIsCreateChoiceOpen(true)}
+            isAuthenticated={isAuthenticated}
+          />
+        )}
       </>
     );
   };

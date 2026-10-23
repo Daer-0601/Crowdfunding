@@ -49,7 +49,17 @@ export class EmailChannelProvider implements NotificationChannelProvider {
 
     const subject = notification.getSubject();
     const { html, text } = this.templateRenderer.render(notification);
-    const fromAddress = process.env.SMTP_FROM || 'Brotar Bolivia <notificaciones@brotar.bo>';
+
+    const userEmail = process.env.SMTP_USER || 'notificaciones@brotar.bo';
+    const rawFrom = (process.env.SMTP_FROM || '').trim();
+    let fromAddress: string;
+    if (rawFrom.includes('@')) {
+      fromAddress = rawFrom;
+    } else if (rawFrom.length > 0) {
+      fromAddress = `"${rawFrom.replace(/"/g, '')}" <${userEmail}>`;
+    } else {
+      fromAddress = `"Brotar Bolivia" <${userEmail}>`;
+    }
 
     if (this.isConfigured && this.transporter) {
       try {

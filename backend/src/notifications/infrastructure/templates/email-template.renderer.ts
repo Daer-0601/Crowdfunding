@@ -15,6 +15,8 @@ export class EmailTemplateRenderer {
         return this.renderKycRequiresDocs(recipientName, payload);
       case 'KYC_REJECTED':
         return this.renderKycRejected(recipientName, payload);
+      case 'PASSWORD_RECOVERY':
+        return this.renderPasswordRecovery(recipientName, payload);
       default:
         return this.renderGeneric(recipientName, notification.getSubject(), payload);
     }
@@ -183,6 +185,46 @@ export class EmailTemplateRenderer {
     );
 
     const text = `Hola ${name},\n\nTu solicitud de verificación en Brotar ha sido rechazada.\nMotivo: "${reason}"\n\nIngresa a: ${supportUrl}\n\n© 2026 Brotar Bolivia.`;
+
+    return { html, text };
+  }
+
+  private renderPasswordRecovery(name: string, payload: Record<string, unknown>): { html: string; text: string } {
+    const tempPassword = (payload.tempPassword as string) || '';
+    const loginUrl = (payload.loginUrl as string) || 'http://localhost:5173/login';
+
+    const body = `
+      <p style="font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+        Hola <strong>${name}</strong>,
+      </p>
+      <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px 0;">
+        Hemos recibido una solicitud para restablecer la contraseña de acceso a tu cuenta en <strong>Brotar Bolivia</strong>.
+      </p>
+
+      <div style="background-color: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 22px; margin-bottom: 24px; text-align: center;">
+        <p style="color: #065f46; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 10px 0;">
+          Tu contraseña temporal de acceso es:
+        </p>
+        <div style="display: inline-block; background-color: #ffffff; border: 1.5px dashed #059669; border-radius: 8px; padding: 10px 24px; font-family: 'Courier New', Courier, monospace; font-size: 22px; font-weight: 700; color: #044e42; letter-spacing: 2px;">
+          ${tempPassword}
+        </div>
+        <p style="color: #047857; font-size: 12px; margin: 12px 0 0 0; line-height: 1.4;">
+          Por razones de seguridad, te recomendamos cambiarla inmediatamente una vez que ingreses a tu panel.
+        </p>
+      </div>
+
+      <p style="font-size: 14px; line-height: 1.6; color: #64748b; margin: 0 0 16px 0;">
+        Si tú no solicitaste este cambio, por favor ponte en contacto de inmediato con el equipo de soporte de Brotar.
+      </p>
+    `;
+
+    const html = this.wrapBaseLayout(
+      'Restablecimiento de Contraseña',
+      body,
+      { text: 'Iniciar Sesión en Brotar', url: loginUrl },
+    );
+
+    const text = `Hola ${name},\n\nHemos recibido una solicitud para restablecer tu contraseña en Brotar Bolivia.\n\nTu contraseña temporal de acceso es: ${tempPassword}\n\nPuedes ingresar a tu cuenta en: ${loginUrl}\n\nPor seguridad, te sugerimos cambiarla tras ingresar a tu perfil.\n\n© 2026 Brotar Bolivia.`;
 
     return { html, text };
   }

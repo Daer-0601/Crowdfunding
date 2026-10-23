@@ -16,6 +16,7 @@ import { RolesGuard } from './infrastructure/guards/roles.guard';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
 import { CreateUserUseCase } from './application/use-cases/create-user.use-case';
 import { LoginUserUseCase } from './application/use-cases/login-user.use-case';
+import { ForgotPasswordUseCase } from './application/use-cases/forgot-password.use-case';
 import { GetUserByIdUseCase } from './application/use-cases/get-user-by-id.use-case';
 import { GetUsersUseCase } from './application/use-cases/get-users.use-case';
 import { UpdateKycStatusUseCase } from './application/use-cases/update-kyc-status.use-case';
@@ -66,6 +67,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     RegisterUserUseCase,
     CreateUserUseCase,
     LoginUserUseCase,
+    ForgotPasswordUseCase,
     GetUserByIdUseCase,
     GetUsersUseCase,
     UpdateKycStatusUseCase,

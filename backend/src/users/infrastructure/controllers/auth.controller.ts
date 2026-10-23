@@ -2,9 +2,12 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { RegisterUserUseCase } from '../../application/use-cases/register-user.use-case';
 import { LoginUserUseCase } from '../../application/use-cases/login-user.use-case';
+import { ForgotPasswordUseCase } from '../../application/use-cases/forgot-password.use-case';
 import { RegisterUserHttpDto } from './dto/register-user.http-dto';
 import { LoginUserHttpDto } from './dto/login-user.http-dto';
+import { ForgotPasswordHttpDto } from './dto/forgot-password.http-dto';
 import { AuthResponseDto } from '../../application/dto/auth-response.dto';
+import { ForgotPasswordResponseDto } from '../../application/dto/forgot-password.dto';
 
 @Controller('auth')
 @UseGuards(ThrottlerGuard)
@@ -13,6 +16,7 @@ export class AuthController {
   constructor(
     private readonly registerUserUseCase: RegisterUserUseCase,
     private readonly loginUserUseCase: LoginUserUseCase,
+    private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
   ) {}
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
@@ -27,5 +31,14 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   public async login(@Body() dto: LoginUserHttpDto): Promise<AuthResponseDto> {
     return this.loginUserUseCase.execute(dto);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  public async forgotPassword(
+    @Body() dto: ForgotPasswordHttpDto,
+  ): Promise<ForgotPasswordResponseDto> {
+    return this.forgotPasswordUseCase.execute(dto);
   }
 }

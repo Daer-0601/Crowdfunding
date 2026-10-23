@@ -41,6 +41,14 @@ export const authApi = {
     return data;
   },
 
+  async forgotPassword(email: string): Promise<{ success: boolean; message: string }> {
+    const { data } = await apiClient.post<{ success: boolean; message: string }>(
+      '/auth/forgot-password',
+      { email },
+    );
+    return data;
+  },
+
   logout(): void {
     localStorage.removeItem('brotar_access_token');
   },

@@ -3,6 +3,7 @@ export * from './domain/notification.base';
 export * from './domain/kyc-approved.notification';
 export * from './domain/kyc-requires-docs.notification';
 export * from './domain/kyc-rejected.notification';
+export * from './domain/password-recovery.notification';
 export * from './application/ports/notification-channel.provider';
 export * from './application/notification.service';
 export * from './infrastructure/templates/email-template.renderer';

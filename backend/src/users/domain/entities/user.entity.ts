@@ -208,6 +208,11 @@ export class User {
     this.props.updatedAt = new Date();
   }
 
+  public changePassword(newPasswordHash: string): void {
+    this.props.passwordHash = newPasswordHash;
+    this.props.updatedAt = new Date();
+  }
+
   public isActive(): boolean {
     return this.props.status === 'active';
   }
