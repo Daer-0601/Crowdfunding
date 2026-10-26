@@ -480,41 +480,72 @@
 @media (max-width: 860px) {
   .brotar-auth-split-layout {
     flex-direction: column;
-    min-height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
   }
 
-  .brotar-auth-art-side {
-    flex: none;
-    width: 100%;
-    min-width: 100%;
-    max-width: 100%;
-    height: 190px;
-    min-height: 190px;
+  .brotar-auth-mobile-header {
+    flex-shrink: 0;
+    width: min(100%, 488px);
+    margin-inline: auto;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 24px 16px;
+    box-sizing: border-box;
   }
 
-  .brotar-auth-art-content {
-    min-height: 190px;
-    height: 190px;
-    padding: 1.25rem 1.5rem;
+  .brotar-auth-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--brotar-green-institutional, #0e4b34);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    text-decoration: none;
   }
 
-  .brotar-auth-art-quote {
-    font-size: 1.05rem;
-    line-height: 1.3;
-    margin-bottom: 0.35rem;
+  .brotar-auth-mobile-brand__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--brotar-green-tint, #e9f4ec);
+    color: var(--brotar-green-institutional, #0e4b34);
   }
 
-  .brotar-auth-art-author {
-    font-size: 0.72rem;
+  .brotar-auth-mobile-brand__dot {
+    color: var(--brotar-green-action, #17913f);
+  }
+
+  .brotar-auth-mobile-brand:focus-visible {
+    outline: 2px solid var(--auth-primary);
+    outline-offset: 5px;
+    border-radius: 4px;
   }
 
   .brotar-auth-form-pane {
-    padding: 2.25rem 1.25rem 3.5rem;
-    margin-top: -16px;
-    border-radius: 20px 20px 0 0;
-    position: relative;
-    z-index: 5;
-    background-color: var(--auth-bg);
+    flex: none;
+    align-items: flex-start;
+    padding: 0 24px calc(32px + env(safe-area-inset-bottom, 0px));
+    overflow: visible;
+  }
+
+  .brotar-auth-back-btn {
+    min-height: 44px;
+    margin-bottom: 12px;
+  }
+
+  .brotar-auth-head {
+    margin-bottom: 24px;
+  }
+
+  .brotar-input {
+    font-size: 1rem;
   }
 
   .brotar-auth-title {
