@@ -1,3 +1,4 @@
+import { credentialVersion } from '../config/credential-version';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../../domain/entities/user.entity';
@@ -14,6 +15,7 @@ export class JwtTokenService implements TokenServicePort {
   public async generateTokens(user: User): Promise<AuthTokens> {
     const payload: TokenPayload = {
       sub: user.getId(),
+      credentialVersion: credentialVersion(user.getPasswordHash()),
       email: user.getEmail(),
       role: user.getRole().getValue(),
       kycStatus: user.getKycStatus().getValue(),

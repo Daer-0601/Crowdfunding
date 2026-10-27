@@ -24,6 +24,9 @@ export function validatePassword(password: string, options?: { requireMinLength?
   if (!password) {
     return 'La contraseña es obligatoria';
   }
+  if (new TextEncoder().encode(password).length > 72) {
+    return 'La contraseña no puede superar 72 bytes. Usa menos caracteres.';
+  }
   if (options?.requireMinLength !== false && password.length < MIN_PASSWORD_LENGTH) {
     return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`;
   }

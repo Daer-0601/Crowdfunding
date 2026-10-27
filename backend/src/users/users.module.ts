@@ -1,3 +1,4 @@
+import { ResetPasswordUseCase } from './application/use-cases/reset-password.use-case';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { getJwtSecret } from './infrastructure/config/jwt.config';
 import { Module } from '@nestjs/common';
@@ -68,6 +69,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     CreateUserUseCase,
     LoginUserUseCase,
     ForgotPasswordUseCase,
+    ResetPasswordUseCase,
     GetUserByIdUseCase,
     GetUsersUseCase,
     UpdateKycStatusUseCase,

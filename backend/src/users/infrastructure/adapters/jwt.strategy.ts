@@ -1,3 +1,4 @@
+import { credentialVersion } from '../config/credential-version';
 import { isUUID } from 'class-validator';
 import { getJwtSecret } from '../config/jwt.config';
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
@@ -34,6 +35,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await this.userRepository.findById(payload.sub);
     if (!user || !user.isActive()) {
       throw new UnauthorizedException('La cuenta no está disponible.');
+    }
+    if (payload.credentialVersion !== credentialVersion(user.getPasswordHash())) {
+      throw new UnauthorizedException('La sesión ha vencido. Inicia sesión nuevamente.');
     }
     return {
       // Reuse only this request's verified snapshot; no cross-request cache.

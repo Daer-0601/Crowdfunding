@@ -1,3 +1,5 @@
+import type { Prisma } from '@prisma/client';
+import { FileSignatureValidator } from '../../../shared/utils/file-signature-validator.util';
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import type { OwnerUserResponseDto } from '../dto/user-response.dto';
@@ -31,7 +33,7 @@ export class UpdateMyProfileUseCase {
       throw new NotFoundException('Usuario no encontrado');
     }
 
-    const updateData: Record<string, any> = {};
+    const updateData: Prisma.usersUpdateInput = {};
 
     if (dto.fullName !== undefined) {
       try {
@@ -46,6 +48,7 @@ export class UpdateMyProfileUseCase {
       updateData.phone = dto.phone ? dto.phone.trim() : null;
     }
 
+    if (dto.avatarUrl) FileSignatureValidator.validateImageDataUrl(dto.avatarUrl, 'Imagen de perfil');
     if (dto.avatarUrl !== undefined) {
       updateData.avatar_url = dto.avatarUrl ? dto.avatarUrl.trim() : null;
     }
@@ -61,18 +64,22 @@ export class UpdateMyProfileUseCase {
         throw new BadRequestException('La contraseña actual es incorrecta');
       }
 
-      if (dto.newPassword.length < 6) {
-        throw new BadRequestException('La nueva contraseña debe tener al menos 6 caracteres');
+      try { UserValidationRules.validateRawPassword(dto.newPassword); } catch {
+        throw new BadRequestException('La contraseña debe tener entre 8 y 72 bytes.');
       }
 
       updateData.password_hash = await this.passwordHasher.hash(dto.newPassword);
     }
 
     if (Object.keys(updateData).length > 0) {
-      await this.prisma.users.update({
-        where: { id: userId },
-        data: updateData,
-      });
+      if (updateData.password_hash) {
+        await this.prisma.$transaction(async tx => {
+          await tx.users.update({ where: { id: userId }, data: updateData });
+          await tx.password_reset_tokens.updateMany({ where: { user_id: userId, used_at: null }, data: { used_at: new Date() } });
+        });
+      } else {
+        await this.prisma.users.update({ where: { id: userId }, data: updateData });
+      }
     }
 
     return this.getUserByIdUseCase.executeForOwner(userId);

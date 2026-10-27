@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { Notification } from '../../domain/notification.base';
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
+}
+function safeEmailUrl(value: string): string {
+  try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.toString() : '#'; } catch { return '#'; }
+}
+
 @Injectable()
 export class EmailTemplateRenderer {
   public render(notification: Notification): { html: string; text: string } {
@@ -28,7 +35,7 @@ export class EmailTemplateRenderer {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
+  <title>${escapeHtml(title)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f1f5f9; padding: 40px 10px;">
@@ -43,7 +50,7 @@ export class EmailTemplateRenderer {
               <div style="display: inline-block; background-color: rgba(255, 255, 255, 0.15); padding: 8px 16px; border-radius: 999px; margin-bottom: 12px;">
                 <span style="color: #a7f3d0; font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;">Brotar Bolivia • Crowdfunding Verde</span>
               </div>
-              <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">${title}</h1>
+              <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">${escapeHtml(title)}</h1>
             </td>
           </tr>
 
@@ -56,7 +63,7 @@ export class EmailTemplateRenderer {
                 ctaButton
                   ? `
               <div style="margin: 32px 0 10px 0; text-align: center;">
-                <a href="${ctaButton.url}" target="_blank" style="display: inline-block; background-color: #044e42; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(4, 78, 66, 0.25);">
+                <a href="${escapeHtml(safeEmailUrl(ctaButton.url))}" target="_blank" style="display: inline-block; background-color: #044e42; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(4, 78, 66, 0.25);">
                   ${ctaButton.text} &rarr;
                 </a>
               </div>`
@@ -91,7 +98,7 @@ export class EmailTemplateRenderer {
 
     const body = `
       <p style="font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-        Hola <strong>${name}</strong>,
+        Hola <strong>${escapeHtml(name)}</strong>,
       </p>
       <div style="background-color: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -99,7 +106,7 @@ export class EmailTemplateRenderer {
           <strong style="color: #065f46; font-size: 16px;">¡Identidad Validada con Éxito!</strong>
         </div>
         <p style="color: #047857; font-size: 14px; margin: 8px 0 0 0; line-height: 1.5;">
-          El equipo de administración de Brotar ha verificado minuciosamente tu documentación ${docId ? `(Cédula / NIT: <strong>${docId}</strong>)` : ''}. Tu cuenta cuenta con verificación completa de identidad.
+          El equipo de administración de Brotar ha verificado minuciosamente tu documentación ${docId ? `(Cédula / NIT: <strong>${escapeHtml(docId)}</strong>)` : ''}. Tu cuenta cuenta con verificación completa de identidad.
         </p>
       </div>
 
@@ -125,7 +132,7 @@ export class EmailTemplateRenderer {
 
     const body = `
       <p style="font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-        Hola <strong>${name}</strong>,
+        Hola <strong>${escapeHtml(name)}</strong>,
       </p>
       <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px 0;">
         Hemos revisado tu expediente de verificación en Brotar, pero requerimos que actualices o complementes tu documentación para poder finalizar la auditoría.
@@ -134,7 +141,7 @@ export class EmailTemplateRenderer {
       <div style="background-color: #fff7ed; border: 1.5px solid #fed7aa; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
         <strong style="color: #c2410c; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">Observaciones del Auditor:</strong>
         <p style="color: #9a3412; font-size: 15px; margin: 8px 0 0 0; line-height: 1.5; font-style: italic;">
-          "${notes}"
+          "${escapeHtml(notes)}"
         </p>
       </div>
 
@@ -160,7 +167,7 @@ export class EmailTemplateRenderer {
 
     const body = `
       <p style="font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-        Hola <strong>${name}</strong>,
+        Hola <strong>${escapeHtml(name)}</strong>,
       </p>
       <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px 0;">
         Te informamos que tu solicitud de verificación de identidad en Brotar no ha podido ser aprobada tras la auditoría legal de documentos.
@@ -169,7 +176,7 @@ export class EmailTemplateRenderer {
       <div style="background-color: #fff1f2; border: 1.5px solid #fecdd3; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
         <strong style="color: #be123c; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">Motivo de Rechazo:</strong>
         <p style="color: #9f1239; font-size: 15px; margin: 8px 0 0 0; line-height: 1.5;">
-          "${reason}"
+          "${escapeHtml(reason)}"
         </p>
       </div>
 
@@ -190,53 +197,25 @@ export class EmailTemplateRenderer {
   }
 
   private renderPasswordRecovery(name: string, payload: Record<string, unknown>): { html: string; text: string } {
-    const tempPassword = (payload.tempPassword as string) || '';
-    const loginUrl = (payload.loginUrl as string) || 'http://localhost:5173/login';
-
-    const body = `
-      <p style="font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-        Hola <strong>${name}</strong>,
-      </p>
-      <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px 0;">
-        Hemos recibido una solicitud para restablecer la contraseña de acceso a tu cuenta en <strong>Brotar Bolivia</strong>.
-      </p>
-
-      <div style="background-color: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 22px; margin-bottom: 24px; text-align: center;">
-        <p style="color: #065f46; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 10px 0;">
-          Tu contraseña temporal de acceso es:
-        </p>
-        <div style="display: inline-block; background-color: #ffffff; border: 1.5px dashed #059669; border-radius: 8px; padding: 10px 24px; font-family: 'Courier New', Courier, monospace; font-size: 22px; font-weight: 700; color: #044e42; letter-spacing: 2px;">
-          ${tempPassword}
-        </div>
-        <p style="color: #047857; font-size: 12px; margin: 12px 0 0 0; line-height: 1.4;">
-          Por razones de seguridad, te recomendamos cambiarla inmediatamente una vez que ingreses a tu panel.
-        </p>
-      </div>
-
-      <p style="font-size: 14px; line-height: 1.6; color: #64748b; margin: 0 0 16px 0;">
-        Si tú no solicitaste este cambio, por favor ponte en contacto de inmediato con el equipo de soporte de Brotar.
-      </p>
-    `;
-
-    const html = this.wrapBaseLayout(
-      'Restablecimiento de Contraseña',
-      body,
-      { text: 'Iniciar Sesión en Brotar', url: loginUrl },
-    );
-
-    const text = `Hola ${name},\n\nHemos recibido una solicitud para restablecer tu contraseña en Brotar Bolivia.\n\nTu contraseña temporal de acceso es: ${tempPassword}\n\nPuedes ingresar a tu cuenta en: ${loginUrl}\n\nPor seguridad, te sugerimos cambiarla tras ingresar a tu perfil.\n\n© 2026 Brotar Bolivia.`;
-
-    return { html, text };
+    const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
+    const resetUrl = String(payload.resetUrl || '');
+    const body = `<p>Hola <strong>${escape(name)}</strong>.</p>
+      <p>Usa el siguiente enlace para elegir una nueva contraseña. Vence en 15 minutos y solo puede usarse una vez.</p>
+      <p>Si no lo solicitaste, ignora este mensaje. Tu contraseña actual sigue funcionando.</p>`;
+    return {
+      html: this.wrapBaseLayout('Restablecer contraseña', body, { text: 'Elegir nueva contraseña', url: resetUrl }),
+      text: `Hola ${name}.\nElige una nueva contraseña: ${resetUrl}\nEl enlace vence en 15 minutos y es de un solo uso. Si no lo solicitaste, ignora este mensaje; tu contraseña no cambió.`,
+    };
   }
 
   private renderGeneric(name: string, subject: string, payload: Record<string, unknown>): { html: string; text: string } {
     const message = (payload.message as string) || 'Tienes una nueva notificación en Brotar.';
     const body = `
       <p style="font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
-        Hola <strong>${name}</strong>,
+        Hola <strong>${escapeHtml(name)}</strong>,
       </p>
       <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 16px 0;">
-        ${message}
+        ${escapeHtml(message)}
       </p>
     `;
     const html = this.wrapBaseLayout(subject, body);

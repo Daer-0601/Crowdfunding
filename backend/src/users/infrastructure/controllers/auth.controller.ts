@@ -1,3 +1,5 @@
+import { ResetPasswordUseCase } from '../../application/use-cases/reset-password.use-case';
+import { ResetPasswordHttpDto } from './dto/reset-password.http-dto';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { RegisterUserUseCase } from '../../application/use-cases/register-user.use-case';
@@ -17,6 +19,7 @@ export class AuthController {
     private readonly registerUserUseCase: RegisterUserUseCase,
     private readonly loginUserUseCase: LoginUserUseCase,
     private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
+    private readonly resetPasswordUseCase: ResetPasswordUseCase,
   ) {}
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
@@ -41,4 +44,11 @@ export class AuthController {
   ): Promise<ForgotPasswordResponseDto> {
     return this.forgotPasswordUseCase.execute(dto);
   }
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  resetPassword(@Body() dto: ResetPasswordHttpDto) {
+    return this.resetPasswordUseCase.execute(dto);
+  }
+
 }

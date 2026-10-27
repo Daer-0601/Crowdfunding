@@ -35,8 +35,8 @@ export class UserValidationRules {
   }
 
   public static validateRawPassword(password: string): void {
-    if (!password || password.length < this.MIN_PASSWORD_LENGTH) {
-      throw new Error(`La contraseña debe tener al menos ${this.MIN_PASSWORD_LENGTH} caracteres.`);
+    if (typeof password !== 'string' || password.length < this.MIN_PASSWORD_LENGTH || Buffer.byteLength(password, 'utf8') > 72) {
+      throw new Error(`La contraseña debe tener al menos ${this.MIN_PASSWORD_LENGTH} caracteres y no superar 72 bytes.`);
     }
   }
 }

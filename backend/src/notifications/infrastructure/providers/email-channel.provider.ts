@@ -71,19 +71,12 @@ export class EmailChannelProvider implements NotificationChannelProvider {
           html,
         });
         this.logger.log(`Correo enviado exitosamente vía SMTP a ${email} [Asunto: "${subject}"]`);
-      } catch (error) {
-        this.logger.error(`Error al enviar correo vía SMTP a ${email}:`, error);
+      } catch {
+        this.logger.error('No se pudo enviar la notificación por SMTP.');
       }
     } else {
-      // Development mock logger
-      this.logger.log(`==================== [SIMULADOR DE EMAIL BROTAR] ====================`);
-      this.logger.log(`De: ${fromAddress}`);
-      this.logger.log(`Para: "${name}" <${email}>`);
-      this.logger.log(`Asunto: ${subject}`);
-      this.logger.log(`Canal: EMAIL | Plantilla: ${notification.getTemplateKey()}`);
-      this.logger.log(`-------------------- CONTENIDO DE TEXTO --------------------`);
-      this.logger.log(text);
-      this.logger.log(`====================================================================`);
+      // Never print email bodies: recovery links and identity documents are sensitive.
+      this.logger.log(`Notificación preparada sin envío SMTP [${notification.getTemplateKey()}]. Contenido omitido.`);
     }
   }
 }
