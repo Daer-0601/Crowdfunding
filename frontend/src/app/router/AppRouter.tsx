@@ -153,7 +153,7 @@ function parseLocation(pathname: string, search: string): RouteLocation {
     cleanPath === '/organizaciones/unirse' ||
     cleanPath === '/unirse'
   ) {
-    const joinCode = searchParams.get('codigo') || searchParams.get('code') || searchParams.get('invite') || null;
+    const joinCode = searchParams.get('codigo') || searchParams.get('code') || searchParams.get('invite') || new URLSearchParams(window.location.hash.slice(1)).get('invite') || null;
     return { route: 'organizations', joinCode };
   }
   if (cleanPath.startsWith('/apoyar/')) {
@@ -236,7 +236,7 @@ function buildUrlPath(
       return '/perfil';
     case 'organizations':
       return options?.joinCode
-        ? `/organizaciones/unirse?codigo=${encodeURIComponent(options.joinCode)}`
+        ? `/organizaciones/unirse#invite=${encodeURIComponent(options.joinCode)}`
         : '/organizaciones';
     case 'contribution-checkout':
       if (!options?.campaignId) return '/explorar';
