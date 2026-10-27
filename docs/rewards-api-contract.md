@@ -22,7 +22,7 @@
 | `quantityClaimed` | `number` | Cupos adjudicados por aportes **confirmados**. |
 | `quantityRemaining` | `number \| null` | `quantityTotal - quantityClaimed`; `null` si es ilimitada. |
 | `isSoldOut` | `boolean` | Derivado de los cupos. Agotarse no desactiva `isActive`. |
-| `isActive` | `boolean` | Habilitada para nuevos aportes. |
+| `isActive` | `boolean` | Habilitada para nuevos aportes. Se cambia solo con `PATCH .../active`. Agotarse no lo modifica. |
 | `estimatedDeliveryOn` | `string` (`YYYY-MM-DD`) | Fecha sin hora (`DATE`). Al crear o cambiarla no puede ser anterior a hoy en `America/La_Paz`. |
 | `createdAt`, `updatedAt` | `string` (ISO-8601) | Timestamps del servidor. |
 
@@ -61,6 +61,20 @@ de BD faltantes.
 - Mismos requisitos que crear. Campos omitidos se conservan; el `id` no cambia.
 - `estimatedDeliveryOn` solo se valida contra hoy si cambia.
 - `409` si la recompensa ya tiene aportes asociados (cualquier estado).
+- Este PATCH no acepta `isActive` ni `quantityClaimed`.
+
+### Activar o desactivar — `PATCH /campaigns/:campaignId/rewards/:rewardId/active`
+
+- Rol `creator` y dueño de la campaña. También cuando la campaña ya no es editable.
+- No exige que la recompensa esté libre de aportes. No cambia `quantityClaimed` ni los aportes confirmados.
+- Una recompensa agotada sigue agotada si se reactiva: el cupo no aumenta.
+- `quantityTotal: null` sigue siendo ilimitada.
+
+```json
+{ "isActive": false }
+```
+
+- Respuesta `200`: el mismo `CampaignReward`. `403` si la campaña es de otro usuario. `404` si no existe.
 
 ### Quitar — `DELETE /campaigns/:campaignId/rewards/:rewardId`
 
@@ -97,6 +111,8 @@ de BD faltantes.
 3. `backend/prisma/sql/campaign_rewards/02_link_contributions_reward.sql` — propietario de `contributions`.
 4. `backend/prisma/sql/campaign_rewards/03_contributions_app_grants.sql` — permisos acordados sobre `contributions`.
 5. `prisma generate` con `backend/prisma/schema.prisma` y desplegar la aplicación.
+
+Si `campaign_rewards` ya existe, el script 01 no altera sus `CHECK`. `04_ensure_quantity_claimed_check.sql` agrega `chk_campaign_rewards_quantity_claimed` solo cuando falta. Ese script está versionado y no se ejecutó en esta revisión.
 
 ## 5. Pendiente
 

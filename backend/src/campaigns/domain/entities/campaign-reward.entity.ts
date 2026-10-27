@@ -112,6 +112,12 @@ export class CampaignReward {
     this.props.updatedAt = now;
   }
 
+  /** Changes only whether new contributions may select this reward. */
+  public setActive(isActive: boolean, now: Date = new Date()): void {
+    this.props.isActive = isActive;
+    this.props.updatedAt = now;
+  }
+
   /**
    * A stored reward counts for review when it is active and its fields still
    * satisfy the rules. The delivery date is only checked as a valid date, the

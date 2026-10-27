@@ -280,6 +280,24 @@ export function formatRewardQuantity(quantity: number | null): string {
   return `${quantity} ${quantity === 1 ? 'unidad' : 'unidades'}`;
 }
 
+/** Availability and slot state stay separate. Inactive is not the same as sold out. */
+export function describeRewardSlots(reward: {
+  availableQuantity: number | null;
+  quantityClaimed?: number;
+  isActive?: boolean;
+}): string {
+  const offer = reward.isActive === false ? 'Inactiva' : 'Activa';
+  if (reward.availableQuantity === null) {
+    return `${offer} · Ilimitada`;
+  }
+  const claimed = reward.quantityClaimed ?? 0;
+  const remaining = Math.max(reward.availableQuantity - claimed, 0);
+  if (remaining === 0) {
+    return `${offer} · Agotada (${claimed} de ${reward.availableQuantity} adjudicados)`;
+  }
+  return `${offer} · Disponibles ${remaining} de ${reward.availableQuantity}`;
+}
+
 export function formatBob(amount: number): string {
   return `Bs. ${new Intl.NumberFormat('es-BO', { maximumFractionDigits: 2 }).format(amount)}`;
 }

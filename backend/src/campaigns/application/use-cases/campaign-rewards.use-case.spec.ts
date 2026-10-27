@@ -18,6 +18,7 @@ import { DeleteCampaignRewardUseCase } from './delete-campaign-reward.use-case';
 import { ListCampaignRewardsUseCase } from './list-campaign-rewards.use-case';
 import { UpdateCampaignUseCase } from './update-campaign.use-case';
 import { SubmitCampaignForReviewUseCase } from './submit-campaign-for-review.use-case';
+import { SetCampaignRewardActiveUseCase } from './set-campaign-reward-active.use-case';
 
 describe('Campaign reward use cases', () => {
   const ownerId = '22222222-2222-4222-8222-222222222222';
@@ -55,7 +56,13 @@ describe('Campaign reward use cases', () => {
   };
 
   const storedReward = (
-    overrides: Partial<{ campaignId: string; estimatedDeliveryOn: string; isActive: boolean }> = {},
+    overrides: Partial<{
+      campaignId: string;
+      estimatedDeliveryOn: string;
+      isActive: boolean;
+      quantityTotal: number | null;
+      quantityClaimed: number;
+    }> = {},
   ) =>
     CampaignReward.reconstitute({
       id: '55555555-5555-4555-8555-555555555555',
@@ -64,8 +71,8 @@ describe('Campaign reward use cases', () => {
       description: 'Canasta mensual con productos del huerto.',
       minimumContribution: 80,
       currency: 'BOB',
-      quantityTotal: 20,
-      quantityClaimed: 0,
+      quantityTotal: overrides.quantityTotal === undefined ? 20 : overrides.quantityTotal,
+      quantityClaimed: overrides.quantityClaimed ?? 0,
       isActive: overrides.isActive ?? true,
       estimatedDeliveryOn: overrides.estimatedDeliveryOn ?? '2099-06-30',
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -109,6 +116,9 @@ describe('Campaign reward use cases', () => {
         .fn<(reward: CampaignReward) => Promise<CampaignReward>>()
         .mockImplementation(async (reward) => reward),
       update: jest
+        .fn<(reward: CampaignReward) => Promise<CampaignReward>>()
+        .mockImplementation(async (reward) => reward),
+      setActive: jest
         .fn<(reward: CampaignReward) => Promise<CampaignReward>>()
         .mockImplementation(async (reward) => reward),
       findById: jest.fn<(id: string) => Promise<CampaignReward | null>>().mockResolvedValue(null),
@@ -507,6 +517,108 @@ describe('Campaign reward use cases', () => {
       const result = await useCase.execute(campaign.getId(), ownerId);
       expect(result.status).toBe('pending_review');
       expect(rewardRepository.findByCampaignId).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('SetCampaignRewardActiveUseCase', () => {
+    let useCase: SetCampaignRewardActiveUseCase;
+    const rewardId = '55555555-5555-4555-8555-555555555555';
+
+    beforeEach(() => {
+      useCase = new SetCampaignRewardActiveUseCase(campaignRepository, rewardRepository);
+    });
+
+    afterEach(expectNoFullCampaignRead);
+
+    it('lets the owner deactivate a reward without changing claimed slots', async () => {
+      rewardRepository.findById.mockResolvedValue(storedReward({ quantityClaimed: 4 }));
+      const result = await useCase.execute({
+        campaignId: campaign.getId(),
+        rewardId,
+        authenticatedUserId: ownerId,
+        isActive: false,
+      });
+
+      expect(result.isActive).toBe(false);
+      expect(result.quantityClaimed).toBe(4);
+      expect(result.isSoldOut).toBe(false);
+      expect(rewardRepository.setActive).toHaveBeenCalledTimes(1);
+      expect(rewardRepository.update).not.toHaveBeenCalled();
+      expect(rewardRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it('lets the owner activate a reward', async () => {
+      rewardRepository.findById.mockResolvedValue(storedReward({ isActive: false }));
+      const result = await useCase.execute({
+        campaignId: campaign.getId(),
+        rewardId,
+        authenticatedUserId: ownerId,
+        isActive: true,
+      });
+
+      expect(result.isActive).toBe(true);
+      expect(rewardRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a creator who does not own the campaign', async () => {
+      rewardRepository.findById.mockResolvedValue(storedReward());
+      await expect(
+        useCase.execute({
+          campaignId: campaign.getId(),
+          rewardId,
+          authenticatedUserId: otherUserId,
+          isActive: false,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(rewardRepository.setActive).not.toHaveBeenCalled();
+    });
+
+    it('keeps a sold-out reward sold out after it is activated', async () => {
+      rewardRepository.findById.mockResolvedValue(
+        storedReward({ isActive: false, quantityTotal: 2, quantityClaimed: 2 }),
+      );
+      const result = await useCase.execute({
+        campaignId: campaign.getId(),
+        rewardId,
+        authenticatedUserId: ownerId,
+        isActive: true,
+      });
+
+      expect(result.isActive).toBe(true);
+      expect(result.quantityClaimed).toBe(2);
+      expect(result.quantityTotal).toBe(2);
+      expect(result.quantityRemaining).toBe(0);
+      expect(result.isSoldOut).toBe(true);
+    });
+
+    it('deactivates an unlimited reward without treating it as sold out', async () => {
+      rewardRepository.findById.mockResolvedValue(
+        storedReward({ quantityTotal: null, quantityClaimed: 9 }),
+      );
+      const result = await useCase.execute({
+        campaignId: campaign.getId(),
+        rewardId,
+        authenticatedUserId: ownerId,
+        isActive: false,
+      });
+
+      expect(result.quantityTotal).toBeNull();
+      expect(result.quantityClaimed).toBe(9);
+      expect(result.quantityRemaining).toBeNull();
+      expect(result.isSoldOut).toBe(false);
+      expect(result.isActive).toBe(false);
+    });
+
+    it('still allows the toggle after the campaign is published', async () => {
+      publish(campaign);
+      rewardRepository.findById.mockResolvedValue(storedReward());
+      const result = await useCase.execute({
+        campaignId: campaign.getId(),
+        rewardId,
+        authenticatedUserId: ownerId,
+        isActive: false,
+      });
+      expect(result.isActive).toBe(false);
     });
   });
 });

@@ -20,6 +20,8 @@ export function fromRewardResponse(reward: CampaignRewardResponse): CampaignRewa
     description: reward.description,
     minimumContribution: reward.minimumContribution,
     availableQuantity: reward.quantityTotal,
+    quantityClaimed: reward.quantityClaimed,
+    isActive: reward.isActive,
     estimatedDelivery: reward.estimatedDeliveryOn,
   };
 }

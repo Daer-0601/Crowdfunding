@@ -213,11 +213,11 @@ El presente documento detalla la totalidad de entidades, tablas, atributos y maq
 | `description` | TEXT (Not Null) | Sin valor por defecto | Descripcion pormenorizada de todos los articulos o beneficios que incluye. |
 | `min_amount` | DECIMAL(12,2) (Not Null) | Sin valor por defecto | Importe minimo que el patrocinador debe aportar para acceder a esta recompensa. |
 | `currency` | VARCHAR(6) (Not Null) | `'BOB'` | Moneda del beneficio. |
-| `quantity_total` | INTEGER (Nullable) | `NULL` | Stock total de cupos disponibles (`NULL` significa disponibilidad ilimitada). |
-| `quantity_claimed` | INTEGER (Not Null) | `0` | Contador automatico de cupos adjudicados tras pagos confirmados. |
+| `quantity_total` | INTEGER (Nullable) | `NULL` | Cupo total. `NULL` = ilimitado. No es el saldo restante. |
+| `quantity_claimed` | INTEGER (Not Null) | `0` | Cupos adjudicados por aportes confirmados. Llegar al total no cambia `is_active`. |
 | `estimated_delivery_on`| DATE (Nullable) | `NULL` | Fecha estimada en la que el creador realizara la entrega o despacho del incentivo. |
 | `image_url` | TEXT (Nullable) | `NULL` | Imagen representativa del producto o beneficio. |
-| `is_active` | BOOLEAN (Not Null) | `true` | Habilita o deshabilita la oferta de la recompensa en la interfaz publica. |
+| `is_active` | BOOLEAN (Not Null) | `true` | Habilita la oferta para aportes nuevos. Agotarse no lo pone en `false`. El creador lo cambia con `PATCH /campaigns/:campaignId/rewards/:rewardId/active`, sin alterar `quantity_claimed`. |
 | `display_order` | SMALLINT (Not Null) | `0` | Posicion jerarquica en la lista de recompensas. |
 | `created_at` | TIMESTAMPTZ (Not Null) | `now()` | Fecha de creacion del nivel. |
 
@@ -524,7 +524,7 @@ El presente documento detalla la totalidad de entidades, tablas, atributos y maq
    - La suma de todas las partidas en `campaign_budgets.planned_amount` de una campana debe ser igual o menor a `campaigns.goal_amount`. Si la suma difiere, el sistema emite una alerta y el Revisor puede marcar la observacion con severidad `BLOCKER`.
 
 2. **Control de Inventario e Idempotencia en Recompensas:**
-   - Cada vez que un aporte (`contributions`) con `reward_id` cambia su estado a `confirmed`, el campo `campaign_rewards.quantity_claimed` se incrementa de forma atomica en 1 dentro de una transaccion ACID. Si `quantity_claimed >= quantity_total`, la recompensa se desactiva automaticamente para nuevos patrocinadores.
+   - Cada vez que un aporte (`contributions`) con `reward_id` cambia su estado a `confirmed`, el campo `campaign_rewards.quantity_claimed` se incrementa de forma atomica en 1 dentro de una transaccion ACID. Si el total no es `NULL` y `quantity_claimed` lo alcanza, no se admite otra adjudicacion, pero `is_active` no cambia. `quantity_total` `NULL` es cupo ilimitado. El `CHECK` `chk_campaign_rewards_quantity_claimed` esta escrito en `backend/prisma/sql/campaign_rewards/01_create_campaign_rewards.sql` para tablas nuevas; `schema.prisma` no lo representa y este diccionario no afirma que ya este aplicado en una base concreta.
 
 3. **Inmunidad de Seguridad en Carga de Archivos (KYC y Media):**
    - Todos los documentos cargados (`document_front_url`, `document_back_url`, `cover_image_url`) son procesados en el navegador a traves de HTML5 Canvas re-encoding (eliminando metadatos EXIF y scripts embebidos) y validados en el servidor mediante inspeccion binaria de Magic Bytes (JPEG: `FF D8 FF`, PNG: `89 50 4E 47`, WebP: `52 49 46 46`), rechazando cualquier payload poliglota o script camuflado.

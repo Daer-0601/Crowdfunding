@@ -31,7 +31,7 @@ import {
   SHORT_SUMMARY_MAX_LENGTH,
 } from '../types.ts';
 import { canCreateCampaign, getCampaignTitleError } from '../state.ts';
-import { formatBob, formatIsoDate, formatRewardQuantity } from '../planningValidation.ts';
+import { describeRewardSlots, formatBob, formatIsoDate } from '../planningValidation.ts';
 import '../components/WizardPanel.css';
 import './StepFinalReview.css';
 
@@ -525,7 +525,7 @@ export function StepFinalReview({
                         <div className="final-review__reward-meta">
                           <span>
                             <Users size={14} aria-hidden="true" />
-                            Cupos: {formatRewardQuantity(reward.availableQuantity)}
+                            {describeRewardSlots(reward)}
                           </span>
                           <span>
                             <Calendar size={14} aria-hidden="true" />

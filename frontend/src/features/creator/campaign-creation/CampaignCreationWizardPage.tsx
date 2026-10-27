@@ -17,7 +17,7 @@ import {
   buildCreateCampaignRequest,
   buildUpdateCampaignRequest,
 } from './buildCreateCampaignRequest.ts';
-import { mapCampaignCreateError } from './mapCampaignCreateError.ts';
+import { mapCampaignCreateError, mapRewardPersistenceError } from './mapCampaignCreateError.ts';
 import { mapCampaignResponseToDraft } from './mapCampaignResponseToDraft.ts';
 import { buildSavePlanRequest, mapPlanResponseToPlanning } from './planMapping.ts';
 import {
@@ -86,6 +86,7 @@ export function CampaignCreationWizardPage({
   const [planLoadError, setPlanLoadError] = useState<string | null>(null);
   const [isRetryingPlan, setIsRetryingPlan] = useState(false);
   const [isOpeningVerification, setIsOpeningVerification] = useState(false);
+  const [togglingRewardId, setTogglingRewardId] = useState<string | null>(null);
   const [verificationNavError, setVerificationNavError] = useState<string | null>(null);
   const planRequestRef = useRef(0);
   const resumeStepRef = useRef<WizardStep | null>(resumeStep);
@@ -116,9 +117,7 @@ export function CampaignCreationWizardPage({
           if (isCancelled()) {
             return;
           }
-          setRewardsLoadError(
-            getApiErrorMessage(error, 'No se pudieron cargar las recompensas guardadas.'),
-          );
+          setRewardsLoadError(mapRewardPersistenceError(error));
           setIsLoadingRewards(false);
         },
       ),
@@ -295,12 +294,28 @@ export function CampaignCreationWizardPage({
     const plan = planRewardSync(rewardSnapshotRef.current, planning.rewards, draft.campaignType);
     let changed = false;
     try {
+      const rememberSaved = (mapped: ReturnType<typeof fromRewardResponse>) => {
+        commitRewardSnapshot({ ...rewardSnapshotRef.current, [mapped.id]: mapped });
+        setPlanning((previous) => ({
+          ...previous,
+          rewards: previous.rewards.map((item) => (item.id === mapped.id ? mapped : item)),
+        }));
+      };
+
       if (phase === 'deletes') {
         for (const rewardId of plan.deletes) {
           try {
             await campaignsApi.deleteReward(targetCampaignId, rewardId);
           } catch (error) {
             if (!(axios.isAxiosError(error) && error.response?.status === 404)) {
+              const saved = rewardSnapshotRef.current[rewardId];
+              if (saved) {
+                setPlanning((previous) =>
+                  previous.rewards.some((item) => item.id === rewardId)
+                    ? previous
+                    : { ...previous, rewards: [...previous.rewards, saved] },
+                );
+              }
               throw error;
             }
           }
@@ -314,7 +329,7 @@ export function CampaignCreationWizardPage({
 
       for (const { id, patch } of plan.updates) {
         const saved = await campaignsApi.updateReward(targetCampaignId, id, patch);
-        commitRewardSnapshot({ ...rewardSnapshotRef.current, [id]: fromRewardResponse(saved) });
+        rememberSaved(fromRewardResponse(saved));
         changed = true;
       }
       for (const reward of plan.creates) {
@@ -322,19 +337,13 @@ export function CampaignCreationWizardPage({
           id: reward.id,
           ...toRewardPayload(reward),
         });
-        commitRewardSnapshot({
-          ...rewardSnapshotRef.current,
-          [saved.id]: fromRewardResponse(saved),
-        });
+        rememberSaved(fromRewardResponse(saved));
         changed = true;
       }
       return changed;
     } catch (error) {
       throw new RewardSyncError(
-        `No se pudieron guardar todas las recompensas: ${getApiErrorMessage(
-          error,
-          'intenta nuevamente.',
-        )} Tus cambios siguen aquí; al reintentar solo se enviará lo pendiente.`,
+        `${mapRewardPersistenceError(error)} Lo que sí se guardó se conserva; al reintentar solo se envía lo pendiente y no se duplican las recompensas ya creadas.`,
       );
     }
   };
@@ -485,6 +494,36 @@ export function CampaignCreationWizardPage({
     }
   };
 
+  const handleToggleRewardActive = async (rewardId: string, isActive: boolean) => {
+    if (!createdCampaignId || togglingRewardId) {
+      return;
+    }
+    if (!rewardSnapshotRef.current[rewardId]) {
+      setSubmitError('Guarda el borrador antes de activar o desactivar esta recompensa.');
+      return;
+    }
+
+    setTogglingRewardId(rewardId);
+    setSubmitError(null);
+    try {
+      const saved = await campaignsApi.setRewardActive(createdCampaignId, rewardId, isActive);
+      const mapped = fromRewardResponse(saved);
+      commitRewardSnapshot({ ...rewardSnapshotRef.current, [mapped.id]: mapped });
+      setPlanning((previous) => ({
+        ...previous,
+        rewards: previous.rewards.map((item) =>
+          item.id === mapped.id
+            ? { ...item, isActive: mapped.isActive, quantityClaimed: mapped.quantityClaimed }
+            : item,
+        ),
+      }));
+    } catch (error) {
+      setSubmitError(mapRewardPersistenceError(error));
+    } finally {
+      setTogglingRewardId(null);
+    }
+  };
+
   const handleSubmitReview = async () => {
     if (!isEditableStatus) {
       setSubmitError('Esta campaña ya no se puede enviar a revisión.');
@@ -619,6 +658,11 @@ export function CampaignCreationWizardPage({
             campaignType={draft.campaignType}
             rewards={planning.rewards}
             pendingRewardIds={pendingRewardIds}
+            persistedRewardIds={new Set(Object.keys(rewardSnapshot))}
+            togglingRewardId={togglingRewardId}
+            onToggleActive={(rewardId, isActive) => {
+              void handleToggleRewardActive(rewardId, isActive);
+            }}
             hasPendingChanges={rewardsPending}
             isLoading={isLoadingRewards}
             loadError={rewardsLoadError}

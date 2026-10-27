@@ -219,6 +219,17 @@ describe('CampaignReward', () => {
       expect(reward.isActive()).toBe(true);
     });
 
+    it('changes only isActive and keeps claimed slots when activated or deactivated', () => {
+      const reward = stored({ quantityClaimed: 10, isActive: false });
+      reward.setActive(true);
+      expect(reward.isActive()).toBe(true);
+      expect(reward.getQuantityClaimed()).toBe(10);
+      expect(reward.isSoldOut()).toBe(true);
+      reward.setActive(false);
+      expect(reward.isActive()).toBe(false);
+      expect(reward.isSoldOut()).toBe(true);
+    });
+
     it('counts a stored reward with a past date as valid for review', () => {
       expect(stored().isValidForReview()).toBe(true);
     });

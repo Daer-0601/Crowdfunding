@@ -27,7 +27,11 @@ function slotsLabel(reward: CampaignRewardResponse): string {
 }
 
 function statusLabel(reward: CampaignRewardResponse): string | null {
-  if (!reward.isActive) return 'No disponible';
+  if (reward.quantityTotal === null) {
+    return reward.isActive ? null : 'Inactiva · Ilimitada';
+  }
+  if (!reward.isActive && reward.isSoldOut) return 'Inactiva · Agotada';
+  if (!reward.isActive) return 'Inactiva';
   if (reward.isSoldOut) return 'Agotada';
   return null;
 }

@@ -49,8 +49,15 @@ export interface CampaignReward {
   title: string;
   description: string;
   minimumContribution: number;
-  /** `null` means unlimited availability. */
+  /**
+   * Cupo total (`quantityTotal`). `null` = ilimitado.
+   * No es la disponibilidad restante.
+   */
   availableQuantity: number | null;
+  /** Cupos adjudicados por aportes confirmados. Solo lectura; no se envía al guardar. */
+  quantityClaimed?: number;
+  /** `false` = no admite aportes nuevos, aunque queden cupos. Solo lectura. */
+  isActive?: boolean;
   /** Calendar date in YYYY-MM-DD format. */
   estimatedDelivery: string;
 }

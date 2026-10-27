@@ -10,7 +10,7 @@ import {
   createLocalId,
   formatBob,
   formatIsoDate,
-  formatRewardQuantity,
+  describeRewardSlots,
   todayLaPazIsoDate,
   validateReward,
   type RewardQuantityMode,
@@ -28,6 +28,10 @@ export interface StepRewardsProps {
   rewards: CampaignPlanningDraft['rewards'];
   /** New or edited rewards not yet confirmed by the API. */
   pendingRewardIds: ReadonlySet<string>;
+  /** Rewards already stored. Only those can be activated or deactivated. */
+  persistedRewardIds: ReadonlySet<string>;
+  togglingRewardId: string | null;
+  onToggleActive: (rewardId: string, isActive: boolean) => void;
   hasPendingChanges: boolean;
   isLoading: boolean;
   loadError: string | null;
@@ -56,6 +60,9 @@ export function StepRewards({
   campaignType,
   rewards,
   pendingRewardIds,
+  persistedRewardIds,
+  togglingRewardId,
+  onToggleActive,
   hasPendingChanges,
   isLoading,
   loadError,
@@ -85,6 +92,7 @@ export function StepRewards({
     if (disableEdit) return;
     editor.submit((values, editingId) => {
       savedDeliveryRef.current = null;
+      const previous = editingId ? rewards.find((item) => item.id === editingId) : undefined;
       const reward: CampaignReward = {
         id: editingId ?? createLocalId(),
         title: values.title.trim(),
@@ -92,6 +100,8 @@ export function StepRewards({
         minimumContribution: Number(values.minimumContribution),
         availableQuantity:
           values.quantityMode === 'unlimited' ? null : Number(values.availableQuantity),
+        quantityClaimed: previous?.quantityClaimed ?? 0,
+        isActive: previous?.isActive ?? true,
         estimatedDelivery: values.estimatedDelivery,
       };
       onChange({
@@ -349,7 +359,7 @@ export function StepRewards({
                           <div>
                             <span className="wizard-item__meta-label">Cupos</span>
                             <span className="wizard-item__meta-value">
-                              {formatRewardQuantity(reward.availableQuantity)}
+                              {describeRewardSlots(reward)}
                             </span>
                           </div>
                           <div>
@@ -359,24 +369,44 @@ export function StepRewards({
                             </span>
                           </div>
                         </div>
-                        {!disableEdit ? (
-                          <div className="wizard-item__actions">
+                        <div className="wizard-item__actions">
+                          {persistedRewardIds.has(reward.id) ? (
                             <button
                               type="button"
                               className="wizard-link-btn"
-                              onClick={() => startEdit(reward)}
+                              disabled={togglingRewardId !== null}
+                              onClick={() => onToggleActive(reward.id, reward.isActive === false)}
                             >
-                              Editar
+                              {togglingRewardId === reward.id
+                                ? 'Guardando…'
+                                : reward.isActive === false
+                                  ? 'Activar'
+                                  : 'Desactivar'}
                             </button>
-                            <button
-                              type="button"
-                              className="wizard-link-btn wizard-link-btn--danger"
-                              onClick={() => removeReward(reward.id)}
-                            >
-                              Eliminar
-                            </button>
-                          </div>
-                        ) : null}
+                          ) : (
+                            <span className="wizard-item__meta-label">
+                              Guarda el borrador para activar o desactivar.
+                            </span>
+                          )}
+                          {!disableEdit ? (
+                            <>
+                              <button
+                                type="button"
+                                className="wizard-link-btn"
+                                onClick={() => startEdit(reward)}
+                              >
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                className="wizard-link-btn wizard-link-btn--danger"
+                                onClick={() => removeReward(reward.id)}
+                              >
+                                Eliminar
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
                       </li>
                     ))}
                   </ul>

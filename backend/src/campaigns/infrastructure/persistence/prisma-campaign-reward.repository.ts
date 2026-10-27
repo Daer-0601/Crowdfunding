@@ -33,6 +33,16 @@ export class PrismaCampaignRewardRepository implements CampaignRewardRepositoryP
     );
   }
 
+  public async setActive(reward: CampaignReward): Promise<CampaignReward> {
+    return this.run(async () => {
+      const record = await this.prisma.campaign_rewards.update({
+        where: { id: reward.getId() },
+        data: { is_active: reward.isActive(), updated_at: reward.getUpdatedAt() },
+      });
+      return PrismaCampaignRewardMapper.toDomain(record);
+    });
+  }
+
   public async findById(id: string): Promise<CampaignReward | null> {
     return this.run(async () => {
       const record = await this.prisma.campaign_rewards.findUnique({ where: { id } });

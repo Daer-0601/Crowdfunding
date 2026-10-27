@@ -38,6 +38,7 @@ import { GetCampaignStoriesUseCase } from './application/use-cases/get-campaign-
 import { GetSuggestedCampaignsUseCase } from './application/use-cases/get-suggested-campaigns.use-case';
 import { CreateCampaignRewardUseCase } from './application/use-cases/create-campaign-reward.use-case';
 import { UpdateCampaignRewardUseCase } from './application/use-cases/update-campaign-reward.use-case';
+import { SetCampaignRewardActiveUseCase } from './application/use-cases/set-campaign-reward-active.use-case';
 import { DeleteCampaignRewardUseCase } from './application/use-cases/delete-campaign-reward.use-case';
 import { ListCampaignRewardsUseCase } from './application/use-cases/list-campaign-rewards.use-case';
 import { GetCampaignPlanUseCase } from './application/use-cases/get-campaign-plan.use-case';
@@ -79,6 +80,7 @@ import { CampaignRewardController } from './infrastructure/controllers/campaign-
     },
     CreateCampaignRewardUseCase,
     UpdateCampaignRewardUseCase,
+    SetCampaignRewardActiveUseCase,
     DeleteCampaignRewardUseCase,
     ListCampaignRewardsUseCase,
     CreateCampaignUseCase,

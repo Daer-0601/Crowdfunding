@@ -338,6 +338,18 @@ export const campaignsApi = {
     await apiClient.delete(`/campaigns/${campaignId}/rewards/${rewardId}`);
   },
 
+  async setRewardActive(
+    campaignId: string,
+    rewardId: string,
+    isActive: boolean,
+  ): Promise<CampaignRewardResponse> {
+    const { data } = await apiClient.patch<CampaignRewardResponse>(
+      `/campaigns/${campaignId}/rewards/${rewardId}/active`,
+      { isActive },
+    );
+    return data;
+  },
+
   async getUpdates(campaignId: string): Promise<CampaignUpdateItem[]> {
     const { data } = await apiClient.get<CampaignUpdateItem[]>(`/campaigns/${campaignId}/updates`);
     return data;
