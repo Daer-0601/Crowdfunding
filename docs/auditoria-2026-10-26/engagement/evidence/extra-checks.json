@@ -1,0 +1,45 @@
+{
+  "checks": [
+    {
+      "path": "/campaigns/feed",
+      "case": "invalid-token",
+      "status": 200,
+      "cors": null
+    },
+    {
+      "path": "/users/me",
+      "case": "invalid-token",
+      "status": 401,
+      "cors": null
+    },
+    {
+      "path": "/",
+      "case": "https://untrusted.example.invalid",
+      "status": 200,
+      "cors": null
+    },
+    {
+      "path": "/",
+      "case": "http://127.0.0.1:5173",
+      "status": 200,
+      "cors": "http://127.0.0.1:5173"
+    }
+  ],
+  "expiredPublishedCampaigns": [
+    {
+      "id": "f0000000-0000-0000-0000-000000000004",
+      "endDate": "2026-09-29T00:00:00.000Z",
+      "status": "published"
+    },
+    {
+      "id": "f0000000-0000-0000-0000-000000000003",
+      "endDate": "2026-10-21T00:00:00.000Z",
+      "status": "published"
+    },
+    {
+      "id": "f0000000-0000-0000-0000-000000000002",
+      "endDate": "2026-10-14T00:00:00.000Z",
+      "status": "published"
+    }
+  ]
+}

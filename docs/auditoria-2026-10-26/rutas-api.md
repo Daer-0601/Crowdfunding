@@ -1,0 +1,71 @@
+# Inventario y comprobacion de API
+
+65 operaciones documentadas en 53 rutas. Sin sesion; cuerpos vacios para POST/PATCH/PUT y not-a-uuid para parametros de ruta. No se prueban operaciones autenticadas con recursos reales.
+
+| Metodo | Ruta | HTTP observado |
+|---|---|---|
+| GET | `/` | 200 |
+| GET | `/campaigns/home` | 200 |
+| GET | `/campaigns/catalog` | 200 |
+| GET | `/campaigns/feed` | 200 |
+| GET | `/campaigns/stories` | 200 |
+| GET | `/campaigns/suggested` | 200 |
+| POST | `/campaigns` | 401 |
+| GET | `/campaigns` | 200 |
+| POST | `/campaigns/cover-image` | 401 |
+| GET | `/campaigns/me` | 401 |
+| GET | `/campaigns/pending-review` | 401 |
+| GET | `/campaigns/owner/{ownerUserId}` | 401 |
+| GET | `/campaigns/{id}` | 400 |
+| PATCH | `/campaigns/{id}` | 401 |
+| GET | `/campaigns/{id}/plan` | 400 |
+| PUT | `/campaigns/{id}/plan` | 401 |
+| POST | `/campaigns/{id}/submit-review` | 401 |
+| POST | `/campaigns/{id}/approve` | 401 |
+| POST | `/campaigns/{id}/reject` | 401 |
+| POST | `/campaigns/{id}/request-changes` | 401 |
+| GET | `/campaigns/{id}/reviews` | 401 |
+| POST | `/campaigns/{id}/publish` | 401 |
+| POST | `/campaigns/{id}/updates` | 401 |
+| GET | `/campaigns/{id}/updates` | 400 |
+| DELETE | `/campaigns/{id}/updates/{updateId}` | 401 |
+| GET | `/campaigns/{campaignId}/rewards` | 500 |
+| POST | `/campaigns/{campaignId}/rewards` | 401 |
+| PATCH | `/campaigns/{campaignId}/rewards/{rewardId}` | 401 |
+| DELETE | `/campaigns/{campaignId}/rewards/{rewardId}` | 401 |
+| POST | `/auth/register` | 400 |
+| POST | `/auth/login` | 400 |
+| POST | `/auth/forgot-password` | 400 |
+| GET | `/users/me` | 401 |
+| PATCH | `/users/me` | 401 |
+| POST | `/users/me/kyc` | 401 |
+| GET | `/users` | 401 |
+| POST | `/users` | 401 |
+| GET | `/users/{id}` | 401 |
+| DELETE | `/users/{id}` | 401 |
+| PATCH | `/users/{id}/kyc-status` | 401 |
+| PATCH | `/users/{id}/status` | 401 |
+| GET | `/organizations/my` | 401 |
+| POST | `/organizations` | 401 |
+| POST | `/organizations/join` | 401 |
+| GET | `/organizations/{id}` | 401 |
+| PATCH | `/organizations/{id}` | 401 |
+| DELETE | `/organizations/{id}` | 401 |
+| PATCH | `/organizations/{id}/members/{targetUserId}` | 401 |
+| DELETE | `/organizations/{id}/members/{targetUserId}` | 401 |
+| GET | `/admin/finance/summary` | 401 |
+| GET | `/admin/finance/payments` | 401 |
+| GET | `/admin/finance/reconciliation` | 401 |
+| PATCH | `/admin/finance/reconciliation/{id}/resolve` | 401 |
+| GET | `/admin/finance/disbursements` | 401 |
+| PATCH | `/admin/finance/disbursements/{id}/review` | 401 |
+| GET | `/admin/finance/disputes` | 401 |
+| GET | `/admin/finance/disputes/{id}` | 401 |
+| POST | `/admin/finance/disputes/{id}/messages` | 401 |
+| PATCH | `/admin/finance/disputes/{id}/resolve` | 401 |
+| GET | `/contributions/campaign/{campaignId}/summary` | 500 |
+| GET | `/contributions/me` | 401 |
+| POST | `/contributions` | 401 |
+| POST | `/contributions/{id}/pay` | 401 |
+| PATCH | `/contributions/{id}/cancel` | 401 |
+| GET | `/contributions/{id}` | 401 |

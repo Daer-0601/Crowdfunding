@@ -1,0 +1,368 @@
+{
+  "/": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/home": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/catalog": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/feed": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/stories": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/suggested": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns": {
+    "post": {
+      "security": [],
+      "summary": ""
+    },
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/cover-image": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/me": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/pending-review": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/owner/{ownerUserId}": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}": {
+    "get": {
+      "security": [],
+      "summary": ""
+    },
+    "patch": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/plan": {
+    "get": {
+      "security": [],
+      "summary": ""
+    },
+    "put": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/submit-review": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/approve": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/reject": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/request-changes": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/reviews": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/publish": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/updates": {
+    "post": {
+      "security": [],
+      "summary": ""
+    },
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{id}/updates/{updateId}": {
+    "delete": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{campaignId}/rewards": {
+    "get": {
+      "security": [],
+      "summary": ""
+    },
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/campaigns/{campaignId}/rewards/{rewardId}": {
+    "patch": {
+      "security": [],
+      "summary": ""
+    },
+    "delete": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/auth/register": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/auth/login": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/auth/forgot-password": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/users/me": {
+    "get": {
+      "security": [],
+      "summary": ""
+    },
+    "patch": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/users/me/kyc": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/users": {
+    "get": {
+      "security": [],
+      "summary": ""
+    },
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/users/{id}": {
+    "get": {
+      "security": [],
+      "summary": ""
+    },
+    "delete": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/users/{id}/kyc-status": {
+    "patch": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/users/{id}/status": {
+    "patch": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/organizations/my": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/organizations": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/organizations/join": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/organizations/{id}": {
+    "get": {
+      "security": [],
+      "summary": ""
+    },
+    "patch": {
+      "security": [],
+      "summary": ""
+    },
+    "delete": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/organizations/{id}/members/{targetUserId}": {
+    "patch": {
+      "security": [],
+      "summary": ""
+    },
+    "delete": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/summary": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/payments": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/reconciliation": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/reconciliation/{id}/resolve": {
+    "patch": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/disbursements": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/disbursements/{id}/review": {
+    "patch": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/disputes": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/disputes/{id}": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/disputes/{id}/messages": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/admin/finance/disputes/{id}/resolve": {
+    "patch": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/contributions/campaign/{campaignId}/summary": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/contributions/me": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/contributions": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/contributions/{id}/pay": {
+    "post": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/contributions/{id}/cancel": {
+    "patch": {
+      "security": [],
+      "summary": ""
+    }
+  },
+  "/contributions/{id}": {
+    "get": {
+      "security": [],
+      "summary": ""
+    }
+  }
+}
