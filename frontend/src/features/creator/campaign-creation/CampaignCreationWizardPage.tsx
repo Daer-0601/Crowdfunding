@@ -40,20 +40,28 @@ class RewardSyncError extends Error {}
 
 export interface CampaignCreationWizardPageProps {
   campaignId?: string | null;
+  /** When returning from KYC verification, reopen on this step (default load rules otherwise). */
+  resumeStep?: WizardStep | null;
+  onResumeStepConsumed?: () => void;
   onExit: () => void;
   onNavigate?: (itemId: string) => void;
+  /** Opens the real creator verification route; campaignId preserves saved wizard progress. */
+  onGoToVerification?: (campaignId: string) => void;
   onLogout?: () => void;
   onSearchProjects?: (query: string) => void;
 }
 
 export function CampaignCreationWizardPage({
   campaignId = null,
+  resumeStep = null,
+  onResumeStepConsumed,
   onExit,
   onNavigate,
+  onGoToVerification,
   onLogout,
   onSearchProjects,
 }: CampaignCreationWizardPageProps) {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [draft, setDraft] = useState<CampaignCreationDraft>(INITIAL_CAMPAIGN_DRAFT);
   const [planning, setPlanning] = useState<CampaignPlanningDraft>(INITIAL_PLANNING_DRAFT);
@@ -77,7 +85,14 @@ export function CampaignCreationWizardPage({
   const [rewardsLoadError, setRewardsLoadError] = useState<string | null>(null);
   const [planLoadError, setPlanLoadError] = useState<string | null>(null);
   const [isRetryingPlan, setIsRetryingPlan] = useState(false);
+  const [isOpeningVerification, setIsOpeningVerification] = useState(false);
+  const [verificationNavError, setVerificationNavError] = useState<string | null>(null);
   const planRequestRef = useRef(0);
+  const resumeStepRef = useRef<WizardStep | null>(resumeStep);
+
+  useEffect(() => {
+    resumeStepRef.current = resumeStep;
+  }, [resumeStep]);
 
   const commitRewardSnapshot = useCallback((next: RewardSnapshot) => {
     rewardSnapshotRef.current = next;
@@ -166,16 +181,29 @@ export function CampaignCreationWizardPage({
       setCoverCleared(false);
       setIsDirty(false);
       setLoadError(null);
+      const preferredStep = resumeStepRef.current;
       setCurrentStep(
-        campaign.status === 'draft' || campaign.status === 'changes_requested' ? 2 : 8,
+        preferredStep ??
+          (campaign.status === 'draft' || campaign.status === 'changes_requested' ? 2 : 8),
       );
+      if (preferredStep) {
+        resumeStepRef.current = null;
+        onResumeStepConsumed?.();
+      }
       setIsLoadingCampaign(false);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [campaignId, fetchRewards]);
+  }, [campaignId, fetchRewards, onResumeStepConsumed]);
+
+  useEffect(() => {
+    if (currentStep !== 7) {
+      return;
+    }
+    void refreshUser();
+  }, [currentStep, refreshUser]);
 
   /** Only reachable while the plan failed to load, so there are no local plan edits to keep. */
   const retryPlanLoad = async () => {
@@ -424,6 +452,39 @@ export function CampaignCreationWizardPage({
     }
   };
 
+  const handleGoToVerification = async () => {
+    if (!onGoToVerification || isOpeningVerification) {
+      return;
+    }
+
+    setVerificationNavError(null);
+    setIsOpeningVerification(true);
+
+    try {
+      let campaignIdForReturn = createdCampaignId;
+      if (isEditableStatus && (hasUnsavedChanges || !campaignIdForReturn)) {
+        campaignIdForReturn = await handleSaveCampaign();
+        if (!campaignIdForReturn) {
+          setVerificationNavError(
+            'Guarda el borrador de la campaña antes de ir a verificación para no perder el progreso.',
+          );
+          return;
+        }
+      }
+
+      if (!campaignIdForReturn) {
+        setVerificationNavError(
+          'Guarda el borrador de la campaña antes de ir a verificación para no perder el progreso.',
+        );
+        return;
+      }
+
+      onGoToVerification(campaignIdForReturn);
+    } finally {
+      setIsOpeningVerification(false);
+    }
+  };
+
   const handleSubmitReview = async () => {
     if (!isEditableStatus) {
       setSubmitError('Esta campaña ya no se puede enviar a revisión.');
@@ -581,6 +642,11 @@ export function CampaignCreationWizardPage({
         return (
           <StepKycStatus
             kycStatus={user?.kycStatus}
+            isOpeningVerification={isOpeningVerification}
+            verificationError={verificationNavError}
+            onGoToVerification={() => {
+              void handleGoToVerification();
+            }}
             onPrevious={() => setCurrentStep(6)}
             onNext={() => setCurrentStep(8)}
           />

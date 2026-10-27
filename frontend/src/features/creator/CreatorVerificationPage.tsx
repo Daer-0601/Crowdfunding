@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useState } from 'react';
-import { DashboardLayout } from '../../shared/index.ts';
+import { Button, DashboardLayout } from '../../shared/index.ts';
 import { useAuth } from '../auth/context/useAuth.ts';
 import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
 import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
@@ -11,6 +11,8 @@ export interface CreatorVerificationPageProps {
   onNavigate?: (itemId: string) => void;
   onLogout?: () => void;
   onSearchProjects?: (query: string) => void;
+  /** When the user arrived from the campaign wizard, resume that draft. */
+  onReturnToWizard?: () => void;
 }
 
 const STATUS_COPY: Record<string, string> = {
@@ -24,6 +26,7 @@ export const CreatorVerificationPage: FC<CreatorVerificationPageProps> = ({
   onNavigate,
   onLogout,
   onSearchProjects,
+  onReturnToWizard,
 }) => {
   const { user } = useAuth();
   const [isKycWizardOpen, setIsKycWizardOpen] = useState(false);
@@ -47,6 +50,13 @@ export const CreatorVerificationPage: FC<CreatorVerificationPageProps> = ({
             Completa y consulta el estado KYC de tu cuenta. Es el mismo flujo de verificación
             existente; no se inventan datos adicionales.
           </p>
+          {onReturnToWizard ? (
+            <div className="creator-verify__return">
+              <Button variant="secondary" type="button" onClick={onReturnToWizard}>
+                Volver al asistente de campaña
+              </Button>
+            </div>
+          ) : null}
         </header>
 
         <section className="creator-verify__card">

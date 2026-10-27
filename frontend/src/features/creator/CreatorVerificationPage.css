@@ -37,6 +37,10 @@
   line-height: 1.45;
 }
 
+.creator-verify__return {
+  margin-top: 1rem;
+}
+
 .creator-verify__card {
   background: #ffffff;
   border: 1px solid var(--creator-line);

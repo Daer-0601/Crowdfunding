@@ -291,6 +291,12 @@ export const AppRouter: FC = () => {
     initialLoc.projectsQuery ?? null,
   );
   const [catalogQuery, setCatalogQuery] = useState<string | null>(initialLoc.catalogQuery ?? null);
+  const [verificationReturnCampaignId, setVerificationReturnCampaignId] = useState<string | null>(
+    null,
+  );
+  const [wizardResumeStep, setWizardResumeStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null>(
+    null,
+  );
   const [isCreateChoiceOpen, setIsCreateChoiceOpen] = useState(false);
   const [isGlobalCreateStoryOpen, setIsGlobalCreateStoryOpen] = useState(false);
 
@@ -508,36 +514,49 @@ export const AppRouter: FC = () => {
     openCampaignDetail(campaignId, 'explore-projects');
   };
 
+  const clearVerificationWizardReturn = () => {
+    setVerificationReturnCampaignId(null);
+    setWizardResumeStep(null);
+  };
+
   const handleCreatorNavigate = (itemId: string) => {
     if (itemId === 'panel' || itemId === 'creator') {
+      clearVerificationWizardReturn();
       navigate('creator');
       return;
     }
     if (itemId === 'my-projects' || itemId === 'creator-projects') {
+      clearVerificationWizardReturn();
       navigate('creator-projects');
       return;
     }
     if (itemId === 'verification' || itemId === 'creator-verification') {
+      clearVerificationWizardReturn();
       navigate('creator-verification');
       return;
     }
     if (itemId === 'explore-feed' || itemId === 'explore-projects' || itemId === 'explorar') {
+      clearVerificationWizardReturn();
       navigate('explore-feed');
       return;
     }
     if (itemId === 'profile' || itemId === 'perfil') {
+      clearVerificationWizardReturn();
       navigate('profile');
       return;
     }
     if (itemId === 'organizations' || itemId === 'organizaciones' || itemId === 'equipos') {
+      clearVerificationWizardReturn();
       navigate('organizations');
       return;
     }
     if (itemId === 'logout') {
+      clearVerificationWizardReturn();
       handleLogout();
       return;
     }
     // Header links shared with other layouts (Explorar, Inicio, Cómo funciona...).
+    clearVerificationWizardReturn();
     navigate(itemId);
   };
 
@@ -735,6 +754,16 @@ export const AppRouter: FC = () => {
             onNavigate={handleCreatorNavigate}
             onLogout={handleLogout}
             onSearchProjects={searchCreatorProjects}
+            onReturnToWizard={
+              verificationReturnCampaignId
+                ? () => {
+                    const campaignId = verificationReturnCampaignId;
+                    setVerificationReturnCampaignId(null);
+                    setWizardResumeStep(7);
+                    navigate('creator-campaign-create', { campaignId });
+                  }
+                : undefined
+            }
           />
         );
       case 'creator-campaign-create':
@@ -742,10 +771,18 @@ export const AppRouter: FC = () => {
           <CampaignCreationWizardPage
             key={editingCampaignId ?? 'new-campaign'}
             campaignId={editingCampaignId}
+            resumeStep={wizardResumeStep}
+            onResumeStepConsumed={() => setWizardResumeStep(null)}
             onExit={() => {
+              setVerificationReturnCampaignId(null);
+              setWizardResumeStep(null);
               navigate('creator-projects');
             }}
             onNavigate={handleCreatorNavigate}
+            onGoToVerification={(campaignId) => {
+              setVerificationReturnCampaignId(campaignId);
+              navigate('creator-verification');
+            }}
             onLogout={handleLogout}
             onSearchProjects={searchCreatorProjects}
           />
