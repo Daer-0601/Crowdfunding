@@ -101,6 +101,10 @@ describe('CampaignController', () => {
     saveCampaignPlanUseCase = {
       execute: jest.fn().mockResolvedValue({ campaignId: 'campaign-1' }),
     };
+    const upsertCampaignBookmarkUseCase = { execute: jest.fn() };
+    const removeCampaignBookmarkUseCase = { execute: jest.fn() };
+    const listMyBookmarksUseCase = { execute: jest.fn().mockResolvedValue([]) };
+    const listMyBookmarkIdsUseCase = { execute: jest.fn().mockResolvedValue([]) };
 
     controller = new CampaignController(
       createCampaignUseCase as unknown as CreateCampaignUseCase,
@@ -122,6 +126,10 @@ describe('CampaignController', () => {
       getSuggestedCampaignsUseCase as unknown as any,
       getCampaignPlanUseCase as unknown as GetCampaignPlanUseCase,
       saveCampaignPlanUseCase as unknown as SaveCampaignPlanUseCase,
+      upsertCampaignBookmarkUseCase as unknown as any,
+      removeCampaignBookmarkUseCase as unknown as any,
+      listMyBookmarksUseCase as unknown as any,
+      listMyBookmarkIdsUseCase as unknown as any,
     );
   });
 

@@ -12,13 +12,19 @@ import { CAMPAIGN_REVIEW_REPOSITORY_PORT } from './application/ports/campaign-re
 import { CAMPAIGN_UPDATE_REPOSITORY_PORT } from './application/ports/campaign-update.repository.port';
 import { CAMPAIGN_REWARD_REPOSITORY_PORT } from './application/ports/campaign-reward.repository.port';
 import { CAMPAIGN_PLAN_REPOSITORY_PORT } from './application/ports/campaign-plan.repository.port';
+import { CAMPAIGN_BOOKMARK_REPOSITORY_PORT } from './application/ports/campaign-bookmark.repository.port';
 import { FILE_STORAGE_PORT } from './application/ports/file-storage.port';
 import { PrismaCampaignRepository } from './infrastructure/persistence/prisma-campaign.repository';
 import { PrismaCampaignReviewRepository } from './infrastructure/persistence/prisma-campaign-review.repository';
 import { PrismaCampaignUpdateRepository } from './infrastructure/persistence/prisma-campaign-update.repository';
 import { PrismaCampaignRewardRepository } from './infrastructure/persistence/prisma-campaign-reward.repository';
 import { PrismaCampaignPlanRepository } from './infrastructure/persistence/prisma-campaign-plan.repository';
+import { PrismaCampaignBookmarkRepository } from './infrastructure/persistence/prisma-campaign-bookmark.repository';
 import { LocalFileStorageAdapter } from './infrastructure/adapters/local-file-storage.adapter';
+import { UpsertCampaignBookmarkUseCase } from './application/use-cases/upsert-campaign-bookmark.use-case';
+import { RemoveCampaignBookmarkUseCase } from './application/use-cases/remove-campaign-bookmark.use-case';
+import { ListMyBookmarksUseCase } from './application/use-cases/list-my-bookmarks.use-case';
+import { ListMyBookmarkIdsUseCase } from './application/use-cases/list-my-bookmark-ids.use-case';
 import { CreateCampaignUseCase } from './application/use-cases/create-campaign.use-case';
 import { UpdateCampaignUseCase } from './application/use-cases/update-campaign.use-case';
 import { GetCampaignByIdUseCase } from './application/use-cases/get-campaign-by-id.use-case';
@@ -75,9 +81,17 @@ import { CampaignRewardController } from './infrastructure/controllers/campaign-
       useClass: PrismaCampaignPlanRepository,
     },
     {
+      provide: CAMPAIGN_BOOKMARK_REPOSITORY_PORT,
+      useClass: PrismaCampaignBookmarkRepository,
+    },
+    {
       provide: FILE_STORAGE_PORT,
       useClass: LocalFileStorageAdapter,
     },
+    UpsertCampaignBookmarkUseCase,
+    RemoveCampaignBookmarkUseCase,
+    ListMyBookmarksUseCase,
+    ListMyBookmarkIdsUseCase,
     CreateCampaignRewardUseCase,
     UpdateCampaignRewardUseCase,
     SetCampaignRewardActiveUseCase,

@@ -42,7 +42,12 @@ import { GetCampaignStoriesUseCase } from '../../application/use-cases/get-campa
 import { GetSuggestedCampaignsUseCase } from '../../application/use-cases/get-suggested-campaigns.use-case';
 import { GetCampaignPlanUseCase } from '../../application/use-cases/get-campaign-plan.use-case';
 import { SaveCampaignPlanUseCase } from '../../application/use-cases/save-campaign-plan.use-case';
+import { UpsertCampaignBookmarkUseCase } from '../../application/use-cases/upsert-campaign-bookmark.use-case';
+import { RemoveCampaignBookmarkUseCase } from '../../application/use-cases/remove-campaign-bookmark.use-case';
+import { ListMyBookmarksUseCase } from '../../application/use-cases/list-my-bookmarks.use-case';
+import { ListMyBookmarkIdsUseCase } from '../../application/use-cases/list-my-bookmark-ids.use-case';
 import type { CampaignPlanResponseDto } from '../../application/dto/campaign-plan.dto';
+import type { CampaignBookmarkResponseDto } from '../../application/dto/campaign-bookmark.dto';
 import type { CreateCampaignDto } from '../../application/dto/create-campaign.dto';
 import type { UpdateCampaignCommand } from '../../application/dto/update-campaign.dto';
 import { CampaignResponseDto } from '../../application/dto/campaign-response.dto';
@@ -86,6 +91,10 @@ export class CampaignController {
     private readonly getSuggestedCampaignsUseCase: GetSuggestedCampaignsUseCase,
     private readonly getCampaignPlanUseCase: GetCampaignPlanUseCase,
     private readonly saveCampaignPlanUseCase: SaveCampaignPlanUseCase,
+    private readonly upsertCampaignBookmarkUseCase: UpsertCampaignBookmarkUseCase,
+    private readonly removeCampaignBookmarkUseCase: RemoveCampaignBookmarkUseCase,
+    private readonly listMyBookmarksUseCase: ListMyBookmarksUseCase,
+    private readonly listMyBookmarkIdsUseCase: ListMyBookmarkIdsUseCase,
   ) {}
 
   @Get('feed')
@@ -187,6 +196,43 @@ export class CampaignController {
     @CurrentUser('id') userId: string,
   ): Promise<CampaignResponseDto[]> {
     return this.getMyCampaignsUseCase.execute(userId);
+  }
+
+  @Get('me/bookmarks')
+  @UseGuards(JwtAuthGuard)
+  public async listMyBookmarks(
+    @CurrentUser('id') userId: string,
+  ): Promise<CampaignBookmarkResponseDto[]> {
+    return this.listMyBookmarksUseCase.execute(userId);
+  }
+
+  @Get('me/bookmark-ids')
+  @UseGuards(JwtAuthGuard)
+  public async listMyBookmarkIds(
+    @CurrentUser('id') userId: string,
+  ): Promise<{ campaignIds: string[] }> {
+    const campaignIds = await this.listMyBookmarkIdsUseCase.execute(userId);
+    return { campaignIds };
+  }
+
+  @Post(':id/bookmarks')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard)
+  public async addBookmark(
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<CampaignBookmarkResponseDto> {
+    return this.upsertCampaignBookmarkUseCase.execute(userId, campaignId);
+  }
+
+  @Delete(':id/bookmarks')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  public async removeBookmark(
+    @Param('id', new ParseUUIDPipe()) campaignId: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<void> {
+    await this.removeCampaignBookmarkUseCase.execute(userId, campaignId);
   }
 
   @Get('pending-review')

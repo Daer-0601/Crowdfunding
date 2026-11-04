@@ -23,6 +23,7 @@ import { SuggestedSidebar } from './components/SuggestedSidebar.tsx';
 import { ExploreProjectsPage } from '../explore-projects/ExploreProjectsPage.tsx';
 import { BrotinProcessLoader } from '../../../shared/components/index.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
+import { useCampaignBookmarks } from '../../campaigns/hooks/useCampaignBookmarks.ts';
 import './ExploreSocialFeedPage.css';
 
 export interface ExploreSocialFeedPageProps {
@@ -42,8 +43,6 @@ const CATEGORIES = [
   { id: 'salud', label: 'Salud' },
   { id: 'cultura', label: 'Cultura' },
 ];
-
-const SAVED_CAMPAIGNS_STORAGE_KEY = 'brotar_saved_campaign_ids';
 
 const loadFeed = () => campaignsApi.getFeed(30);
 const loadStories = () => campaignsApi.getStories(15);
@@ -118,14 +117,7 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
   const isLoadingFeed = feed.isLoading && feed.data === null;
   const isLoadingStories = storiesSection.isLoading && storiesSection.data === null;
 
-  const [savedCampaignIds, setSavedCampaignIds] = useState<Set<string>>(() => {
-    try {
-      const stored = localStorage.getItem(SAVED_CAMPAIGNS_STORAGE_KEY);
-      return stored ? new Set(JSON.parse(stored)) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
+  const bookmarks = useCampaignBookmarks({ enabled: isAuthenticated });
 
   // Story Viewer & Story Creator Modal states
   const [selectedStoryIndex, setSelectedStoryIndex] = useState<number | null>(null);
@@ -145,20 +137,11 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
   };
 
   const handleToggleFavorite = (campaignId: string) => {
-    setSavedCampaignIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(campaignId)) {
-        next.delete(campaignId);
-      } else {
-        next.add(campaignId);
-      }
-      try {
-        localStorage.setItem(SAVED_CAMPAIGNS_STORAGE_KEY, JSON.stringify(Array.from(next)));
-      } catch {
-        // storage fallback
-      }
-      return next;
-    });
+    if (!isAuthenticated) {
+      onNavigate?.('login');
+      return;
+    }
+    void bookmarks.toggle(campaignId);
   };
 
   const handleSelectCampaign = (campaignId: string) => {
@@ -311,7 +294,7 @@ export const ExploreSocialFeedPage: FC<ExploreSocialFeedPageProps> = ({
                   onSponsorCampaign={handleSponsorCampaign}
                   isAuthenticated={isAuthenticated}
                   onRequireAuth={() => onNavigate && onNavigate('login')}
-                  isSaved={savedCampaignIds.has(post.campaignId)}
+                  isSaved={bookmarks.savedIds.has(post.campaignId)}
                   onToggleSave={handleToggleFavorite}
                 />
               ))}

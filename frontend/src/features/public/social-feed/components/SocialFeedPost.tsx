@@ -23,6 +23,20 @@ interface SocialFeedPostProps {
   onToggleSave?: (campaignId: string) => void;
 }
 
+const DATE_FORMATTER = new Intl.DateTimeFormat('es-BO', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
+
+function formatPostDate(dateStr: string): string {
+  try {
+    return DATE_FORMATTER.format(new Date(dateStr));
+  } catch {
+    return 'Reciente';
+  }
+}
+
 export const SocialFeedPost: FC<SocialFeedPostProps> = ({
   post,
   onSelectCampaign,
@@ -32,10 +46,11 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
   isSaved = false,
   onToggleSave,
 }) => {
-  const [localSaved, setLocalSaved] = useState(isSaved);
+  const [optimisticSaved, setOptimisticSaved] = useState<boolean | null>(null);
   const [showFullCaption, setShowFullCaption] = useState(false);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
+  const localSaved = optimisticSaved ?? isSaved;
 
   const handleToggleFavorite = () => {
     if (!isAuthenticated && onRequireAuth) {
@@ -43,15 +58,19 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
       return;
     }
     const nextState = !localSaved;
-    setLocalSaved(nextState);
+    setOptimisticSaved(nextState);
     if (onToggleSave) {
       onToggleSave(post.campaignId);
     }
   };
 
   const handleDoubleTap = () => {
+    if (!isAuthenticated && onRequireAuth) {
+      onRequireAuth();
+      return;
+    }
     if (!localSaved) {
-      setLocalSaved(true);
+      setOptimisticSaved(true);
       if (onToggleSave) {
         onToggleSave(post.campaignId);
       }
@@ -70,20 +89,6 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
       }
     } catch {
       // Fallback
-    }
-  };
-
-  const timeAgo = (dateStr: string) => {
-    try {
-      const diff = Date.now() - new Date(dateStr).getTime();
-      const mins = Math.floor(diff / 60000);
-      if (mins < 60) return `Hace ${Math.max(1, mins)} min`;
-      const hours = Math.floor(mins / 60);
-      if (hours < 24) return `Hace ${hours} h`;
-      const days = Math.floor(hours / 24);
-      return `Hace ${days} d`;
-    } catch {
-      return 'Reciente';
     }
   };
 
@@ -128,7 +133,7 @@ export const SocialFeedPost: FC<SocialFeedPostProps> = ({
                 {post.campaignTitle}
               </button>
               <span className="brotar-feed-dot">•</span>
-              <span className="brotar-feed-time">{timeAgo(post.createdAt)}</span>
+              <span className="brotar-feed-time">{formatPostDate(post.createdAt)}</span>
             </div>
           </div>
         </div>

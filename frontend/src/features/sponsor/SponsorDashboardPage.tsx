@@ -6,6 +6,8 @@ import { useAuth } from '../auth/context/useAuth.ts';
 import { KycStatusBanner } from '../kyc/components/KycStatusBanner.tsx';
 import { KycSubmissionWizard } from '../kyc/components/KycSubmissionWizard.tsx';
 import { MyContributionsPanel } from '../contributions/index.ts';
+import { FollowedCampaignsPanel } from './components/FollowedCampaignsPanel.tsx';
+import './components/FollowedCampaignsPanel.css';
 
 export interface SponsorDashboardPageProps {
   onLogout?: () => void;
@@ -119,6 +121,8 @@ export const SponsorDashboardPage: FC<SponsorDashboardPageProps> = ({
           <span className="brotar-sponsor-metric__hint">Problemas reportados en revisión</span>
         </Card>
       </div>
+
+      <FollowedCampaignsPanel onOpenCampaign={onOpenCampaign} onExplore={onExplore} />
 
       <MyContributionsPanel
         onOpenCampaign={onOpenCampaign}

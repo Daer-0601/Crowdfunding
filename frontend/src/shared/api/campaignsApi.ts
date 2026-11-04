@@ -370,6 +370,27 @@ export const campaignsApi = {
     await apiClient.delete(`/campaigns/${campaignId}/updates/${updateId}`);
   },
 
+  async listMyBookmarks(): Promise<CampaignBookmarkItem[]> {
+    const { data } = await apiClient.get<CampaignBookmarkItem[]>('/campaigns/me/bookmarks');
+    return data;
+  },
+
+  async listMyBookmarkIds(): Promise<string[]> {
+    const { data } = await apiClient.get<{ campaignIds: string[] }>('/campaigns/me/bookmark-ids');
+    return data.campaignIds;
+  },
+
+  async addBookmark(campaignId: string): Promise<CampaignBookmarkItem> {
+    const { data } = await apiClient.post<CampaignBookmarkItem>(
+      `/campaigns/${campaignId}/bookmarks`,
+    );
+    return data;
+  },
+
+  async removeBookmark(campaignId: string): Promise<void> {
+    await apiClient.delete(`/campaigns/${campaignId}/bookmarks`);
+  },
+
   async getFeed(limit = 20): Promise<SocialFeedPost[]> {
     const { data } = await apiClient.get<SocialFeedPost[]>(`/campaigns/feed?limit=${limit}`);
     return data;
@@ -456,5 +477,23 @@ export interface CampaignStoryItem {
   latestUpdateImageUrl?: string | null;
   progressPercentage: number;
   createdAt?: string;
+}
+
+export interface CampaignBookmarkItem {
+  id: string;
+  userId: string;
+  campaignId: string;
+  kind: 'FAVORITE' | 'FOLLOW';
+  createdAt: string;
+  campaignTitle: string;
+  campaignSlug: string;
+  campaignCoverImageUrl: string | null;
+  campaignStatus: string;
+  campaignGoalAmount: number;
+  campaignCurrentAmount: number;
+  campaignCurrency: string;
+  progressPercentage: number;
+  latestUpdateTitle: string | null;
+  latestUpdateAt: string | null;
 }
 

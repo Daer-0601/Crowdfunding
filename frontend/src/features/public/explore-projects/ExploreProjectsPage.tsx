@@ -20,6 +20,7 @@ import { useCampaignCatalog } from '../../../shared/hooks/useCampaignCatalog.ts'
 import { ProjectQuickPreviewModal } from './components/ProjectQuickPreviewModal.tsx';
 import { useAuth } from '../../auth/context/useAuth.ts';
 import { useToast } from '../../../shared/context/ToastContext.tsx';
+import { useCampaignBookmarks } from '../../campaigns/hooks/useCampaignBookmarks.ts';
 import './ExploreProjectsPage.css';
 
 export interface ExploreProjectsPageProps {
@@ -66,7 +67,8 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
   const selectedCategory = category ?? internalCategory;
   const setSelectedCategory = onCategoryChange ?? setInternalCategory;
   const { items: campaigns, isLoading, isLoadingMore, error, loadMoreError, nextCursor, loadMore, refresh } = useCampaignCatalog(selectedCategory === 'all' ? undefined : selectedCategory, searchQuery);
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const bookmarks = useCampaignBookmarks({ enabled: isAuthenticated });
+  const savedIds = bookmarks.savedIds;
 
   // Quick Preview modal
   const [previewCampaign, setPreviewCampaign] = useState<CampaignResponse | null>(null);
@@ -79,15 +81,7 @@ export const ExploreProjectsPage: FC<ExploreProjectsPageProps> = ({
       onNavigate?.('login');
       return;
     }
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(campaignId)) {
-        next.delete(campaignId);
-      } else {
-        next.add(campaignId);
-      }
-      return next;
-    });
+    void bookmarks.toggle(campaignId);
   };
 
   const handleOpenPreview = (campaign: CampaignResponse, e?: React.MouseEvent) => {

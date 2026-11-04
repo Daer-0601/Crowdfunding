@@ -48,6 +48,7 @@ model Campaign {
   contributions           contributions[]
   disbursements           disbursements[]
   disputes                disputes[]
+  campaign_bookmarks      campaign_bookmarks[]
 
   @@index([category], map: "idx_campaigns_category")
   @@index([status], map: "idx_campaigns_status")
@@ -229,8 +230,23 @@ model users {
   disputes_reported        disputes[]                @relation("dispute_reporter")
   disputes_assigned        disputes[]                @relation("dispute_assignee")
   dispute_messages         dispute_messages[]
+  campaign_bookmarks       campaign_bookmarks[]
 
   @@map("users")
+}
+
+model campaign_bookmarks {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String        @db.Uuid
+  campaign_id String        @db.Uuid
+  kind        bookmark_kind @default(FAVORITE)
+  created_at  DateTime      @default(now()) @db.Timestamptz(6)
+  users       users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  campaigns   Campaign      @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, campaign_id, kind], map: "uq_campaign_bookmarks_user_campaign_kind")
+  @@index([user_id], map: "idx_campaign_bookmarks_user_id")
+  @@index([campaign_id], map: "idx_campaign_bookmarks_campaign_id")
 }
 
 enum campaign_category {
@@ -292,6 +308,11 @@ enum kyc_status {
 enum visibility_scope {
   public
   supporters_only
+}
+
+enum bookmark_kind {
+  FAVORITE
+  FOLLOW
 }
 
 enum progress_status {
