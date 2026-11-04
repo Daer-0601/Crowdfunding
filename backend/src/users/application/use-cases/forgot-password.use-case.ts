@@ -51,12 +51,14 @@ export class ForgotPasswordUseCase {
         },
       );
 
-      this.notificationService.dispatch(notification).catch((err) => {
+      try {
+        await this.notificationService.dispatch(notification);
+      } catch (err) {
         this.logger.error(
           `[RECUPERACIÓN DE CONTRASEÑA] Error al despachar notificación a ${normalizedEmail}:`,
           err,
         );
-      });
+      }
     } else {
       this.logger.log(
         `[RECUPERACIÓN DE CONTRASEÑA] Intento para correo no encontrado o inactivo: ${normalizedEmail}`,

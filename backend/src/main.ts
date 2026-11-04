@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { configureHttp } from './shared/http/configure-http';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';

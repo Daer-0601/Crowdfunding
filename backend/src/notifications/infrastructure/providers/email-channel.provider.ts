@@ -21,7 +21,8 @@ export class EmailChannelProvider implements NotificationChannelProvider {
     const host = process.env.SMTP_HOST;
     const port = Number(process.env.SMTP_PORT) || 587;
     const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
+    // Gmail app passwords are often pasted with spaces; both forms are accepted.
+    const pass = process.env.SMTP_PASS?.replace(/\s+/g, '') ?? process.env.SMTP_PASS;
 
     if (host && user && pass) {
       this.transporter = nodemailer.createTransport({
@@ -31,7 +32,7 @@ export class EmailChannelProvider implements NotificationChannelProvider {
         auth: { user, pass },
       });
       this.isConfigured = true;
-      this.logger.log(`SMTP Transporter configurado exitosamente en ${host}:${port}`);
+      this.logger.log(`SMTP Transporter configurado exitosamente en ${host}:${port} como ${user}`);
     } else {
       this.isConfigured = false;
       this.logger.warn(
