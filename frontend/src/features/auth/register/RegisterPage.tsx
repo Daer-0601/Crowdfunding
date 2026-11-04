@@ -252,7 +252,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onBack, onSucc
                 <input
                   id="reg-password"
                   type={showPassword ? 'text' : 'password'}
-                  className="brotar-input brotar-input--with-icon"
+                  className="brotar-input brotar-input--with-icon brotar-input--with-toggle"
                   placeholder="Mínimo 8 caracteres"
                   value={password}
                   onChange={(e) => {
@@ -297,7 +297,7 @@ export const RegisterPage: FC<RegisterPageProps> = ({ onNavigate, onBack, onSucc
                 <input
                   id="reg-confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'}
-                  className="brotar-input brotar-input--with-icon"
+                  className="brotar-input brotar-input--with-icon brotar-input--with-toggle"
                   placeholder="Vuelve a escribir tu contraseña"
                   value={confirmPassword}
                   onChange={(e) => {

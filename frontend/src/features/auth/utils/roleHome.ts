@@ -27,6 +27,7 @@ export const PROTECTED_ROUTE_ROLES: Record<string, UserRole[]> = {
   'contribution-checkout': ['sponsor', 'creator', 'admin'],
   // Seguimiento de un aporte propio desde "Mis aportes".
   'contribution-tracking': ['sponsor', 'creator', 'admin'],
+  'force-change-password': ['creator', 'sponsor', 'admin'],
 };
 
 export function isProtectedRoute(route: string): boolean {

@@ -190,42 +190,24 @@ export class EmailTemplateRenderer {
   }
 
   private renderPasswordRecovery(name: string, payload: Record<string, unknown>): { html: string; text: string } {
-    const tempPassword = (payload.tempPassword as string) || '';
-    const loginUrl = (payload.loginUrl as string) || 'http://localhost:5173/login';
-
+    const resetUrl = String(payload.resetUrl || '');
+    const safeName = name.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
+    const safeUrl = resetUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     const body = `
-      <p style="font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-        Hola <strong>${name}</strong>,
+      <p style="font-size: 16px; line-height: 1.6;">Hola <strong>${safeName}</strong>,</p>
+      <p style="font-size: 15px; line-height: 1.6; color: #334155;">
+        Recibimos una solicitud para recuperar tu cuenta en Brotar Bolivia.
+        Usa el botón para elegir una nueva contraseña.
       </p>
-      <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px 0;">
-        Hemos recibido una solicitud para restablecer la contraseña de acceso a tu cuenta en <strong>Brotar Bolivia</strong>.
-      </p>
-
-      <div style="background-color: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 22px; margin-bottom: 24px; text-align: center;">
-        <p style="color: #065f46; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 10px 0;">
-          Tu contraseña temporal de acceso es:
-        </p>
-        <div style="display: inline-block; background-color: #ffffff; border: 1.5px dashed #059669; border-radius: 8px; padding: 10px 24px; font-family: 'Courier New', Courier, monospace; font-size: 22px; font-weight: 700; color: #044e42; letter-spacing: 2px;">
-          ${tempPassword}
-        </div>
-        <p style="color: #047857; font-size: 12px; margin: 12px 0 0 0; line-height: 1.4;">
-          Por razones de seguridad, te recomendamos cambiarla inmediatamente una vez que ingreses a tu panel.
-        </p>
+      <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 20px; margin: 24px 0; color: #065f46;">
+        Este enlace vence en <strong>30 minutos</strong> y solo puede utilizarse una vez.
       </div>
-
-      <p style="font-size: 14px; line-height: 1.6; color: #64748b; margin: 0 0 16px 0;">
-        Si tú no solicitaste este cambio, por favor ponte en contacto de inmediato con el equipo de soporte de Brotar.
+      <p style="font-size: 14px; line-height: 1.6; color: #64748b;">
+        Si no solicitaste este cambio, ignora este correo. Tu contraseña actual sigue funcionando.
       </p>
     `;
-
-    const html = this.wrapBaseLayout(
-      'Restablecimiento de Contraseña',
-      body,
-      { text: 'Iniciar Sesión en Brotar', url: loginUrl },
-    );
-
-    const text = `Hola ${name},\n\nHemos recibido una solicitud para restablecer tu contraseña en Brotar Bolivia.\n\nTu contraseña temporal de acceso es: ${tempPassword}\n\nPuedes ingresar a tu cuenta en: ${loginUrl}\n\nPor seguridad, te sugerimos cambiarla tras ingresar a tu perfil.\n\n© 2026 Brotar Bolivia.`;
-
+    const html = this.wrapBaseLayout('Recupera tu cuenta', body, { text: 'Crear nueva contraseña', url: safeUrl });
+    const text = `Hola ${name},\n\nPara crear una nueva contraseña en Brotar Bolivia, abre este enlace:\n${resetUrl}\n\nVence en 30 minutos y solo puede usarse una vez. Si no solicitaste este cambio, ignora este correo. Tu contraseña actual sigue funcionando.`;
     return { html, text };
   }
 

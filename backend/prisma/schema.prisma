@@ -235,6 +235,14 @@ model users {
   @@map("users")
 }
 
+/// Flag de cambio obligatorio (tabla auxiliar: el rol app no puede ALTER users).
+model user_must_change_password {
+  user_id    String   @id @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("user_must_change_password")
+}
+
 model campaign_bookmarks {
   id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id     String        @db.Uuid

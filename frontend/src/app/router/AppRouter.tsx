@@ -14,6 +14,7 @@ import {
   LoginPage,
   RegisterPage,
   RecoverPasswordPage,
+  ForceChangePasswordPage,
   CampaignsPage,
   CreatorDashboardPage,
   CreatorProjectsPage,
@@ -111,6 +112,13 @@ function parseLocation(pathname: string, search: string): RouteLocation {
   }
   if (cleanPath === '/recuperar-password' || cleanPath === '/recover-password') {
     return { route: 'recover-password' };
+  }
+  if (
+    cleanPath === '/cambiar-password' ||
+    cleanPath === '/change-password' ||
+    cleanPath === '/force-change-password'
+  ) {
+    return { route: 'force-change-password' };
   }
   if (cleanPath === '/creador' || cleanPath === '/creator') {
     return { route: 'creator' };
@@ -228,6 +236,8 @@ function buildUrlPath(
       return '/registro';
     case 'recover-password':
       return '/recuperar-password';
+    case 'force-change-password':
+      return '/cambiar-password';
     case 'creator':
       return '/creador';
     case 'creator-projects':
@@ -344,6 +354,17 @@ export const AppRouter: FC = () => {
 
       if (isProtectedRoute(route) && !canAccessRoute(route, role)) {
         targetRoute = role ? homeRouteForRole(role) : 'login';
+      }
+
+      const mustChange = Boolean(user?.mustChangePassword);
+      const allowedWhileMustChange = new Set([
+        'force-change-password',
+        'login',
+        'recover-password',
+        'home',
+      ]);
+      if (mustChange && !allowedWhileMustChange.has(targetRoute)) {
+        targetRoute = 'force-change-password';
       }
 
       if (targetRoute !== 'creator-campaign-create') {
@@ -500,20 +521,30 @@ export const AppRouter: FC = () => {
           catalogQuery,
         },
         '',
-        url,
+        currentRoute === 'recover-password' ? url + window.location.hash : url,
       );
     }
   }, []);
 
   useEffect(() => {
     const onUnauthorized = () => {
+      if (currentRoute === 'recover-password') return;
       navigate('login', { replace: true });
     };
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
     return () => {
       window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
     };
-  }, [navigate]);
+  }, [navigate, currentRoute]);
+
+  useEffect(() => {
+    if (isBootstrapping || !user?.mustChangePassword) {
+      return;
+    }
+    if (currentRoute !== 'force-change-password' && currentRoute !== 'recover-password') {
+      navigate('force-change-password', { replace: true });
+    }
+  }, [isBootstrapping, user?.mustChangePassword, currentRoute, navigate]);
 
   const handleLogout = () => {
     logout();
@@ -743,6 +774,13 @@ export const AppRouter: FC = () => {
             }}
           />
         );
+      case 'force-change-password':
+        return (
+          <ForceChangePasswordPage
+            onSuccess={(route, role) => navigate(route, { role, replace: true })}
+            onLogout={() => navigate('login', { replace: true })}
+          />
+        );
       case 'campaigns':
         return (
           <CampaignsPage
@@ -883,7 +921,8 @@ export const AppRouter: FC = () => {
     const isAuthRoute =
       activeRoute === 'login' ||
       activeRoute === 'register' ||
-      activeRoute === 'recover-password';
+      activeRoute === 'recover-password' ||
+      activeRoute === 'force-change-password';
 
     if (isAuthRoute) {
       return (

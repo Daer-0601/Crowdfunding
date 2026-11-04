@@ -48,6 +48,8 @@ export class CreateUserUseCase {
       documentType: dto.documentType || (dto.role === 'creator' ? 'NIT' : 'CI'),
       organizationName: dto.organizationName,
       avatarUrl: dto.avatarUrl,
+      // Cuentas creadas por admin usan clave temporal: obligar cambio al primer login.
+      mustChangePassword: true,
     });
 
     const savedUser = await this.userRepository.save(user);

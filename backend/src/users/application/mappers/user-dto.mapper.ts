@@ -29,6 +29,7 @@ export class UserDtoMapper {
       documentBackUrl,
       hasDocumentFront: Boolean(documentFrontUrl),
       hasDocumentBack: Boolean(documentBackUrl),
+      mustChangePassword: user.getMustChangePassword(),
       createdAt: user.getCreatedAt().toISOString(),
       updatedAt: user.getUpdatedAt().toISOString(),
     };

@@ -3,8 +3,7 @@ import type { NotificationRecipient, NotificationChannelType } from './notificat
 
 export interface PasswordRecoveryPayload {
   userName: string;
-  tempPassword?: string;
-  loginUrl?: string;
+  resetUrl: string;
 }
 
 export class PasswordRecoveryNotification extends Notification {
@@ -18,8 +17,7 @@ export class PasswordRecoveryNotification extends Notification {
     super(recipient, channels);
     this.payload = {
       userName: recipient.name || 'Usuario Brotar',
-      tempPassword: payload?.tempPassword || '',
-      loginUrl: payload?.loginUrl || 'http://localhost:5173/login',
+      resetUrl: payload?.resetUrl || '',
     };
   }
 

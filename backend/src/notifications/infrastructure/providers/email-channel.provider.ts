@@ -30,6 +30,9 @@ export class EmailChannelProvider implements NotificationChannelProvider {
         port,
         secure: port === 465 || process.env.SMTP_SECURE === 'true',
         auth: { user, pass },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
       });
       this.isConfigured = true;
       this.logger.log(`SMTP Transporter configurado exitosamente en ${host}:${port} como ${user}`);
@@ -41,11 +44,16 @@ export class EmailChannelProvider implements NotificationChannelProvider {
     }
   }
 
+  public assertAvailable(): void {
+    if (!this.isConfigured || !this.transporter) {
+      throw new Error('El servicio SMTP no está configurado.');
+    }
+  }
+
   public async send(notification: Notification): Promise<void> {
     const { email, name } = notification.recipient;
     if (!email) {
-      this.logger.warn(`No se pudo enviar correo: destinatario "${name}" no tiene correo electrónico.`);
-      return;
+      throw new Error('El destinatario no tiene correo electrónico.');
     }
 
     const subject = notification.getSubject();
@@ -64,18 +72,22 @@ export class EmailChannelProvider implements NotificationChannelProvider {
 
     if (this.isConfigured && this.transporter) {
       try {
-        await this.transporter.sendMail({
+        const result = await this.transporter.sendMail({
           from: fromAddress,
           to: `"${name}" <${email}>`,
           subject,
           text,
           html,
         });
+        if (!result.accepted?.length) throw new Error('El servidor SMTP no aceptó el destinatario.');
         this.logger.log(`Correo enviado exitosamente vía SMTP a ${email} [Asunto: "${subject}"]`);
       } catch (error) {
         this.logger.error(`Error al enviar correo vía SMTP a ${email}:`, error);
+        throw error;
       }
     } else {
+      // Recovery links grant account access and must never be printed to logs.
+      if (notification.getTemplateKey() === 'PASSWORD_RECOVERY') this.assertAvailable();
       // Development mock logger
       this.logger.log(`==================== [SIMULADOR DE EMAIL BROTAR] ====================`);
       this.logger.log(`De: ${fromAddress}`);

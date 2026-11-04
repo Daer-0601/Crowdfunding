@@ -24,7 +24,8 @@ export class PrismaUserRepository implements UserRepositoryPort {
       data,
     });
 
-    return PrismaUserMapper.toDomain(record);
+    await this.syncMustChangeFlag(user);
+    return this.toDomainWithFlag(record);
   }
 
   public async findById(id: string): Promise<User | null> {
@@ -36,7 +37,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
       return null;
     }
 
-    return PrismaUserMapper.toDomain(record);
+    return this.toDomainWithFlag(record);
   }
 
   public async findByEmail(email: string): Promise<User | null> {
@@ -48,7 +49,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
       return null;
     }
 
-    return PrismaUserMapper.toDomain(record);
+    return this.toDomainWithFlag(record);
   }
 
   public async findAll(criteria?: UserFilterCriteria): Promise<PaginatedUsersResult> {
@@ -90,26 +91,64 @@ export class PrismaUserRepository implements UserRepositoryPort {
       }),
     ]);
 
+    const flags = await this.prisma.user_must_change_password.findMany({
+      where: { user_id: { in: records.map((r) => r.id) } },
+      select: { user_id: true },
+    });
+    const flagSet = new Set(flags.map((f) => f.user_id));
+
     return {
-      users: records.map((record: PrismaUserModel) => PrismaUserMapper.toDomain(record)),
+      users: records.map((record: PrismaUserModel) =>
+        PrismaUserMapper.toDomain({
+          ...record,
+          must_change_password: flagSet.has(record.id),
+        }),
+      ),
       total,
     };
   }
 
   public async update(user: User): Promise<User> {
     const data = PrismaUserMapper.toPersistence(user);
+    const { id: _id, ...updateData } = data;
 
     const record = await this.prisma.users.update({
       where: { id: user.getId() },
-      data,
+      data: updateData,
     });
 
-    return PrismaUserMapper.toDomain(record);
+    await this.syncMustChangeFlag(user);
+    return this.toDomainWithFlag(record);
   }
 
   public async delete(id: string): Promise<void> {
+    await this.prisma.user_must_change_password.deleteMany({ where: { user_id: id } });
     await this.prisma.users.delete({
       where: { id },
+    });
+  }
+
+  private async toDomainWithFlag(record: PrismaUserModel): Promise<User> {
+    const flag = await this.prisma.user_must_change_password.findUnique({
+      where: { user_id: record.id },
+    });
+    return PrismaUserMapper.toDomain({
+      ...record,
+      must_change_password: Boolean(flag),
+    });
+  }
+
+  private async syncMustChangeFlag(user: User): Promise<void> {
+    // Solo upsert. Nunca borrar aquí: un update de KYC/perfil con entidad
+    // sin el flag en memoria borraba el obligatorio por accidente.
+    if (!user.getMustChangePassword()) {
+      return;
+    }
+
+    await this.prisma.user_must_change_password.upsert({
+      where: { user_id: user.getId() },
+      create: { user_id: user.getId() },
+      update: {},
     });
   }
 }

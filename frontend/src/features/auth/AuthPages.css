@@ -304,6 +304,23 @@
   padding-left: 2.65rem;
 }
 
+.brotar-input--with-toggle {
+  padding-right: 2.75rem;
+}
+
+/* Evita el ojo nativo de Edge/IE (doble icono junto al toggle custom). */
+.brotar-input-wrapper input[type='password']::-ms-reveal,
+.brotar-input-wrapper input[type='password']::-ms-clear,
+.brotar-input[type='password']::-ms-reveal,
+.brotar-input[type='password']::-ms-clear {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
 .brotar-input::placeholder {
   color: #a39e93;
   font-size: 0.875rem;
@@ -337,6 +354,18 @@
 
 .brotar-password-toggle:hover {
   color: var(--auth-text-main);
+}
+
+.brotar-force-password-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 0.75rem;
+  border-radius: 10px;
+  color: #8a5a12;
+  background: rgba(212, 160, 23, 0.14);
 }
 
 /* Segmented Control for Roles in Register with Icons */

@@ -21,6 +21,7 @@ export interface UserResponseDto {
   documentBackUrl: string | null;
   hasDocumentFront: boolean;
   hasDocumentBack: boolean;
+  mustChangePassword: boolean;
   createdAt: string;
   updatedAt: string;
 }

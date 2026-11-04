@@ -52,17 +52,30 @@ export class UpdateMyProfileUseCase {
 
     // Password change
     if (dto.newPassword) {
-      if (!dto.currentPassword) {
-        throw new BadRequestException('Debes ingresar tu contraseña actual para cambiarla');
+      const forceFlag = await this.prisma.user_must_change_password.findUnique({
+        where: { user_id: userId },
+      });
+      const forcingChange = Boolean(forceFlag);
+
+      // Cambio forzado tras temporal: no exige contraseña actual.
+      // Perfil normal: sí exige la actual.
+      if (!forcingChange) {
+        if (!dto.currentPassword) {
+          throw new BadRequestException('Debes ingresar tu contraseña actual para cambiarla');
+        }
+
+        const isMatch = await this.passwordHasher.compare(dto.currentPassword, user.password_hash);
+        if (!isMatch) {
+          throw new BadRequestException('La contraseña actual es incorrecta');
+        }
       }
 
-      const isMatch = await this.passwordHasher.compare(dto.currentPassword, user.password_hash);
-      if (!isMatch) {
-        throw new BadRequestException('La contraseña actual es incorrecta');
+      if (dto.newPassword.length < 8) {
+        throw new BadRequestException('La nueva contraseña debe tener al menos 8 caracteres');
       }
 
-      if (dto.newPassword.length < 6) {
-        throw new BadRequestException('La nueva contraseña debe tener al menos 6 caracteres');
+      if (dto.currentPassword && dto.newPassword === dto.currentPassword) {
+        throw new BadRequestException('La nueva contraseña debe ser distinta a la temporal');
       }
 
       updateData.password_hash = await this.passwordHasher.hash(dto.newPassword);
@@ -72,6 +85,12 @@ export class UpdateMyProfileUseCase {
       await this.prisma.users.update({
         where: { id: userId },
         data: updateData,
+      });
+    }
+
+    if (dto.newPassword) {
+      await this.prisma.user_must_change_password.deleteMany({
+        where: { user_id: userId },
       });
     }
 

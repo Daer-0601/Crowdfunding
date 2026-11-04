@@ -2,6 +2,14 @@ import axios from 'axios';
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return error.code === 'ECONNABORTED'
+        ? 'El servidor tardó demasiado en responder. Intenta nuevamente.'
+        : 'No pudimos conectar con el servidor. Revisa tu conexión e intenta nuevamente.';
+    }
+    if (error.response.status === 429) {
+      return 'Has realizado demasiados intentos. Espera un minuto e intenta nuevamente.';
+    }
     const data = error.response?.data as { message?: string | string[] } | undefined;
     if (typeof data?.message === 'string' && data.message.trim()) {
       return data.message;

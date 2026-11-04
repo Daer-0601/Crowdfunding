@@ -26,6 +26,7 @@ export interface PrismaUserModel {
   kyc_notes?: string | null;
   document_front_url?: string | null;
   document_back_url?: string | null;
+  must_change_password?: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -54,6 +55,7 @@ export class PrismaUserMapper {
       kycNotes: raw.kyc_notes,
       documentFrontUrl: raw.document_front_url,
       documentBackUrl: raw.document_back_url,
+      mustChangePassword: Boolean(raw.must_change_password),
       createdAt: raw.created_at,
       updatedAt: raw.updated_at,
     });

@@ -8,6 +8,8 @@ import { LoginUserHttpDto } from './dto/login-user.http-dto';
 import { ForgotPasswordHttpDto } from './dto/forgot-password.http-dto';
 import { AuthResponseDto } from '../../application/dto/auth-response.dto';
 import { ForgotPasswordResponseDto } from '../../application/dto/forgot-password.dto';
+import { ResetPasswordUseCase } from '../../application/use-cases/reset-password.use-case';
+import { ResetPasswordHttpDto } from './dto/reset-password.http-dto';
 
 @Controller('auth')
 @UseGuards(ThrottlerGuard)
@@ -17,6 +19,7 @@ export class AuthController {
     private readonly registerUserUseCase: RegisterUserUseCase,
     private readonly loginUserUseCase: LoginUserUseCase,
     private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
+    private readonly resetPasswordUseCase: ResetPasswordUseCase,
   ) {}
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
@@ -40,5 +43,12 @@ export class AuthController {
     @Body() dto: ForgotPasswordHttpDto,
   ): Promise<ForgotPasswordResponseDto> {
     return this.forgotPasswordUseCase.execute(dto);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  public async resetPassword(@Body() dto: ResetPasswordHttpDto): Promise<ForgotPasswordResponseDto> {
+    return this.resetPasswordUseCase.execute(dto);
   }
 }

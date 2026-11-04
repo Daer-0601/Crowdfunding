@@ -65,7 +65,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onBack, onSuccess })
     try {
       setIsSubmitting(true);
       const user = await login({ email, password });
-      const targetRoute = homeRouteForRole(user.role);
+      const targetRoute = user.mustChangePassword
+        ? 'force-change-password'
+        : homeRouteForRole(user.role);
       if (onSuccess) {
         onSuccess(targetRoute, user.role);
       } else if (onNavigate) {
@@ -162,7 +164,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onBack, onSuccess })
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
-                  className="brotar-input brotar-input--with-icon"
+                  className="brotar-input brotar-input--with-icon brotar-input--with-toggle"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => {

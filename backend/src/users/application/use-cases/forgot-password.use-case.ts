@@ -1,75 +1,61 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { USER_REPOSITORY_PORT } from '../ports/user.repository.port';
-import type { UserRepositoryPort } from '../ports/user.repository.port';
-import { PASSWORD_HASHER_PORT } from '../ports/password-hasher.port';
-import type { PasswordHasherPort } from '../ports/password-hasher.port';
-import type { ForgotPasswordDto, ForgotPasswordResponseDto } from '../dto/forgot-password.dto';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import type {
+  ForgotPasswordDto,
+  ForgotPasswordResponseDto,
+} from '../dto/forgot-password.dto';
 import { NotificationService } from '../../../notifications/application/notification.service';
 import { PasswordRecoveryNotification } from '../../../notifications/domain/password-recovery.notification';
-import * as crypto from 'crypto';
+import { PrismaService } from '../../../shared/persistence/prisma.service';
+import { PasswordResetTokenService } from '../services/password-reset-token.service';
 
 @Injectable()
 export class ForgotPasswordUseCase {
-  private readonly logger = new Logger(ForgotPasswordUseCase.name);
-
   constructor(
-    @Inject(USER_REPOSITORY_PORT)
-    private readonly userRepository: UserRepositoryPort,
-    @Inject(PASSWORD_HASHER_PORT)
-    private readonly passwordHasher: PasswordHasherPort,
+    private readonly prisma: PrismaService,
+    private readonly resetTokens: PasswordResetTokenService,
     private readonly notificationService: NotificationService,
   ) {}
 
-  public async execute(dto: ForgotPasswordDto): Promise<ForgotPasswordResponseDto> {
-    const normalizedEmail = dto.email.toLowerCase().trim();
-    const user = await this.userRepository.findByEmail(normalizedEmail);
-
-    if (user && user.isActive()) {
-      // Generar contraseña temporal sencilla de 8 dígitos (fácil de leer y escribir)
-      const tempPassword = Math.floor(10000000 + crypto.randomInt(90000000)).toString();
-
-      const hashedPassword = await this.passwordHasher.hash(tempPassword);
-      user.changePassword(hashedPassword);
-      await this.userRepository.update(user);
-
-      this.logger.log(
-        `[RECUPERACIÓN DE CONTRASEÑA] Correo: ${normalizedEmail} | Contraseña temporal generada: ${tempPassword}`,
-      );
-
-      // Despachar notificación multicanal (Email / Push / SMS)
-      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-      const notification = new PasswordRecoveryNotification(
-        {
-          id: user.getId(),
-          name: user.getFullName(),
-          email: user.getEmail(),
-        },
-        {
-          userName: user.getFullName(),
-          tempPassword,
-          loginUrl: `${frontendUrl}/login`,
-        },
-      );
-
-      try {
-        await this.notificationService.dispatch(notification);
-      } catch (err) {
-        this.logger.error(
-          `[RECUPERACIÓN DE CONTRASEÑA] Error al despachar notificación a ${normalizedEmail}:`,
-          err,
-        );
-      }
-    } else {
-      this.logger.log(
-        `[RECUPERACIÓN DE CONTRASEÑA] Intento para correo no encontrado o inactivo: ${normalizedEmail}`,
+  public async execute(
+    dto: ForgotPasswordDto,
+  ): Promise<ForgotPasswordResponseDto> {
+    // Check before lookup so configuration errors do not reveal accounts.
+    try {
+      await this.notificationService.assertAvailable('EMAIL');
+    } catch {
+      throw new ServiceUnavailableException(
+        'El servicio de correo no está disponible. Intenta nuevamente más tarde.',
       );
     }
-
-    // Respuesta genérica para evitar filtración y enumeración de usuarios
+    const user = await this.prisma.users.findUnique({
+      where: { email: dto.email.toLowerCase().trim() },
+    });
+    if (user?.status === 'active') {
+      const token = await this.resetTokens.issue(user.id, user.password_hash);
+      const resetUrl = new URL(
+        '/recuperar-password',
+        process.env.FRONTEND_URL || 'http://localhost:5173',
+      );
+      // Fragments are not sent to the web server or in Referer headers.
+      resetUrl.hash = new URLSearchParams({ token }).toString();
+      try {
+        await this.notificationService.dispatch(
+          new PasswordRecoveryNotification(
+            { id: user.id, name: user.full_name, email: user.email },
+            { userName: user.full_name, resetUrl: resetUrl.toString() },
+          ),
+          { requireDelivery: true },
+        );
+      } catch {
+        throw new ServiceUnavailableException(
+          'No pudimos enviar el correo de recuperación. Intenta nuevamente más tarde.',
+        );
+      }
+    }
     return {
       success: true,
       message:
-        'Si el correo electrónico está registrado en Brotar, se ha enviado un correo con instrucciones y tu clave temporal para restablecer el acceso.',
+        'Si el correo está registrado y la cuenta está activa, recibirás un enlace para crear una nueva contraseña. El enlace vence en 30 minutos.',
     };
   }
 }

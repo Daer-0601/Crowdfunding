@@ -21,6 +21,7 @@ export interface UserProps {
   kycNotes?: string | null;
   documentFrontUrl?: string | null;
   documentBackUrl?: string | null;
+  mustChangePassword: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -40,6 +41,7 @@ export interface CreateUserCommand {
   kycSubmittedAt?: Date | null;
   documentFrontUrl?: string | null;
   documentBackUrl?: string | null;
+  mustChangePassword?: boolean;
 }
 
 export class User {
@@ -71,6 +73,7 @@ export class User {
       kycNotes: null,
       documentFrontUrl: command.documentFrontUrl || null,
       documentBackUrl: command.documentBackUrl || null,
+      mustChangePassword: command.mustChangePassword ?? false,
       createdAt: now,
       updatedAt: now,
     });
@@ -160,6 +163,20 @@ export class User {
     return this.props.updatedAt;
   }
 
+  public getMustChangePassword(): boolean {
+    return this.props.mustChangePassword;
+  }
+
+  public requirePasswordChange(): void {
+    this.props.mustChangePassword = true;
+    this.props.updatedAt = new Date();
+  }
+
+  public clearMustChangePassword(): void {
+    this.props.mustChangePassword = false;
+    this.props.updatedAt = new Date();
+  }
+
   public submitKyc(data: {
     documentId: string;
     documentType: string;
@@ -208,8 +225,16 @@ export class User {
     this.props.updatedAt = new Date();
   }
 
-  public changePassword(newPasswordHash: string): void {
+  public changePassword(
+    newPasswordHash: string,
+    options?: { requireChange?: boolean; clearRequireChange?: boolean },
+  ): void {
     this.props.passwordHash = newPasswordHash;
+    if (options?.requireChange) {
+      this.props.mustChangePassword = true;
+    } else if (options?.clearRequireChange) {
+      this.props.mustChangePassword = false;
+    }
     this.props.updatedAt = new Date();
   }
 

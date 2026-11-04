@@ -31,6 +31,8 @@ export interface UserProfile extends BaseEntity {
   documentBackUrl?: string | null;
   hasDocumentFront?: boolean;
   hasDocumentBack?: boolean;
+  /** true tras recuperación o alta con clave temporal; hay que cambiarla antes de usar la app. */
+  mustChangePassword?: boolean;
 }
 
 export interface EcoProjectSummary extends BaseEntity {
