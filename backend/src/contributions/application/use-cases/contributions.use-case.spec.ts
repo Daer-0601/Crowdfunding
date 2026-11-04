@@ -103,6 +103,14 @@ describe('Contribution use cases with rewards', () => {
         .mockResolvedValue(view({ status: 'failed' })),
       cancel: jest.fn<ContributionRepositoryPort['cancel']>(),
       getCampaignSupportSummary: jest.fn<ContributionRepositoryPort['getCampaignSupportSummary']>(),
+      getSponsorSummary: jest.fn<ContributionRepositoryPort['getSponsorSummary']>(),
+      findOpenDisputeForContribution: jest.fn<ContributionRepositoryPort['findOpenDisputeForContribution']>(),
+      createSponsorDispute: jest.fn<ContributionRepositoryPort['createSponsorDispute']>(),
+      listDisputesForContribution: jest.fn<ContributionRepositoryPort['listDisputesForContribution']>(),
+      listAllOrNothingSettlementCandidates: jest.fn<
+        ContributionRepositoryPort['listAllOrNothingSettlementCandidates']
+      >(),
+      refundAllOrNothingCampaign: jest.fn<ContributionRepositoryPort['refundAllOrNothingCampaign']>(),
     };
   });
 
@@ -173,6 +181,9 @@ describe('Contribution use cases with rewards', () => {
         charge: jest
           .fn<PaymentGatewayPort['charge']>()
           .mockResolvedValue({ approved: true, reference: 'SIM-1' }),
+        refund: jest
+          .fn<PaymentGatewayPort['refund']>()
+          .mockResolvedValue({ refunded: true, reference: 'SIMR-1' }),
       };
       useCase = new PayContributionUseCase(repository, gateway);
     });
@@ -190,18 +201,24 @@ describe('Contribution use cases with rewards', () => {
       });
     });
 
-    it('no cobra si la recompensa ya se agoto', async () => {
+    it('no cobra si la recompensa ya se agoto y deja el aporte rechazado con el motivo', async () => {
       reward = { ...reward, quantityClaimed: 1 };
 
-      await expect(pay()).rejects.toThrow(ConflictException);
+      const result = await pay();
+
+      expect(result.approved).toBe(false);
+      expect(result.declineReason).toMatch(/cupos/);
       expect(gateway.charge).not.toHaveBeenCalled();
       expect(repository.confirmPayment).not.toHaveBeenCalled();
+      expect(repository.markFailed).toHaveBeenCalledWith(view().id, expect.stringMatching(/cupos/));
     });
 
     it('no cobra si la recompensa fue deshabilitada', async () => {
       reward = { ...reward, isActive: false };
 
-      await expect(pay()).rejects.toThrow(ConflictException);
+      const result = await pay();
+
+      expect(result.approved).toBe(false);
       expect(gateway.charge).not.toHaveBeenCalled();
     });
 
@@ -212,12 +229,25 @@ describe('Contribution use cases with rewards', () => {
       expect(gateway.charge).not.toHaveBeenCalled();
     });
 
-    it('propaga el conflicto de la confirmacion atomica sin marcar el aporte como fallido', async () => {
+    it('si el ultimo cupo se agota al confirmar, devuelve el cobro y rechaza el aporte', async () => {
       repository.confirmPayment.mockRejectedValue(
         new ConflictException('La recompensa se agoto'),
       );
 
-      await expect(pay()).rejects.toThrow(ConflictException);
+      const result = await pay();
+
+      expect(result.approved).toBe(false);
+      expect(gateway.refund).toHaveBeenCalledWith(
+        expect.objectContaining({ contributionId: view().id, reference: 'SIM-1' }),
+      );
+      expect(repository.markFailed).toHaveBeenCalledWith(view().id, expect.stringMatching(/devolvimos/));
+    });
+
+    it('propaga otros errores de la confirmacion sin devolver el cobro', async () => {
+      repository.confirmPayment.mockRejectedValue(new BadRequestException('Otro error'));
+
+      await expect(pay()).rejects.toThrow(BadRequestException);
+      expect(gateway.refund).not.toHaveBeenCalled();
       expect(repository.markFailed).not.toHaveBeenCalled();
     });
   });

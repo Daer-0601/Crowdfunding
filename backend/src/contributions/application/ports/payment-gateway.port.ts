@@ -24,10 +24,27 @@ export interface PaymentChargeResult {
   declineReason?: string;
 }
 
+export interface PaymentRefundRequest {
+  contributionId: string;
+  /** Referencia del cobro original; sin ella no hay nada que devolver. */
+  reference: string | null;
+  amount: number;
+  currency: string;
+  reason: string;
+}
+
+export interface PaymentRefundResult {
+  refunded: boolean;
+  /** Referencia de la devolucion en la pasarela. */
+  reference?: string;
+}
+
 /**
  * Puerto de cobro. Hoy lo implementa una pasarela simulada; cuando el equipo
  * contrate una real, se cambia el adaptador y no se toca ningun caso de uso.
  */
 export interface PaymentGatewayPort {
   charge(request: PaymentChargeRequest): Promise<PaymentChargeResult>;
+  /** Devuelve (o anula) un cobro ya aprobado. */
+  refund(request: PaymentRefundRequest): Promise<PaymentRefundResult>;
 }

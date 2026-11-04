@@ -115,6 +115,76 @@ export interface PaginatedContributions {
   limit: number;
 }
 
+/** Tipos de problema que un patrocinador puede reportar sobre su aporte. */
+export type SponsorDisputeType =
+  | 'payment_not_recognized'
+  | 'reward_not_received'
+  | 'project_not_executed'
+  | 'refund_request'
+  | 'other';
+
+export interface CreateSponsorDisputeData {
+  code: string;
+  campaignId: string;
+  contributionId: string;
+  reporterUserId: string;
+  disputeType: SponsorDisputeType;
+  description: string;
+  priority: 'low' | 'medium' | 'high';
+}
+
+/** Caso de disputa visto por el patrocinador que lo abrio. */
+export interface SponsorDisputeView {
+  id: string;
+  code: string;
+  contributionId: string | null;
+  disputeType: string;
+  description: string;
+  status: string;
+  resolution: string | null;
+  openedAt: string;
+  resolvedAt: string | null;
+}
+
+/** Totales del panel del patrocinador, calculados en la base (no en una pagina). */
+export interface SponsorSummary {
+  confirmedAmount: number;
+  confirmedCount: number;
+  supportedCampaigns: number;
+  pendingCount: number;
+  refundedAmount: number;
+  refundedCount: number;
+  openDisputes: number;
+  currency: string;
+}
+
+/** Campana todo-o-nada vencida que no alcanzo su meta y aun tiene aportes por liquidar. */
+export interface SettlementCandidate {
+  campaignId: string;
+  title: string;
+  goalAmount: number;
+  confirmedAmount: number;
+  currency: string;
+  /** YYYY-MM-DD. */
+  endDate: string;
+  confirmedCount: number;
+  pendingCount: number;
+}
+
+export interface RefundedContribution {
+  id: string;
+  amount: number;
+  currency: string;
+  gatewayReference: string | null;
+}
+
+export interface SettlementResult {
+  campaignId: string;
+  refunded: RefundedContribution[];
+  refundedAmount: number;
+  expiredPending: number;
+}
+
 export interface ContributionRepositoryPort {
   findCampaignForCheckout(campaignId: string): Promise<CampaignCheckoutView | null>;
   findRewardForCheckout(rewardId: string): Promise<RewardCheckoutView | null>;
@@ -138,4 +208,26 @@ export interface ContributionRepositoryPort {
   /** Solo afecta aportes todavia pendientes. */
   cancel(id: string): Promise<ContributionView>;
   getCampaignSupportSummary(campaignId: string): Promise<CampaignSupportSummary>;
+
+  // ------------------------------------------------ Panel del patrocinador
+  getSponsorSummary(sponsorUserId: string): Promise<SponsorSummary>;
+
+  // ---------------------------------------------- Disputas del patrocinador
+  /** Disputa todavia abierta (open o in_review) sobre el aporte, si existe. */
+  findOpenDisputeForContribution(contributionId: string): Promise<SponsorDisputeView | null>;
+  /** Crea el caso y su primer mensaje; falla con ConflictException si el codigo ya existe. */
+  createSponsorDispute(data: CreateSponsorDisputeData): Promise<SponsorDisputeView>;
+  listDisputesForContribution(
+    contributionId: string,
+    reporterUserId: string,
+  ): Promise<SponsorDisputeView[]>;
+
+  // --------------------------------------- Liquidacion de campanas todo-o-nada
+  listAllOrNothingSettlementCandidates(): Promise<SettlementCandidate[]>;
+  /**
+   * En una transaccion: vence los aportes pendientes, pasa los confirmados a
+   * reembolsados, libera sus cupos y descuenta el monto de la campana. Vuelve a
+   * comprobar que la campana siga siendo candidata con la fila bloqueada.
+   */
+  refundAllOrNothingCampaign(campaignId: string): Promise<SettlementResult>;
 }

@@ -25,6 +25,8 @@ export const PROTECTED_ROUTE_ROLES: Record<string, UserRole[]> = {
   // Cualquier usuario con sesion puede aportar a una campana ajena; quien no
   // haya iniciado sesion es enviado al login y vuelve al checkout despues.
   'contribution-checkout': ['sponsor', 'creator', 'admin'],
+  // Seguimiento de un aporte propio desde "Mis aportes".
+  'contribution-tracking': ['sponsor', 'creator', 'admin'],
 };
 
 export function isProtectedRoute(route: string): boolean {

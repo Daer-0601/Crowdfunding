@@ -10,11 +10,17 @@ import { ListMyContributionsUseCase } from './application/use-cases/list-my-cont
 import { GetMyContributionUseCase } from './application/use-cases/get-my-contribution.use-case';
 import { CancelContributionUseCase } from './application/use-cases/cancel-contribution.use-case';
 import { GetCampaignSupportSummaryUseCase } from './application/use-cases/get-campaign-support-summary.use-case';
+import { GetSponsorSummaryUseCase } from './application/use-cases/get-sponsor-summary.use-case';
+import { CreateSponsorDisputeUseCase } from './application/use-cases/create-sponsor-dispute.use-case';
+import { ListContributionDisputesUseCase } from './application/use-cases/list-contribution-disputes.use-case';
+import { ListSettlementCandidatesUseCase } from './application/use-cases/list-settlement-candidates.use-case';
+import { RefundAllOrNothingCampaignUseCase } from './application/use-cases/refund-all-or-nothing-campaign.use-case';
 import { ContributionController } from './infrastructure/controllers/contribution.controller';
+import { SettlementController } from './infrastructure/controllers/settlement.controller';
 
 @Module({
   imports: [UsersModule],
-  controllers: [ContributionController],
+  controllers: [ContributionController, SettlementController],
   providers: [
     {
       provide: CONTRIBUTION_REPOSITORY_PORT,
@@ -31,6 +37,11 @@ import { ContributionController } from './infrastructure/controllers/contributio
     GetMyContributionUseCase,
     CancelContributionUseCase,
     GetCampaignSupportSummaryUseCase,
+    GetSponsorSummaryUseCase,
+    CreateSponsorDisputeUseCase,
+    ListContributionDisputesUseCase,
+    ListSettlementCandidatesUseCase,
+    RefundAllOrNothingCampaignUseCase,
   ],
   exports: [CONTRIBUTION_REPOSITORY_PORT],
 })

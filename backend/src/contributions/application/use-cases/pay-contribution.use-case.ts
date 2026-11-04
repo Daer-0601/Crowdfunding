@@ -64,7 +64,11 @@ export class PayContributionUseCase {
     if (contribution.rewardId) {
       const reward = await this.contributionRepository.findRewardForCheckout(contribution.rewardId);
       if (!reward || !reward.isActive || isRewardSoldOut(reward)) {
-        throw new ConflictException('La recompensa elegida ya no esta disponible');
+        // No se cobra: el aporte queda rechazado con el motivo y el checkout
+        // ofrece elegir otra recompensa o pasar a donacion.
+        const reason = 'La recompensa elegida ya no tiene cupos disponibles. No se realizo ningun cobro.';
+        const failed = await this.contributionRepository.markFailed(contribution.id, reason);
+        return { approved: false, declineReason: reason, contribution: failed };
       }
     }
 
@@ -88,11 +92,30 @@ export class PayContributionUseCase {
       };
     }
 
-    const confirmed = await this.contributionRepository.confirmPayment(contribution.id, {
-      paymentMethod: command.method,
-      gatewayReference: result.reference,
-    });
-
-    return { approved: true, contribution: confirmed };
+    try {
+      const confirmed = await this.contributionRepository.confirmPayment(contribution.id, {
+        paymentMethod: command.method,
+        gatewayReference: result.reference,
+      });
+      return { approved: true, contribution: confirmed };
+    } catch (error) {
+      // La recompensa se agoto entre la comprobacion previa y la confirmacion:
+      // se devuelve el cobro y el aporte queda rechazado con el motivo, para que
+      // el patrocinador no quede con un aporte pendiente ya cobrado.
+      if (!(error instanceof ConflictException) || !contribution.rewardId) {
+        throw error;
+      }
+      await this.paymentGateway.refund({
+        contributionId: contribution.id,
+        reference: result.reference,
+        amount: contribution.amount,
+        currency: contribution.currency,
+        reason: 'Recompensa agotada antes de confirmar el pago',
+      });
+      const reason =
+        'La recompensa se agoto mientras procesabamos tu pago. Te devolvimos el cobro; puedes elegir otra recompensa o apoyar con una donacion.';
+      const failed = await this.contributionRepository.markFailed(contribution.id, reason);
+      return { approved: false, declineReason: reason, contribution: failed };
+    }
   }
 }

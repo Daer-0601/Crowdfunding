@@ -38,6 +38,37 @@ export const contributionStatusTone: Record<ContributionStatus, string> = {
   cancelled: 'neutral',
 };
 
+export const paymentMethodLabels: Record<string, string> = {
+  card: 'Tarjeta',
+  qr: 'QR simple',
+  transfer: 'Transferencia',
+  tarjeta: 'Tarjeta',
+  transferencia: 'Transferencia',
+};
+
+export const disputeTypeLabels: Record<string, string> = {
+  payment_not_recognized: 'No reconozco el pago',
+  reward_not_received: 'No recibí mi recompensa',
+  project_not_executed: 'El proyecto no se está ejecutando',
+  refund_request: 'Quiero la devolución de mi aporte',
+  metrics_discrepancy: 'Los resultados no coinciden',
+  other: 'Otro problema',
+};
+
+export const disputeStatusLabels: Record<string, string> = {
+  open: 'Abierto',
+  in_review: 'En revisión',
+  resolved: 'Resuelto',
+  rejected: 'Rechazado',
+};
+
+export const disputeStatusTone: Record<string, string> = {
+  open: 'warning',
+  in_review: 'review',
+  resolved: 'success',
+  rejected: 'neutral',
+};
+
 export function formatMoney(amount: number, currency = 'BOB'): string {
   const prefix = currency === 'BOB' ? 'Bs.' : currency;
   return `${prefix} ${new Intl.NumberFormat('es-BO', {

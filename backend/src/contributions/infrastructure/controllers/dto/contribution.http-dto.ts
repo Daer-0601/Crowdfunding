@@ -74,6 +74,23 @@ export class PayContributionHttpDto {
   card?: PaymentCardHttpDto;
 }
 
+export class CreateSponsorDisputeHttpDto {
+  @IsIn(['payment_not_recognized', 'reward_not_received', 'project_not_executed', 'refund_request', 'other'], {
+    message: 'Tipo de problema no valido',
+  })
+  disputeType!:
+    | 'payment_not_recognized'
+    | 'reward_not_received'
+    | 'project_not_executed'
+    | 'refund_request'
+    | 'other';
+
+  /** El minimo de caracteres se valida en el dominio, con un mensaje en espanol. */
+  @IsString()
+  @MaxLength(1000)
+  description!: string;
+}
+
 export class ListMyContributionsHttpDto {
   @IsOptional()
   @IsIn(['pending', 'confirmed', 'expired', 'failed', 'refunded', 'cancelled'])
