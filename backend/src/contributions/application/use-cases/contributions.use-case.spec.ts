@@ -13,6 +13,7 @@ import type {
   RewardGuard,
 } from '../ports/contribution.repository.port';
 import type { PaymentGatewayPort } from '../ports/payment-gateway.port';
+import { RewardUnavailableError } from '../../domain/reward-unavailable.error';
 import { CreateContributionUseCase } from './create-contribution.use-case';
 import { PayContributionUseCase } from './pay-contribution.use-case';
 
@@ -283,7 +284,7 @@ describe('Contribution use cases with rewards', () => {
     });
 
     it('si el ultimo cupo se agota al confirmar, devuelve el cobro y rechaza el aporte', async () => {
-      repository.confirmPayment.mockRejectedValue(new ConflictException('La recompensa se agoto'));
+      repository.confirmPayment.mockRejectedValue(new RewardUnavailableError());
 
       const result = await pay();
 
@@ -293,7 +294,21 @@ describe('Contribution use cases with rewards', () => {
       );
       expect(repository.markFailed).toHaveBeenCalledWith(
         view().id,
-        expect.stringMatching(/devolvimos/),
+        expect.stringMatching(/recompensa se agoto/),
+      );
+    });
+
+    it('un ConflictException generico no se trata como recompensa agotada', async () => {
+      repository.confirmPayment.mockRejectedValue(
+        new ConflictException('La recompensa se agoto'),
+      );
+
+      const result = await pay();
+
+      expect(result.approved).toBe(false);
+      expect(repository.markFailed).toHaveBeenCalledWith(
+        view().id,
+        expect.stringMatching(/No pudimos confirmar tu aporte/),
       );
     });
 

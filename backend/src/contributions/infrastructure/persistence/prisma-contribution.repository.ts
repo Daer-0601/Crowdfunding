@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import type { contribution_status } from '@prisma/client';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import { toPersistenceUnavailable } from '../../../shared/persistence/prisma-errors';
+import { RewardUnavailableError } from '../../domain/reward-unavailable.error';
 import type {
   CampaignCheckoutView,
   CampaignSupportSummary,
@@ -365,9 +366,7 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
               AND is_active
               AND (quantity_total IS NULL OR quantity_claimed < quantity_total)`;
           if (adjudicated === 0) {
-            throw new ConflictException(
-              'La recompensa se agoto o dejo de estar disponible antes de confirmar el pago. El aporte no se confirmo ni se sumo a la recaudacion.',
-            );
+            throw new RewardUnavailableError();
           }
         }
 

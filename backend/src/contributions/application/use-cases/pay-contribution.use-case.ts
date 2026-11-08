@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { isRewardSoldOut } from '../../domain/contribution-validation.rules';
+import { RewardUnavailableError } from '../../domain/reward-unavailable.error';
 import {
   CONTRIBUTION_REPOSITORY_PORT,
   type ContributionRepositoryPort,
@@ -234,9 +235,7 @@ export class PayContributionUseCase {
     chargeReference: string,
     error: unknown,
   ): Promise<PayContributionResult> {
-    const soldOut =
-      error instanceof ConflictException &&
-      /recompensa|agot/i.test(error.message);
+    const soldOut = error instanceof RewardUnavailableError;
 
     const refundReason = soldOut
       ? 'Recompensa agotada antes de confirmar el pago'

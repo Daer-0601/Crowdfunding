@@ -70,15 +70,13 @@ describe('Password recovery', () => {
             ? { user_id: id, version: state.tokenVersion }
             : null,
         ),
-        create: jest.fn(async () => {
-          state.tokenVersion = 1;
-          return { user_id: id, version: 1 };
-        }),
-        update: jest.fn(async () => {
-          state.tokenVersion += 1;
-          return { user_id: id, version: state.tokenVersion };
-        }),
+        create: jest.fn(),
+        update: jest.fn(),
       },
+      $queryRaw: jest.fn(async () => {
+        state.tokenVersion = state.tokenVersion > 0 ? state.tokenVersion + 1 : 1;
+        return [{ version: state.tokenVersion }];
+      }),
       $transaction: async (work: (tx: unknown) => Promise<void>) => work(db),
     };
     return { db, state, hasFlag: () => flag };
@@ -188,7 +186,7 @@ describe('Password recovery', () => {
     );
     expect(hasFlag()).toBe(false);
     expect(state.tokenVersion).toBe(1);
-    expect(db.user_token_version.create).toHaveBeenCalled();
+    expect(db.$queryRaw).toHaveBeenCalled();
     await expect(
       reset.execute({ token, newPassword: 'OtherPassword789' }),
     ).rejects.toBeInstanceOf(BadRequestException);

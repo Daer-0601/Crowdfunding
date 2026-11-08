@@ -1,12 +1,12 @@
 import {
   ExecutionContext,
-  ForbiddenException,
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { ALLOW_WHEN_MUST_CHANGE_PASSWORD_KEY } from '../decorators/allow-when-must-change-password.decorator';
 import type { AuthenticatedUser } from '../adapters/jwt.strategy';
+import { assertPasswordChangeAllowsAccess } from './password-change-access';
 
 /**
  * Authenticates the JWT, then blocks normal API use while mustChangePassword
@@ -26,8 +26,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     }
 
     const request = context.switchToHttp().getRequest<{ user?: AuthenticatedUser }>();
-    const user = request.user;
-    if (!user?.mustChangePassword) {
+    if (!request.user?.mustChangePassword) {
       return true;
     }
 
@@ -35,12 +34,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       ALLOW_WHEN_MUST_CHANGE_PASSWORD_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (exempt) {
-      return true;
-    }
-
-    throw new ForbiddenException(
-      'Debes cambiar tu contraseña temporal antes de continuar.',
-    );
+    assertPasswordChangeAllowsAccess(request.user, Boolean(exempt));
+    return true;
   }
 }

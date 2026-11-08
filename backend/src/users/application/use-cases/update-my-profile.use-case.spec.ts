@@ -70,15 +70,13 @@ describe('UpdateMyProfileUseCase password security', () => {
             ? { user_id: userId, version: state.tokenVersion }
             : null,
         ),
-        create: jest.fn(async () => {
-          state.tokenVersion = 1;
-          return { user_id: userId, version: 1 };
-        }),
-        update: jest.fn(async () => {
-          state.tokenVersion += 1;
-          return { user_id: userId, version: state.tokenVersion };
-        }),
+        create: jest.fn(),
+        update: jest.fn(),
       },
+      $queryRaw: jest.fn(async () => {
+        state.tokenVersion = state.tokenVersion > 0 ? state.tokenVersion + 1 : 1;
+        return [{ version: state.tokenVersion }];
+      }),
       $transaction: async (work: (tx: unknown) => Promise<void>) => work(prisma),
     };
 

@@ -1,5 +1,6 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../adapters/jwt.strategy';
+import { assertPasswordChangeAllowsAccess } from './password-change-access';
 
 /**
  * Tras OptionalJwtAuthGuard: si hay usuario autenticado con
@@ -14,11 +15,7 @@ export class RejectIfMustChangePasswordGuard implements CanActivate {
     if (!user) {
       return true;
     }
-    if (user.mustChangePassword) {
-      throw new ForbiddenException(
-        'Debes cambiar tu contraseña temporal antes de continuar.',
-      );
-    }
+    assertPasswordChangeAllowsAccess(user, false);
     return true;
   }
 }

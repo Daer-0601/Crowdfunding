@@ -16,6 +16,7 @@ import {
   type UserRepositoryPort,
 } from '../ports/user.repository.port';
 import { GetUserByIdUseCase } from './get-user-by-id.use-case';
+import { incrementUserTokenVersion } from '../../infrastructure/persistence/increment-user-token-version';
 import { UserValidationRules } from '../../domain/rules/user-validation.rules';
 
 export interface UpdateMyProfileDto {
@@ -145,19 +146,7 @@ export class UpdateMyProfileUseCase {
         await tx.user_must_change_password.deleteMany({
           where: { user_id: userId },
         });
-        const existing = await tx.user_token_version.findUnique({
-          where: { user_id: userId },
-        });
-        if (!existing) {
-          await tx.user_token_version.create({
-            data: { user_id: userId, version: 1 },
-          });
-        } else {
-          await tx.user_token_version.update({
-            where: { user_id: userId },
-            data: { version: existing.version + 1 },
-          });
-        }
+        await incrementUserTokenVersion(tx, userId);
       });
 
       const refreshed = await this.userRepository.findById(userId);

@@ -9,12 +9,13 @@ import type { Response } from 'express';
 import { mapPrismaPersistenceError } from '../persistence/prisma-errors';
 
 /**
- * Safety net: Prisma errors that escape repositories must never reach the
- * client with raw SQL or driver details.
+ * Red de seguridad HTTP: no deja salir SQL ni detalles de Prisma,
+ * y tambien cubre errores no Prisma con un 500 generico.
+ * El nombre historico PrismaExceptionFilter se conserva como alias.
  */
 @Catch()
-export class PrismaExceptionFilter implements ExceptionFilter {
-  private readonly logger = new Logger(PrismaExceptionFilter.name);
+export class HttpSafetyExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(HttpSafetyExceptionFilter.name);
 
   public catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
@@ -44,3 +45,6 @@ export class PrismaExceptionFilter implements ExceptionFilter {
     });
   }
 }
+
+/** @deprecated Usar HttpSafetyExceptionFilter. */
+export const PrismaExceptionFilter = HttpSafetyExceptionFilter;

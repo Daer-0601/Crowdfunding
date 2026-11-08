@@ -12,6 +12,7 @@ import {
   type PrismaUserRole,
   type PrismaKycStatus,
 } from '../adapters/prisma-user.mapper';
+import { incrementUserTokenVersion } from './increment-user-token-version';
 
 @Injectable()
 export class PrismaUserRepository implements UserRepositoryPort {
@@ -139,20 +140,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
   }
 
   public async bumpTokenVersion(userId: string): Promise<number> {
-    const existing = await this.prisma.user_token_version.findUnique({
-      where: { user_id: userId },
-    });
-    if (!existing) {
-      const created = await this.prisma.user_token_version.create({
-        data: { user_id: userId, version: 1 },
-      });
-      return created.version;
-    }
-    const updated = await this.prisma.user_token_version.update({
-      where: { user_id: userId },
-      data: { version: existing.version + 1 },
-    });
-    return updated.version;
+    return incrementUserTokenVersion(this.prisma, userId);
   }
 
   private async toDomainWithFlag(record: PrismaUserModel): Promise<User> {

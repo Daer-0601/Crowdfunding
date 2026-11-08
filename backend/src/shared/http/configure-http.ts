@@ -1,11 +1,11 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { json, urlencoded } from 'body-parser';
-import { PrismaExceptionFilter } from './prisma-exception.filter';
+import { HttpSafetyExceptionFilter } from './prisma-exception.filter';
 
 /** Shared by the real bootstrap and the isolated QA server. */
 export function configureHttp(app: NestExpressApplication): void {
-  app.useGlobalFilters(new PrismaExceptionFilter());
+  app.useGlobalFilters(new HttpSafetyExceptionFilter());
   const normalJson = json({ limit: '1mb' });
   const authJson = json({ limit: '16kb' });
   const evidenceJson = json({ limit: '16mb' });
