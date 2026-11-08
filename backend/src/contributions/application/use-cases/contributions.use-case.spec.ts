@@ -59,6 +59,8 @@ describe('Contribution use cases with rewards', () => {
     status: 'pending',
     paymentMethod: null,
     gatewayReference: null,
+    chargeIntentKey: null,
+    chargeDispatchedAt: null,
     paidAt: null,
     cancelledAt: null,
     failureReason: null,
@@ -96,7 +98,27 @@ describe('Contribution use cases with rewards', () => {
       listBySponsor: jest.fn<ContributionRepositoryPort['listBySponsor']>(),
       claimForPayment: jest
         .fn<ContributionRepositoryPort['claimForPayment']>()
-        .mockResolvedValue(view({ status: 'processing', paymentMethod: 'qr' })),
+        .mockResolvedValue(
+          view({
+            status: 'processing',
+            paymentMethod: 'qr',
+            chargeIntentKey: 'ci-test-1',
+            chargeDispatchedAt: null,
+          }),
+        ),
+      markChargeDispatched: jest
+        .fn<ContributionRepositoryPort['markChargeDispatched']>()
+        .mockResolvedValue(
+          view({
+            status: 'processing',
+            paymentMethod: 'qr',
+            chargeIntentKey: 'ci-test-1',
+            chargeDispatchedAt: '2026-01-01T00:00:01.000Z',
+          }),
+        ),
+      releaseUndispatchedClaim: jest
+        .fn<ContributionRepositoryPort['releaseUndispatchedClaim']>()
+        .mockResolvedValue(view({ status: 'pending' })),
       attachGatewayReference: jest
         .fn<ContributionRepositoryPort['attachGatewayReference']>()
         .mockResolvedValue(view({ status: 'processing', gatewayReference: 'SIM-1' })),
@@ -316,11 +338,15 @@ describe('Contribution use cases with rewards', () => {
       expect(repository.markFailed).not.toHaveBeenCalled();
     });
 
-    it('error de pasarela antes de confirmar no deja el aporte en processing', async () => {
+    it('error tras despachar a pasarela no marca failed y abre conciliacion', async () => {
       gateway.charge.mockRejectedValue(new BadRequestException('tarjeta invalida'));
 
-      await expect(pay()).rejects.toThrow(BadRequestException);
-      expect(repository.markFailed).toHaveBeenCalled();
+      await expect(pay()).rejects.toThrow(ConflictException);
+      expect(repository.markChargeDispatched).toHaveBeenCalled();
+      expect(repository.markFailed).not.toHaveBeenCalled();
+      expect(repository.recordPaymentDiscrepancy).toHaveBeenCalledWith(
+        expect.objectContaining({ gatewayReference: 'intent:ci-test-1' }),
+      );
       expect(repository.confirmPayment).not.toHaveBeenCalled();
       expect(gateway.refund).not.toHaveBeenCalled();
     });
@@ -422,11 +448,49 @@ describe('Contribution use cases with rewards', () => {
       });
     });
 
-    it('rechaza processing sin referencia para no generar un segundo cobro concurrente', async () => {
-      await expect(pay({ status: 'processing', gatewayReference: null })).rejects.toThrow(
-        ConflictException,
+    it('processing sin referencia y sin despacho libera el claim y no cobra', async () => {
+      repository.findById.mockResolvedValue(
+        view({
+          status: 'processing',
+          gatewayReference: null,
+          chargeIntentKey: 'ci-undisp',
+          chargeDispatchedAt: null,
+        }),
       );
+
+      await expect(
+        useCase.execute({
+          contributionId: view().id,
+          sponsorUserId: sponsorId,
+          method: 'qr',
+        }),
+      ).rejects.toThrow(/antes de contactar la pasarela/);
+      expect(repository.releaseUndispatchedClaim).toHaveBeenCalled();
       expect(gateway.charge).not.toHaveBeenCalled();
+      expect(repository.recordPaymentDiscrepancy).not.toHaveBeenCalled();
+    });
+
+    it('processing sin referencia tras despacho bloquea cobro y abre conciliacion', async () => {
+      repository.findById.mockResolvedValue(
+        view({
+          status: 'processing',
+          gatewayReference: null,
+          chargeIntentKey: 'ci-unknown',
+          chargeDispatchedAt: '2026-01-01T00:00:01.000Z',
+        }),
+      );
+
+      await expect(
+        useCase.execute({
+          contributionId: view().id,
+          sponsorUserId: sponsorId,
+          method: 'qr',
+        }),
+      ).rejects.toThrow(/resultado del cobro es desconocido/);
+      expect(gateway.charge).not.toHaveBeenCalled();
+      expect(repository.recordPaymentDiscrepancy).toHaveBeenCalledWith(
+        expect.objectContaining({ gatewayReference: 'intent:ci-unknown' }),
+      );
     });
   });
 });

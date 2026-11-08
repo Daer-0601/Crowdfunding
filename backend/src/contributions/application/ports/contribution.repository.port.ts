@@ -84,6 +84,10 @@ export interface ContributionView {
   status: ContributionStatus;
   paymentMethod: string | null;
   gatewayReference: string | null;
+  /** Clave estable del intento; null si nunca se reclamo cobro. */
+  chargeIntentKey: string | null;
+  /** ISO si ya se invoco la pasarela; sin gatewayReference = resultado desconocido. */
+  chargeDispatchedAt: string | null;
   paidAt: string | null;
   cancelledAt: string | null;
   failureReason: string | null;
@@ -201,9 +205,21 @@ export interface ContributionRepositoryPort {
   ): Promise<PaginatedContributions>;
   /**
    * Claim atomico pending → processing antes de llamar a la pasarela.
-   * Devuelve null si otra solicitud ya reclamo o el aporte ya no esta pending.
+   * Persiste charge_intent_key. Devuelve null si otra solicitud ya reclamo
+   * o el aporte ya no esta pending.
    */
   claimForPayment(id: string, paymentMethod: string): Promise<ContributionView | null>;
+  /**
+   * Marca que se va a invocar la pasarela (charge_dispatched_at).
+   * Solo aplica a processing sin referencia de cobro.
+   */
+  markChargeDispatched(id: string): Promise<ContributionView>;
+  /**
+   * Libera un claim que nunca contacto la pasarela:
+   * processing sin gateway_reference y sin charge_dispatched_at → pending.
+   * Devuelve null si no aplicaba (p.ej. ya se despacho o hay referencia).
+   */
+  releaseUndispatchedClaim(id: string): Promise<ContributionView | null>;
   /** Persiste la referencia de cobro mientras el aporte sigue en processing. */
   attachGatewayReference(id: string, gatewayReference: string): Promise<ContributionView>;
   /**

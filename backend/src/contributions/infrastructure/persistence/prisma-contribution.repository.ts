@@ -214,15 +214,77 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
     paymentMethod: string,
   ): Promise<ContributionView | null> {
     return this.run(async () => {
+      const intentKey = `ci-${id}-${Date.now().toString(36)}`;
       const claimed = await this.prisma.contributions.updateMany({
         where: { id, status: 'pending' },
         data: {
           status: 'processing',
           payment_method: paymentMethod,
+          charge_intent_key: intentKey,
+          charge_dispatched_at: null,
           updated_at: new Date(),
         },
       });
       if (claimed.count === 0) {
+        return null;
+      }
+      const record = await this.prisma.contributions.findUnique({
+        where: { id },
+        include: WITH_RELATIONS,
+      });
+      if (!record) {
+        throw new NotFoundException('Aporte no encontrado');
+      }
+      return this.toView(record);
+    });
+  }
+
+  public async markChargeDispatched(id: string): Promise<ContributionView> {
+    return this.run(async () => {
+      const now = new Date();
+      const updated = await this.prisma.contributions.updateMany({
+        where: {
+          id,
+          status: 'processing',
+          gateway_reference: null,
+          charge_dispatched_at: null,
+        },
+        data: { charge_dispatched_at: now, updated_at: now },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException(
+          'No se pudo marcar el despacho del cobro; el aporte ya no admite un nuevo intento automatico.',
+        );
+      }
+      const record = await this.prisma.contributions.findUnique({
+        where: { id },
+        include: WITH_RELATIONS,
+      });
+      if (!record) {
+        throw new NotFoundException('Aporte no encontrado');
+      }
+      return this.toView(record);
+    });
+  }
+
+  public async releaseUndispatchedClaim(id: string): Promise<ContributionView | null> {
+    return this.run(async () => {
+      const released = await this.prisma.contributions.updateMany({
+        where: {
+          id,
+          status: 'processing',
+          gateway_reference: null,
+          charge_dispatched_at: null,
+        },
+        data: {
+          status: 'pending',
+          payment_method: null,
+          charge_intent_key: null,
+          failure_reason: null,
+          updated_at: new Date(),
+        },
+      });
+      if (released.count === 0) {
         return null;
       }
       const record = await this.prisma.contributions.findUnique({
@@ -376,6 +438,17 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
     note: string;
   }): Promise<void> {
     return this.run(async () => {
+      const existing = await this.prisma.payment_reconciliations.findFirst({
+        where: {
+          contribution_id: data.contributionId,
+          gateway_reference: data.gatewayReference,
+          status: 'pending',
+        },
+        select: { id: true },
+      });
+      if (existing) {
+        return;
+      }
       await this.prisma.payment_reconciliations.create({
         data: {
           contribution_id: data.contributionId,
@@ -870,6 +943,10 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
       status: record.status as ContributionStatus,
       paymentMethod: record.payment_method,
       gatewayReference: record.gateway_reference,
+      chargeIntentKey: record.charge_intent_key,
+      chargeDispatchedAt: record.charge_dispatched_at
+        ? record.charge_dispatched_at.toISOString()
+        : null,
       paidAt: record.paid_at ? record.paid_at.toISOString() : null,
       cancelledAt: record.cancelled_at ? record.cancelled_at.toISOString() : null,
       failureReason: record.failure_reason,

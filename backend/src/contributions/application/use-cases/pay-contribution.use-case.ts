@@ -35,13 +35,18 @@ export interface PayContributionResult {
 /**
  * Segundo paso del checkout: cobra el aporte pendiente contra la pasarela.
  *
- * Orden de seguridad financiera:
- * 1. Claim atomico pending → processing (evita cobros concurrentes).
- * 2. Cobro en pasarela (idempotente por contributionId cuando el adaptador lo permite).
- * 3. Persistencia de la referencia de cobro.
- * 4. Confirmacion local (cupo + recaudacion).
- * 5. Si 4 falla tras cobro OK → reembolso compensatorio; solo markFailed si el
+ * Orden de seguridad financiera (B+C):
+ * 1. Claim atomico pending → processing + charge_intent_key.
+ * 2. markChargeDispatched (evidencia local de que se invoca la pasarela).
+ * 3. Cobro en pasarela (idempotente por contributionId cuando el adaptador lo permite).
+ * 4. Persistencia de la referencia de cobro.
+ * 5. Confirmacion local (cupo + recaudacion).
+ * 6. Si 5 falla tras cobro OK → reembolso compensatorio; solo markFailed si el
  *    gateway confirma el reembolso; si no, refund_pending + conciliacion.
+ *
+ * Sin gateway_reference tras despacho: resultado desconocido → conciliacion
+ * operativa (payment_reconciliations); no reintento automatico de charge.
+ * Hasta una pasarela real con consulta de estado, esa recuperacion es manual.
  */
 @Injectable()
 export class PayContributionUseCase {
@@ -76,9 +81,7 @@ export class PayContributionUseCase {
       return this.resumeLocalConfirmation(contribution, method);
     }
     if (contribution.status === 'processing') {
-      throw new ConflictException(
-        'Este aporte ya tiene un cobro en curso. Espera un momento e intenta de nuevo si no se confirma.',
-      );
+      return this.handleProcessingWithoutReference(contribution);
     }
     if (contribution.status !== 'pending') {
       throw new BadRequestException('Este aporte ya fue procesado');
@@ -106,26 +109,60 @@ export class PayContributionUseCase {
       );
     }
 
+    return this.dispatchCharge(claimed, command);
+  }
+
+  /**
+   * processing sin referencia:
+   * - sin despacho → liberar claim (nunca se contacto la pasarela) y pedir reintento;
+   * - con despacho → resultado desconocido: conciliacion, sin charge automatico.
+   */
+  private async handleProcessingWithoutReference(
+    contribution: ContributionView,
+  ): Promise<PayContributionResult> {
+    if (!contribution.chargeDispatchedAt) {
+      const released = await this.contributionRepository.releaseUndispatchedClaim(
+        contribution.id,
+      );
+      if (released) {
+        throw new ConflictException(
+          'El intento de cobro se interrumpio antes de contactar la pasarela. Vuelve a intentar el pago.',
+        );
+      }
+    }
+
+    await this.openUnknownChargeReconciliation(contribution);
+    throw new ConflictException(
+      'El resultado del cobro es desconocido tras contactar la pasarela. El equipo debe conciliarlo; no se reintento el cobro automaticamente.',
+    );
+  }
+
+  private async dispatchCharge(
+    claimed: ContributionView,
+    command: PayContributionCommand,
+  ): Promise<PayContributionResult> {
+    const dispatched = await this.contributionRepository.markChargeDispatched(claimed.id);
+
     let chargeResult: Awaited<ReturnType<PaymentGatewayPort['charge']>>;
     try {
       chargeResult = await this.paymentGateway.charge({
-        contributionId: contribution.id,
-        amount: contribution.amount,
-        currency: contribution.currency,
+        contributionId: claimed.id,
+        amount: claimed.amount,
+        currency: claimed.currency,
         method: command.method,
         card: command.card,
       });
-    } catch (error) {
-      await this.contributionRepository.markFailed(
-        contribution.id,
-        'La pasarela no pudo procesar el cobro',
+    } catch {
+      // Tras el despacho no afirmamos fallo local: el cobro pudo haberse aceptado.
+      await this.openUnknownChargeReconciliation(dispatched);
+      throw new ConflictException(
+        'No se pudo confirmar el resultado del cobro en la pasarela. El equipo debe conciliarlo; no se marco el aporte como fallido ni cobrado.',
       );
-      throw error;
     }
 
     if (!chargeResult.approved || !chargeResult.reference) {
       const failed = await this.contributionRepository.markFailed(
-        contribution.id,
+        claimed.id,
         chargeResult.declineReason ?? 'El pago fue rechazado',
       );
       return {
@@ -136,18 +173,18 @@ export class PayContributionUseCase {
     }
 
     await this.contributionRepository.attachGatewayReference(
-      contribution.id,
+      claimed.id,
       chargeResult.reference,
     );
 
     try {
-      const confirmed = await this.contributionRepository.confirmPayment(contribution.id, {
+      const confirmed = await this.contributionRepository.confirmPayment(claimed.id, {
         paymentMethod: command.method,
         gatewayReference: chargeResult.reference,
       });
       return { approved: true, contribution: confirmed };
     } catch (error) {
-      return this.compensateFailedConfirmation(contribution, chargeResult.reference, error);
+      return this.compensateFailedConfirmation(claimed, chargeResult.reference, error);
     }
   }
 
@@ -174,6 +211,18 @@ export class PayContributionUseCase {
     } catch (error) {
       return this.compensateFailedConfirmation(contribution, reference, error);
     }
+  }
+
+  private async openUnknownChargeReconciliation(contribution: ContributionView): Promise<void> {
+    const intentKey = contribution.chargeIntentKey ?? contribution.id;
+    await this.contributionRepository.recordPaymentDiscrepancy({
+      contributionId: contribution.id,
+      gatewayReference: `intent:${intentKey}`,
+      internalAmount: contribution.amount,
+      currency: contribution.currency,
+      note:
+        'Resultado de cobro desconocido tras invocar la pasarela (sin gateway_reference). Conciliacion manual hasta integrar consulta remota del proveedor.',
+    });
   }
 
   /**

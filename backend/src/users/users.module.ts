@@ -12,6 +12,7 @@ import { JwtTokenService } from './infrastructure/adapters/jwt-token.service';
 import { JwtStrategy } from './infrastructure/adapters/jwt.strategy';
 import { JwtAuthGuard } from './infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from './infrastructure/guards/optional-jwt-auth.guard';
+import { RejectIfMustChangePasswordGuard } from './infrastructure/guards/reject-if-must-change-password.guard';
 import { RolesGuard } from './infrastructure/guards/roles.guard';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
 import { CreateUserUseCase } from './application/use-cases/create-user.use-case';
@@ -69,6 +70,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     JwtStrategy,
     JwtAuthGuard,
     OptionalJwtAuthGuard,
+    RejectIfMustChangePasswordGuard,
     RolesGuard,
     RegisterUserUseCase,
     CreateUserUseCase,
@@ -98,6 +100,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     PassportModule,
     JwtAuthGuard,
     OptionalJwtAuthGuard,
+    RejectIfMustChangePasswordGuard,
     RolesGuard,
   ],
 })
