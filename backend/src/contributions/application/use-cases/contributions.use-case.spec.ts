@@ -85,7 +85,6 @@ describe('Contribution use cases with rewards', () => {
       findRewardForCheckout: jest
         .fn<ContributionRepositoryPort['findRewardForCheckout']>()
         .mockImplementation(async () => reward),
-      // Simula al repositorio: ejecuta la guarda con la recompensa "bloqueada".
       create: jest
         .fn<ContributionRepositoryPort['create']>()
         .mockImplementation(async (data: CreateContributionData, guard?: RewardGuard) => {
@@ -95,22 +94,42 @@ describe('Contribution use cases with rewards', () => {
       findById: jest.fn<ContributionRepositoryPort['findById']>().mockResolvedValue(view()),
       findByIdForSponsor: jest.fn<ContributionRepositoryPort['findByIdForSponsor']>(),
       listBySponsor: jest.fn<ContributionRepositoryPort['listBySponsor']>(),
+      claimForPayment: jest
+        .fn<ContributionRepositoryPort['claimForPayment']>()
+        .mockResolvedValue(view({ status: 'processing', paymentMethod: 'qr' })),
+      attachGatewayReference: jest
+        .fn<ContributionRepositoryPort['attachGatewayReference']>()
+        .mockResolvedValue(view({ status: 'processing', gatewayReference: 'SIM-1' })),
       confirmPayment: jest
         .fn<ContributionRepositoryPort['confirmPayment']>()
         .mockResolvedValue(view({ status: 'confirmed' })),
       markFailed: jest
         .fn<ContributionRepositoryPort['markFailed']>()
         .mockResolvedValue(view({ status: 'failed' })),
+      markRefundPending: jest
+        .fn<ContributionRepositoryPort['markRefundPending']>()
+        .mockResolvedValue(view({ status: 'refund_pending' })),
       cancel: jest.fn<ContributionRepositoryPort['cancel']>(),
       getCampaignSupportSummary: jest.fn<ContributionRepositoryPort['getCampaignSupportSummary']>(),
+      recordPaymentDiscrepancy: jest
+        .fn<ContributionRepositoryPort['recordPaymentDiscrepancy']>()
+        .mockResolvedValue(undefined),
       getSponsorSummary: jest.fn<ContributionRepositoryPort['getSponsorSummary']>(),
-      findOpenDisputeForContribution: jest.fn<ContributionRepositoryPort['findOpenDisputeForContribution']>(),
+      findOpenDisputeForContribution: jest.fn<
+        ContributionRepositoryPort['findOpenDisputeForContribution']
+      >(),
       createSponsorDispute: jest.fn<ContributionRepositoryPort['createSponsorDispute']>(),
-      listDisputesForContribution: jest.fn<ContributionRepositoryPort['listDisputesForContribution']>(),
+      listDisputesForContribution: jest.fn<
+        ContributionRepositoryPort['listDisputesForContribution']
+      >(),
       listAllOrNothingSettlementCandidates: jest.fn<
         ContributionRepositoryPort['listAllOrNothingSettlementCandidates']
       >(),
-      refundAllOrNothingCampaign: jest.fn<ContributionRepositoryPort['refundAllOrNothingCampaign']>(),
+      prepareAllOrNothingRefunds: jest.fn<ContributionRepositoryPort['prepareAllOrNothingRefunds']>(),
+      finalizeContributionRefund: jest.fn<
+        ContributionRepositoryPort['finalizeContributionRefund']
+      >(),
+      failContributionRefund: jest.fn<ContributionRepositoryPort['failContributionRefund']>(),
     };
   });
 
@@ -121,7 +140,9 @@ describe('Contribution use cases with rewards', () => {
       useCase = new CreateContributionUseCase(repository);
     });
 
-    const command = (overrides: Partial<Parameters<CreateContributionUseCase['execute']>[0]> = {}) => ({
+    const command = (
+      overrides: Partial<Parameters<CreateContributionUseCase['execute']>[0]> = {},
+    ) => ({
       campaignId: campaign.id,
       sponsorUserId: sponsorId,
       amount: 5,
@@ -175,12 +196,15 @@ describe('Contribution use cases with rewards', () => {
   describe('PayContributionUseCase', () => {
     let gateway: jest.Mocked<PaymentGatewayPort>;
     let useCase: PayContributionUseCase;
+    let chargeCalls: number;
 
     beforeEach(() => {
+      chargeCalls = 0;
       gateway = {
-        charge: jest
-          .fn<PaymentGatewayPort['charge']>()
-          .mockResolvedValue({ approved: true, reference: 'SIM-1' }),
+        charge: jest.fn<PaymentGatewayPort['charge']>().mockImplementation(async () => {
+          chargeCalls += 1;
+          return { approved: true, reference: 'SIM-1' };
+        }),
         refund: jest
           .fn<PaymentGatewayPort['refund']>()
           .mockResolvedValue({ refunded: true, reference: 'SIMR-1' }),
@@ -188,17 +212,26 @@ describe('Contribution use cases with rewards', () => {
       useCase = new PayContributionUseCase(repository, gateway);
     });
 
-    const pay = () =>
-      useCase.execute({ contributionId: view().id, sponsorUserId: sponsorId, method: 'qr' });
+    const pay = (overrides: Partial<ContributionView> = {}) => {
+      repository.findById.mockResolvedValue(view(overrides));
+      return useCase.execute({
+        contributionId: view().id,
+        sponsorUserId: sponsorId,
+        method: 'qr',
+      });
+    };
 
     it('confirma un aporte con recompensa disponible', async () => {
       const result = await pay();
 
       expect(result.approved).toBe(true);
+      expect(repository.claimForPayment).toHaveBeenCalledWith(view().id, 'qr');
+      expect(repository.attachGatewayReference).toHaveBeenCalledWith(view().id, 'SIM-1');
       expect(repository.confirmPayment).toHaveBeenCalledWith(view().id, {
         paymentMethod: 'qr',
         gatewayReference: 'SIM-1',
       });
+      expect(chargeCalls).toBe(1);
     });
 
     it('no cobra si la recompensa ya se agoto y deja el aporte rechazado con el motivo', async () => {
@@ -223,16 +256,12 @@ describe('Contribution use cases with rewards', () => {
     });
 
     it('rechaza pagar un aporte ya procesado', async () => {
-      repository.findById.mockResolvedValue(view({ status: 'confirmed' }));
-
-      await expect(pay()).rejects.toThrow(BadRequestException);
+      await expect(pay({ status: 'confirmed' })).rejects.toThrow(BadRequestException);
       expect(gateway.charge).not.toHaveBeenCalled();
     });
 
     it('si el ultimo cupo se agota al confirmar, devuelve el cobro y rechaza el aporte', async () => {
-      repository.confirmPayment.mockRejectedValue(
-        new ConflictException('La recompensa se agoto'),
-      );
+      repository.confirmPayment.mockRejectedValue(new ConflictException('La recompensa se agoto'));
 
       const result = await pay();
 
@@ -240,15 +269,106 @@ describe('Contribution use cases with rewards', () => {
       expect(gateway.refund).toHaveBeenCalledWith(
         expect.objectContaining({ contributionId: view().id, reference: 'SIM-1' }),
       );
-      expect(repository.markFailed).toHaveBeenCalledWith(view().id, expect.stringMatching(/devolvimos/));
+      expect(repository.markFailed).toHaveBeenCalledWith(
+        view().id,
+        expect.stringMatching(/devolvimos/),
+      );
     });
 
-    it('propaga otros errores de la confirmacion sin devolver el cobro', async () => {
-      repository.confirmPayment.mockRejectedValue(new BadRequestException('Otro error'));
+    it('reembolsa tras conflicto de confirmacion SIN rewardId (hallazgo original)', async () => {
+      repository.findById.mockResolvedValue(view({ rewardId: null, contributionType: 'donation' }));
+      repository.confirmPayment.mockRejectedValue(
+        new ConflictException('Este aporte ya fue procesado'),
+      );
+
+      const result = await useCase.execute({
+        contributionId: view().id,
+        sponsorUserId: sponsorId,
+        method: 'qr',
+      });
+
+      expect(result.approved).toBe(false);
+      expect(gateway.refund).toHaveBeenCalledWith(
+        expect.objectContaining({ contributionId: view().id, reference: 'SIM-1' }),
+      );
+      expect(repository.markFailed).toHaveBeenCalled();
+    });
+
+    it('reembolsa tambien otros errores de confirmacion posteriores al cobro', async () => {
+      repository.confirmPayment.mockRejectedValue(new BadRequestException('Fallo de base'));
+
+      const result = await pay();
+
+      expect(result.approved).toBe(false);
+      expect(gateway.refund).toHaveBeenCalled();
+      expect(repository.markFailed).toHaveBeenCalled();
+    });
+
+    it('si el reembolso compensatorio falla, marca refund_pending y no refunded', async () => {
+      repository.confirmPayment.mockRejectedValue(new ConflictException('Este aporte ya fue procesado'));
+      gateway.refund.mockResolvedValue({ refunded: false });
+
+      await expect(pay({ rewardId: null, contributionType: 'donation' })).rejects.toThrow(
+        ConflictException,
+      );
+      expect(repository.markRefundPending).toHaveBeenCalled();
+      expect(repository.recordPaymentDiscrepancy).toHaveBeenCalled();
+      expect(repository.markFailed).not.toHaveBeenCalled();
+    });
+
+    it('error de pasarela antes de confirmar no deja el aporte en processing', async () => {
+      gateway.charge.mockRejectedValue(new BadRequestException('tarjeta invalida'));
 
       await expect(pay()).rejects.toThrow(BadRequestException);
+      expect(repository.markFailed).toHaveBeenCalled();
+      expect(repository.confirmPayment).not.toHaveBeenCalled();
       expect(gateway.refund).not.toHaveBeenCalled();
-      expect(repository.markFailed).not.toHaveBeenCalled();
+    });
+
+    it('rechazo de pasarela marca failed sin reembolso', async () => {
+      gateway.charge.mockResolvedValue({ approved: false, declineReason: 'Fondos insuficientes' });
+
+      const result = await pay();
+
+      expect(result.approved).toBe(false);
+      expect(repository.markFailed).toHaveBeenCalled();
+      expect(gateway.refund).not.toHaveBeenCalled();
+    });
+
+    it('segunda solicitud concurrente no cobra si el claim falla', async () => {
+      repository.claimForPayment.mockResolvedValue(null);
+
+      await expect(pay()).rejects.toThrow(ConflictException);
+      expect(gateway.charge).not.toHaveBeenCalled();
+    });
+
+    it('dos aportes distintos pueden cobrarse', async () => {
+      const otherId = '77777777-7777-4777-8777-777777777777';
+      repository.findById
+        .mockResolvedValueOnce(view())
+        .mockResolvedValueOnce(view({ id: otherId }));
+      repository.claimForPayment
+        .mockResolvedValueOnce(view({ status: 'processing' }))
+        .mockResolvedValueOnce(view({ id: otherId, status: 'processing' }));
+
+      await useCase.execute({
+        contributionId: view().id,
+        sponsorUserId: sponsorId,
+        method: 'qr',
+      });
+      await useCase.execute({
+        contributionId: otherId,
+        sponsorUserId: sponsorId,
+        method: 'qr',
+      });
+
+      expect(chargeCalls).toBe(2);
+    });
+
+    it('reintento tras cobro exitoso ya confirmado no vuelve a cobrar', async () => {
+      await pay();
+      await expect(pay({ status: 'confirmed' })).rejects.toThrow(BadRequestException);
+      expect(chargeCalls).toBe(1);
     });
   });
 });

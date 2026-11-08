@@ -63,10 +63,14 @@ function buildRepository(): jest.Mocked<ContributionRepositoryPort> {
       .fn<ContributionRepositoryPort['findByIdForSponsor']>()
       .mockResolvedValue(view()),
     listBySponsor: jest.fn<ContributionRepositoryPort['listBySponsor']>(),
+    claimForPayment: jest.fn<ContributionRepositoryPort['claimForPayment']>(),
+    attachGatewayReference: jest.fn<ContributionRepositoryPort['attachGatewayReference']>(),
     confirmPayment: jest.fn<ContributionRepositoryPort['confirmPayment']>(),
     markFailed: jest.fn<ContributionRepositoryPort['markFailed']>(),
+    markRefundPending: jest.fn<ContributionRepositoryPort['markRefundPending']>(),
     cancel: jest.fn<ContributionRepositoryPort['cancel']>(),
     getCampaignSupportSummary: jest.fn<ContributionRepositoryPort['getCampaignSupportSummary']>(),
+    recordPaymentDiscrepancy: jest.fn<ContributionRepositoryPort['recordPaymentDiscrepancy']>(),
     getSponsorSummary: jest.fn<ContributionRepositoryPort['getSponsorSummary']>(),
     findOpenDisputeForContribution: jest
       .fn<ContributionRepositoryPort['findOpenDisputeForContribution']>()
@@ -78,7 +82,9 @@ function buildRepository(): jest.Mocked<ContributionRepositoryPort> {
     listAllOrNothingSettlementCandidates: jest.fn<
       ContributionRepositoryPort['listAllOrNothingSettlementCandidates']
     >(),
-    refundAllOrNothingCampaign: jest.fn<ContributionRepositoryPort['refundAllOrNothingCampaign']>(),
+    prepareAllOrNothingRefunds: jest.fn<ContributionRepositoryPort['prepareAllOrNothingRefunds']>(),
+    finalizeContributionRefund: jest.fn<ContributionRepositoryPort['finalizeContributionRefund']>(),
+    failContributionRefund: jest.fn<ContributionRepositoryPort['failContributionRefund']>(),
   };
 }
 
@@ -153,15 +159,21 @@ describe('RefundAllOrNothingCampaignUseCase', () => {
 
   beforeEach(() => {
     repository = buildRepository();
-    repository.refundAllOrNothingCampaign.mockResolvedValue({
+    repository.prepareAllOrNothingRefunds.mockResolvedValue({
       campaignId,
-      refunded: [
+      pendingRefunds: [
         { id: 'a', amount: 100, currency: 'BOB', gatewayReference: 'SIMC-1' },
         { id: 'b', amount: 50.5, currency: 'BOB', gatewayReference: null },
       ],
-      refundedAmount: 150.5,
       expiredPending: 2,
     });
+    repository.finalizeContributionRefund.mockImplementation(async (id) =>
+      view({ id, status: 'refunded' }),
+    );
+    repository.failContributionRefund.mockImplementation(async (id) =>
+      view({ id, status: 'refund_failed' }),
+    );
+    repository.recordPaymentDiscrepancy.mockResolvedValue(undefined);
     gateway = {
       charge: jest.fn<PaymentGatewayPort['charge']>(),
       refund: jest
@@ -171,25 +183,55 @@ describe('RefundAllOrNothingCampaignUseCase', () => {
     useCase = new RefundAllOrNothingCampaignUseCase(repository, gateway);
   });
 
-  it('devuelve cada aporte en la pasarela y resume la liquidacion', async () => {
+  it('solo marca refunded tras confirmacion de pasarela; fallos quedan refund_failed', async () => {
     const result = await useCase.execute(campaignId);
 
     expect(gateway.refund).toHaveBeenCalledTimes(2);
+    expect(repository.finalizeContributionRefund).toHaveBeenCalledWith('a');
+    expect(repository.failContributionRefund).toHaveBeenCalledWith(
+      'b',
+      expect.stringMatching(/Sin referencia/),
+    );
+    expect(repository.recordPaymentDiscrepancy).toHaveBeenCalled();
     expect(result).toEqual({
       campaignId,
-      refundedCount: 2,
-      refundedAmount: 150.5,
+      refundedCount: 1,
+      refundedAmount: 100,
       expiredPending: 2,
       gatewayFailures: ['b'],
     });
   });
 
   it('no llama a la pasarela si la liquidacion no corresponde', async () => {
-    repository.refundAllOrNothingCampaign.mockRejectedValue(
+    repository.prepareAllOrNothingRefunds.mockRejectedValue(
       new ConflictException('La campana alcanzo su meta'),
     );
 
     await expect(useCase.execute(campaignId)).rejects.toThrow(ConflictException);
     expect(gateway.refund).not.toHaveBeenCalled();
+  });
+
+  it('reintento tras reembolso confirmado no vuelve a finalizar el mismo aporte', async () => {
+    gateway.refund.mockResolvedValue({ refunded: true, reference: 'SIMR-1' });
+    repository.prepareAllOrNothingRefunds.mockResolvedValue({
+      campaignId,
+      pendingRefunds: [
+        { id: 'a', amount: 100, currency: 'BOB', gatewayReference: 'SIMC-1' },
+      ],
+      expiredPending: 0,
+    });
+    repository.finalizeContributionRefund
+      .mockResolvedValueOnce(view({ id: 'a', status: 'refunded' }))
+      .mockResolvedValueOnce(view({ id: 'a', status: 'refunded' }));
+
+    await useCase.execute(campaignId);
+    repository.prepareAllOrNothingRefunds.mockResolvedValue({
+      campaignId,
+      pendingRefunds: [],
+      expiredPending: 0,
+    });
+    const second = await useCase.execute(campaignId);
+    expect(second.refundedCount).toBe(0);
+    expect(gateway.refund).toHaveBeenCalledTimes(1);
   });
 });

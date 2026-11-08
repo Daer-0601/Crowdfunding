@@ -109,7 +109,7 @@ export const AdminSettlementsPanel: FC<AdminSettlementsPanelProps> = ({ onRefund
             : ''}
           .
           {result.data.gatewayFailures.length > 0
-            ? ` La pasarela no confirmó ${result.data.gatewayFailures.length} devoluciones; revísalas en el listado de pagos.`
+            ? ` ${result.data.gatewayFailures.length} devoluciones quedaron pendientes/fallidas (no se marcaron como reembolsadas); reintenta o revísalas en conciliación.`
             : ''}
         </p>
       ) : null}

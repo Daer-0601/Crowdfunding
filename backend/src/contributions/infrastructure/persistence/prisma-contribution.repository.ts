@@ -24,7 +24,7 @@ import type {
   CreateSponsorDisputeData,
   RefundedContribution,
   SettlementCandidate,
-  SettlementResult,
+  SettlementPreparation,
   SponsorDisputeView,
   SponsorSummary,
 } from '../../application/ports/contribution.repository.port';
@@ -209,25 +209,76 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
     });
   }
 
+  public async claimForPayment(
+    id: string,
+    paymentMethod: string,
+  ): Promise<ContributionView | null> {
+    return this.run(async () => {
+      const claimed = await this.prisma.contributions.updateMany({
+        where: { id, status: 'pending' },
+        data: {
+          status: 'processing',
+          payment_method: paymentMethod,
+          updated_at: new Date(),
+        },
+      });
+      if (claimed.count === 0) {
+        return null;
+      }
+      const record = await this.prisma.contributions.findUnique({
+        where: { id },
+        include: WITH_RELATIONS,
+      });
+      if (!record) {
+        throw new NotFoundException('Aporte no encontrado');
+      }
+      return this.toView(record);
+    });
+  }
+
+  public async attachGatewayReference(
+    id: string,
+    gatewayReference: string,
+  ): Promise<ContributionView> {
+    return this.run(async () => {
+      const attached = await this.prisma.contributions.updateMany({
+        where: { id, status: 'processing' },
+        data: { gateway_reference: gatewayReference, updated_at: new Date() },
+      });
+      if (attached.count === 0) {
+        throw new ConflictException('No se pudo registrar la referencia de cobro');
+      }
+      const record = await this.prisma.contributions.findUnique({
+        where: { id },
+        include: WITH_RELATIONS,
+      });
+      if (!record) {
+        throw new NotFoundException('Aporte no encontrado');
+      }
+      return this.toView(record);
+    });
+  }
+
   /**
    * Una sola transaccion. El UPDATE condicional sobre el aporte deja ganar a
    * una sola confirmacion: una segunda solicitud espera el bloqueo de la fila,
    * la encuentra confirmada y no suma nada. El UPDATE condicional sobre la
    * recompensa hace lo mismo con el ultimo cupo. Si no hay cupo, se revierte
-   * todo y el aporte queda pendiente, sin sumar a la recaudacion.
+   * todo y el aporte queda en processing, sin sumar a la recaudacion.
    */
   public async confirmPayment(id: string, data: ConfirmPaymentData): Promise<ContributionView> {
     return this.run(() =>
       this.prisma.$transaction(async (tx) => {
         const now = new Date();
         const claimed = await tx.contributions.updateMany({
-          where: { id, status: 'pending' },
+          where: { id, status: 'processing' },
           data: {
             status: 'confirmed',
             payment_method: data.paymentMethod,
             gateway_reference: data.gatewayReference,
             paid_at: now,
             updated_at: now,
+            failure_reason: null,
           },
         });
         if (claimed.count === 0) {
@@ -274,7 +325,7 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
   public async markFailed(id: string, reason: string): Promise<ContributionView> {
     return this.run(async () => {
       await this.prisma.contributions.updateMany({
-        where: { id, status: 'pending' },
+        where: { id, status: { in: ['pending', 'processing'] } },
         data: { status: 'failed', failure_reason: reason, updated_at: new Date() },
       });
       const record = await this.prisma.contributions.findUnique({
@@ -285,6 +336,58 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
         throw new NotFoundException('Aporte no encontrado');
       }
       return this.toView(record);
+    });
+  }
+
+  public async markRefundPending(
+    id: string,
+    reason: string,
+    gatewayReference: string,
+  ): Promise<ContributionView> {
+    return this.run(async () => {
+      const updated = await this.prisma.contributions.updateMany({
+        where: { id, status: { in: ['processing', 'refund_pending'] } },
+        data: {
+          status: 'refund_pending',
+          failure_reason: reason,
+          gateway_reference: gatewayReference,
+          updated_at: new Date(),
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException('El aporte no admite marcar reembolso pendiente');
+      }
+      const record = await this.prisma.contributions.findUnique({
+        where: { id },
+        include: WITH_RELATIONS,
+      });
+      if (!record) {
+        throw new NotFoundException('Aporte no encontrado');
+      }
+      return this.toView(record);
+    });
+  }
+
+  public async recordPaymentDiscrepancy(data: {
+    contributionId: string;
+    gatewayReference: string;
+    internalAmount: number;
+    currency: string;
+    note: string;
+  }): Promise<void> {
+    return this.run(async () => {
+      await this.prisma.payment_reconciliations.create({
+        data: {
+          contribution_id: data.contributionId,
+          gateway_reference: data.gatewayReference,
+          discrepancy_type: 'missing_in_gateway',
+          internal_amount: data.internalAmount,
+          gateway_amount: null,
+          currency: data.currency,
+          status: 'pending',
+          resolution_note: data.note,
+        },
+      });
     });
   }
 
@@ -471,17 +574,24 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
         }>
       >`
         SELECT c.id AS campaign_id, c.title, c.goal_amount, c.currency, c.end_date,
-               COALESCE(SUM(ct.amount) FILTER (WHERE ct.status = 'confirmed'), 0) AS confirmed_amount,
-               COUNT(ct.id) FILTER (WHERE ct.status = 'confirmed') AS confirmed_count,
-               COUNT(ct.id) FILTER (WHERE ct.status = 'pending') AS pending_count
+               COALESCE(SUM(ct.amount) FILTER (
+                 WHERE ct.status IN ('confirmed', 'refund_pending', 'refund_failed')
+               ), 0) AS confirmed_amount,
+               COUNT(ct.id) FILTER (
+                 WHERE ct.status IN ('confirmed', 'refund_pending', 'refund_failed')
+               ) AS confirmed_count,
+               COUNT(ct.id) FILTER (WHERE ct.status IN ('pending', 'processing')) AS pending_count
         FROM campaigns c
         JOIN contributions ct ON ct.campaign_id = c.id
         WHERE c.funding_model = 'all_or_nothing'
           AND c.end_date IS NOT NULL
           AND c.end_date < CURRENT_DATE
         GROUP BY c.id, c.title, c.goal_amount, c.currency, c.end_date
-        HAVING COUNT(ct.id) FILTER (WHERE ct.status IN ('confirmed', 'pending')) > 0
-           AND COALESCE(SUM(ct.amount) FILTER (WHERE ct.status = 'confirmed'), 0) < c.goal_amount
+        HAVING (
+                 COUNT(ct.id) FILTER (WHERE ct.status IN ('confirmed', 'pending', 'processing')) > 0
+                 AND COALESCE(SUM(ct.amount) FILTER (WHERE ct.status = 'confirmed'), 0) < c.goal_amount
+               )
+            OR COUNT(ct.id) FILTER (WHERE ct.status IN ('refund_pending', 'refund_failed')) > 0
         ORDER BY c.end_date ASC`;
 
       return rows.map((row) => ({
@@ -497,10 +607,9 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
     });
   }
 
-  public async refundAllOrNothingCampaign(campaignId: string): Promise<SettlementResult> {
+  public async prepareAllOrNothingRefunds(campaignId: string): Promise<SettlementPreparation> {
     return this.run(() =>
       this.prisma.$transaction(async (tx) => {
-        // Bloquea la campana: dos liquidaciones simultaneas no pueden devolver dos veces.
         const locked = await tx.$queryRaw<
           Array<{
             funding_model: string;
@@ -527,62 +636,154 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
         const confirmed = await tx.contributions.aggregate({
           where: { campaign_id: campaignId, status: 'confirmed' },
           _sum: { amount: true },
+          _count: { _all: true },
         });
-        if (toNumber(confirmed._sum.amount) >= toNumber(campaign.goal_amount)) {
+        const openRefunds = await tx.contributions.count({
+          where: {
+            campaign_id: campaignId,
+            status: { in: ['refund_pending', 'refund_failed'] },
+          },
+        });
+        if (
+          confirmed._count._all > 0 &&
+          toNumber(confirmed._sum.amount) >= toNumber(campaign.goal_amount)
+        ) {
           throw new ConflictException('La campana alcanzo su meta: no corresponde devolver los aportes');
+        }
+        if (confirmed._count._all === 0 && openRefunds === 0) {
+          throw new ConflictException('No hay aportes pendientes de devolucion en esta campana');
         }
 
         const expiredPending = await tx.$executeRaw`
           UPDATE contributions SET status = 'expired', updated_at = now()
-          WHERE campaign_id = ${campaignId}::uuid AND status = 'pending'`;
+          WHERE campaign_id = ${campaignId}::uuid
+            AND status IN ('pending', 'processing')`;
+
+        // No marcar refunded aqui: solo refund_pending hasta evidencia de pasarela.
+        await tx.$executeRaw`
+          UPDATE contributions SET status = 'refund_pending', updated_at = now()
+          WHERE campaign_id = ${campaignId}::uuid AND status = 'confirmed'`;
+
+        await tx.$executeRaw`
+          UPDATE contributions SET status = 'refund_pending', updated_at = now()
+          WHERE campaign_id = ${campaignId}::uuid AND status = 'refund_failed'`;
 
         const rows = await tx.$queryRaw<
           Array<{
             id: string;
             amount: Prisma.Decimal;
             currency: string;
-            reward_id: string | null;
             gateway_reference: string | null;
           }>
         >`
-          UPDATE contributions SET status = 'refunded', updated_at = now()
-          WHERE campaign_id = ${campaignId}::uuid AND status = 'confirmed'
-          RETURNING id, amount, currency, reward_id, gateway_reference`;
+          SELECT id, amount, currency, gateway_reference
+          FROM contributions
+          WHERE campaign_id = ${campaignId}::uuid AND status = 'refund_pending'
+          ORDER BY created_at ASC`;
 
-        // Cada aporte devuelto libera el cupo que habia adjudicado.
-        const releasedByReward = new Map<string, number>();
-        for (const row of rows) {
-          if (row.reward_id) {
-            releasedByReward.set(row.reward_id, (releasedByReward.get(row.reward_id) ?? 0) + 1);
-          }
-        }
-        for (const [rewardId, released] of releasedByReward) {
-          await tx.$executeRaw`
-            UPDATE campaign_rewards
-            SET quantity_claimed = GREATEST(quantity_claimed - ${released}::int, 0), updated_at = now()
-            WHERE id = ${rewardId}::uuid`;
-        }
-
-        const refunded: RefundedContribution[] = rows.map((row) => ({
+        const pendingRefunds: RefundedContribution[] = rows.map((row) => ({
           id: row.id,
           amount: toNumber(row.amount),
           currency: row.currency,
           gatewayReference: row.gateway_reference,
         }));
-        const refundedAmount =
-          Math.round(refunded.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
 
-        if (refundedAmount > 0) {
-          await tx.$executeRaw`
-            UPDATE campaigns
-            SET current_amount = GREATEST(current_amount - ${refundedAmount.toFixed(2)}::numeric, 0),
-                updated_at = now()
-            WHERE id = ${campaignId}::uuid`;
-        }
-
-        return { campaignId, refunded, refundedAmount, expiredPending };
+        return { campaignId, pendingRefunds, expiredPending };
       }),
     );
+  }
+
+  public async finalizeContributionRefund(contributionId: string): Promise<ContributionView> {
+    return this.run(() =>
+      this.prisma.$transaction(async (tx) => {
+        const now = new Date();
+        const rows = await tx.$queryRaw<
+          Array<{
+            id: string;
+            campaign_id: string;
+            amount: Prisma.Decimal;
+            reward_id: string | null;
+            status: string;
+          }>
+        >`
+          UPDATE contributions
+          SET status = 'refunded', updated_at = ${now}, failure_reason = null
+          WHERE id = ${contributionId}::uuid AND status = 'refund_pending'
+          RETURNING id, campaign_id, amount, reward_id, status::text AS status`;
+
+        if (rows.length === 0) {
+          const existing = await tx.contributions.findUnique({
+            where: { id: contributionId },
+            include: WITH_RELATIONS,
+          });
+          if (!existing) {
+            throw new NotFoundException('Aporte no encontrado');
+          }
+          if (existing.status === 'refunded') {
+            return this.toView(existing);
+          }
+          throw new ConflictException('El aporte no esta pendiente de confirmacion de reembolso');
+        }
+
+        const row = rows[0];
+        if (row.reward_id) {
+          await tx.$executeRaw`
+            UPDATE campaign_rewards
+            SET quantity_claimed = GREATEST(quantity_claimed - 1, 0), updated_at = now()
+            WHERE id = ${row.reward_id}::uuid`;
+        }
+
+        const amount = toNumber(row.amount);
+        await tx.$executeRaw`
+          UPDATE campaigns
+          SET current_amount = GREATEST(current_amount - ${amount.toFixed(2)}::numeric, 0),
+              updated_at = now()
+          WHERE id = ${row.campaign_id}::uuid`;
+
+        const record = await tx.contributions.findUniqueOrThrow({
+          where: { id: contributionId },
+          include: WITH_RELATIONS,
+        });
+        return this.toView(record);
+      }),
+    );
+  }
+
+  public async failContributionRefund(
+    contributionId: string,
+    reason: string,
+  ): Promise<ContributionView> {
+    return this.run(async () => {
+      const updated = await this.prisma.contributions.updateMany({
+        where: { id: contributionId, status: 'refund_pending' },
+        data: {
+          status: 'refund_failed',
+          failure_reason: reason,
+          updated_at: new Date(),
+        },
+      });
+      if (updated.count === 0) {
+        const existing = await this.prisma.contributions.findUnique({
+          where: { id: contributionId },
+          include: WITH_RELATIONS,
+        });
+        if (!existing) {
+          throw new NotFoundException('Aporte no encontrado');
+        }
+        if (existing.status === 'refund_failed') {
+          return this.toView(existing);
+        }
+        throw new ConflictException('El aporte no esta pendiente de reembolso');
+      }
+      const record = await this.prisma.contributions.findUnique({
+        where: { id: contributionId },
+        include: WITH_RELATIONS,
+      });
+      if (!record) {
+        throw new NotFoundException('Aporte no encontrado');
+      }
+      return this.toView(record);
+    });
   }
 
   private toDisputeView(record: {

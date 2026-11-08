@@ -487,10 +487,16 @@ model dispute_messages {
 
 enum contribution_status {
   pending
+  /// Cobro reclamado / en curso: evita cargos concurrentes al mismo aporte.
+  processing
   confirmed
   expired
   failed
+  /// Reembolso pedido a la pasarela; aun no hay confirmacion definitiva.
+  refund_pending
   refunded
+  /// La pasarela no confirmo el reembolso; permite reintento/conciliacion.
+  refund_failed
   cancelled
 }
 
