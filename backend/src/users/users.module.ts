@@ -41,6 +41,10 @@ import { NotificationsModule } from '../notifications/notifications.module';
 @Module({
   imports: [
     NotificationsModule,
+    // In-memory throttling: correcto en una sola instancia. Con varias
+    // réplicas los contadores no se comparten; haría falta un store Redis
+    // (o equivalente) coordinado. No se introduce Redis mientras el despliegue
+    // sea single-instance.
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({

@@ -143,7 +143,7 @@ describe('CreateSponsorDisputeUseCase', () => {
 
   it('reintenta con otro codigo si el generado ya existia', async () => {
     repository.createSponsorDispute
-      .mockRejectedValueOnce(new ConflictException('codigo repetido'))
+      .mockRejectedValueOnce(new ConflictException('El codigo de disputa ya existe'))
       .mockImplementationOnce(async (data) => dispute({ code: data.code }));
 
     await report();

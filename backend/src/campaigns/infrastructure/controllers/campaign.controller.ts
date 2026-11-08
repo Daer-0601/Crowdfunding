@@ -182,10 +182,17 @@ export class CampaignController {
   @Get()
   public async findAll(
     @Query() query: FilterCampaignsHttpDto,
-  ): Promise<CampaignResponseDto[]> {
+  ): Promise<{
+    items: CampaignResponseDto[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
     return this.getCampaignsUseCase.execute({
       category: query.category,
       status: 'published',
+      page: query.page,
+      limit: query.limit,
     });
   }
 

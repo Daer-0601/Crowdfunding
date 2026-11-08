@@ -57,6 +57,7 @@ describe('Campaign plan use cases', () => {
         .fn<() => Promise<CampaignAccess | null>>()
         .mockImplementation(async () => accessOf(campaign)),
       findAll: jest.fn(),
+      findPage: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),

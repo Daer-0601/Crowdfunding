@@ -537,9 +537,6 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
       });
       return this.toDisputeView(record);
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('El codigo de disputa ya existe');
-      }
       throw toPersistenceUnavailable(error);
     }
   }

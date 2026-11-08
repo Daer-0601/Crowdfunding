@@ -467,6 +467,8 @@ model disputes {
 
   @@index([status], map: "idx_disputes_status")
   @@index([campaign_id], map: "idx_disputes_campaign_id")
+  /// Unique parcial (open/in_review por contribution_id): ver
+  /// backend/prisma/sql/disputes/01_one_open_dispute_per_contribution.sql
 }
 
 /// Hilo de mensajes de un caso ("Informacion del Caso" en el Figma).

@@ -26,6 +26,7 @@ describe('CreateCampaignUpdateUseCase', () => {
       findAccessById: jest.fn(),
       save: jest.fn(),
       findAll: jest.fn(),
+      findPage: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),

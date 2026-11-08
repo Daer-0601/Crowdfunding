@@ -192,6 +192,8 @@ describe('CampaignController', () => {
     expect(getCampaignsUseCase.execute).toHaveBeenCalledWith({
       category: 'ambiental',
       status: 'published',
+      page: undefined,
+      limit: undefined,
     });
   });
 

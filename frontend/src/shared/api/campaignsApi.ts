@@ -236,9 +236,21 @@ export const campaignsApi = {
     return data;
   },
 
-  async listPublic(category?: string): Promise<CampaignResponse[]> {
-    const { data } = await apiClient.get<CampaignResponse[]>('/campaigns', {
-      params: category ? { category } : undefined,
+  async listPublic(
+    category?: string,
+    options?: { page?: number; limit?: number },
+  ): Promise<{ items: CampaignResponse[]; total: number; page: number; limit: number }> {
+    const { data } = await apiClient.get<{
+      items: CampaignResponse[];
+      total: number;
+      page: number;
+      limit: number;
+    }>('/campaigns', {
+      params: {
+        ...(category ? { category } : {}),
+        ...(options?.page ? { page: options.page } : {}),
+        ...(options?.limit ? { limit: options.limit } : {}),
+      },
     });
     return data;
   },
