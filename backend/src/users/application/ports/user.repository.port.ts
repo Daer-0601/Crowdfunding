@@ -23,4 +23,6 @@ export interface UserRepositoryPort {
   findAll(criteria?: UserFilterCriteria): Promise<PaginatedUsersResult>;
   update(user: User): Promise<User>;
   delete(id: string): Promise<void>;
+  /** Increments JWT session version; returns the new version. */
+  bumpTokenVersion(userId: string): Promise<number>;
 }

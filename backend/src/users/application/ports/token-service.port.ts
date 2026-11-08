@@ -11,6 +11,8 @@ export interface TokenPayload {
   email: string;
   role: string;
   kycStatus: string;
+  /** Token generation; must match user_token_version.version. */
+  tv?: number;
 }
 
 export interface TokenServicePort {

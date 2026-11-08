@@ -91,17 +91,26 @@ export class PrismaUserRepository implements UserRepositoryPort {
       }),
     ]);
 
-    const flags = await this.prisma.user_must_change_password.findMany({
-      where: { user_id: { in: records.map((r) => r.id) } },
-      select: { user_id: true },
-    });
+    const userIds = records.map((r) => r.id);
+    const [flags, versions] = await Promise.all([
+      this.prisma.user_must_change_password.findMany({
+        where: { user_id: { in: userIds } },
+        select: { user_id: true },
+      }),
+      this.prisma.user_token_version.findMany({
+        where: { user_id: { in: userIds } },
+        select: { user_id: true, version: true },
+      }),
+    ]);
     const flagSet = new Set(flags.map((f) => f.user_id));
+    const versionMap = new Map(versions.map((v) => [v.user_id, v.version]));
 
     return {
       users: records.map((record: PrismaUserModel) =>
         PrismaUserMapper.toDomain({
           ...record,
           must_change_password: flagSet.has(record.id),
+          token_version: versionMap.get(record.id) ?? 0,
         }),
       ),
       total,
@@ -123,18 +132,42 @@ export class PrismaUserRepository implements UserRepositoryPort {
 
   public async delete(id: string): Promise<void> {
     await this.prisma.user_must_change_password.deleteMany({ where: { user_id: id } });
+    await this.prisma.user_token_version.deleteMany({ where: { user_id: id } });
     await this.prisma.users.delete({
       where: { id },
     });
   }
 
-  private async toDomainWithFlag(record: PrismaUserModel): Promise<User> {
-    const flag = await this.prisma.user_must_change_password.findUnique({
-      where: { user_id: record.id },
+  public async bumpTokenVersion(userId: string): Promise<number> {
+    const existing = await this.prisma.user_token_version.findUnique({
+      where: { user_id: userId },
     });
+    if (!existing) {
+      const created = await this.prisma.user_token_version.create({
+        data: { user_id: userId, version: 1 },
+      });
+      return created.version;
+    }
+    const updated = await this.prisma.user_token_version.update({
+      where: { user_id: userId },
+      data: { version: existing.version + 1 },
+    });
+    return updated.version;
+  }
+
+  private async toDomainWithFlag(record: PrismaUserModel): Promise<User> {
+    const [flag, tokenVersion] = await Promise.all([
+      this.prisma.user_must_change_password.findUnique({
+        where: { user_id: record.id },
+      }),
+      this.prisma.user_token_version.findUnique({
+        where: { user_id: record.id },
+      }),
+    ]);
     return PrismaUserMapper.toDomain({
       ...record,
       must_change_password: Boolean(flag),
+      token_version: tokenVersion?.version ?? 0,
     });
   }
 

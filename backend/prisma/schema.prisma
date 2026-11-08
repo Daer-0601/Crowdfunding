@@ -243,6 +243,16 @@ model user_must_change_password {
   @@map("user_must_change_password")
 }
 
+/// Versión de sesión JWT (tabla auxiliar: el rol app no puede ALTER users).
+/// Se incrementa al cambiar o recuperar la contraseña para invalidar tokens previos.
+model user_token_version {
+  user_id    String   @id @db.Uuid
+  version    Int      @default(0)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("user_token_version")
+}
+
 model campaign_bookmarks {
   id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id     String        @db.Uuid

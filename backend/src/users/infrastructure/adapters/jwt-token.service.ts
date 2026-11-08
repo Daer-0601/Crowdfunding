@@ -17,6 +17,7 @@ export class JwtTokenService implements TokenServicePort {
       email: user.getEmail(),
       role: user.getRole().getValue(),
       kycStatus: user.getKycStatus().getValue(),
+      tv: user.getTokenVersion(),
     };
 
     const accessToken = await this.jwtService.signAsync(payload, {

@@ -64,6 +64,20 @@ export class ResetPasswordUseCase {
       await tx.user_must_change_password.deleteMany({
         where: { user_id: user.id },
       });
+      // Invalidate JWTs issued before this password reset.
+      const existing = await tx.user_token_version.findUnique({
+        where: { user_id: user.id },
+      });
+      if (!existing) {
+        await tx.user_token_version.create({
+          data: { user_id: user.id, version: 1 },
+        });
+      } else {
+        await tx.user_token_version.update({
+          where: { user_id: user.id },
+          data: { version: existing.version + 1 },
+        });
+      }
     });
     return {
       success: true,

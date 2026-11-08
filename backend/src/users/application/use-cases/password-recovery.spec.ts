@@ -37,6 +37,7 @@ describe('Password recovery', () => {
       status,
       email: 'user@example.test',
       full_name: 'Test User',
+      tokenVersion: 0,
     };
     let flag = true;
     const db = {
@@ -61,6 +62,21 @@ describe('Password recovery', () => {
         deleteMany: jest.fn(async () => {
           flag = false;
           return { count: 1 };
+        }),
+      },
+      user_token_version: {
+        findUnique: jest.fn(async () =>
+          state.tokenVersion > 0
+            ? { user_id: id, version: state.tokenVersion }
+            : null,
+        ),
+        create: jest.fn(async () => {
+          state.tokenVersion = 1;
+          return { user_id: id, version: 1 };
+        }),
+        update: jest.fn(async () => {
+          state.tokenVersion += 1;
+          return { user_id: id, version: state.tokenVersion };
         }),
       },
       $transaction: async (work: (tx: unknown) => Promise<void>) => work(db),
@@ -155,7 +171,7 @@ describe('Password recovery', () => {
     expect(db.users.findUnique).not.toHaveBeenCalled();
   });
 
-  it('updates the password, clears the temporary flag and rejects reuse', async () => {
+  it('updates the password, clears the temporary flag, bumps token version and rejects reuse', async () => {
     const { db, state, hasFlag } = database(
       await hasher.hash('OldPassword123'),
     );
@@ -171,6 +187,8 @@ describe('Password recovery', () => {
       false,
     );
     expect(hasFlag()).toBe(false);
+    expect(state.tokenVersion).toBe(1);
+    expect(db.user_token_version.create).toHaveBeenCalled();
     await expect(
       reset.execute({ token, newPassword: 'OtherPassword789' }),
     ).rejects.toBeInstanceOf(BadRequestException);

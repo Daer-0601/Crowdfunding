@@ -125,8 +125,14 @@ export const usersApi = {
     avatarUrl?: string | null;
     currentPassword?: string;
     newPassword?: string;
-  }): Promise<UserDto> {
-    const { data } = await apiClient.patch<UserDto>('/users/me', payload);
+  }): Promise<UserDto & { accessToken?: string }> {
+    const { data } = await apiClient.patch<UserDto & { accessToken?: string }>(
+      '/users/me',
+      payload,
+    );
+    if (data.accessToken) {
+      localStorage.setItem('brotar_access_token', data.accessToken);
+    }
     return data;
   },
 };

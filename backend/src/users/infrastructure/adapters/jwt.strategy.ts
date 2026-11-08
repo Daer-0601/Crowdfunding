@@ -14,6 +14,7 @@ export interface AuthenticatedUser {
   email: string;
   role: string;
   kycStatus: string;
+  mustChangePassword: boolean;
   getOwnerProfile: () => OwnerUserResponseDto;
 }
 
@@ -35,6 +36,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user || !user.isActive()) {
       throw new UnauthorizedException('La cuenta no está disponible.');
     }
+    const tokenVersion = payload.tv ?? 0;
+    if (tokenVersion !== user.getTokenVersion()) {
+      throw new UnauthorizedException('Token inválido o expirado.');
+    }
     return {
       // Reuse only this request's verified snapshot; no cross-request cache.
       getOwnerProfile: () => UserDtoMapper.toOwnerResponseDto(user),
@@ -42,6 +47,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       email: user.getEmail(),
       role: user.getRole().getValue(),
       kycStatus: user.getKycStatus().getValue(),
+      mustChangePassword: user.getMustChangePassword(),
     };
   }
 }
