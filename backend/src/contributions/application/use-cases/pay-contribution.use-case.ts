@@ -64,14 +64,20 @@ export class PayContributionUseCase {
     if (contribution.status === 'confirmed') {
       throw new BadRequestException('Este aporte ya fue procesado');
     }
-    if (contribution.status === 'processing') {
-      throw new ConflictException(
-        'Este aporte ya tiene un cobro en curso. Espera un momento e intenta de nuevo si no se confirma.',
-      );
-    }
     if (contribution.status === 'refund_pending' || contribution.status === 'refund_failed') {
       throw new ConflictException(
         'Este aporte tiene un reembolso pendiente de conciliacion y no puede cobrarse de nuevo.',
+      );
+    }
+
+    // Recuperacion: cobro ya registrado pero confirmacion local interrumpida.
+    if (contribution.status === 'processing' && contribution.gatewayReference) {
+      const method = (contribution.paymentMethod as PaymentMethod | null) ?? command.method;
+      return this.resumeLocalConfirmation(contribution, method);
+    }
+    if (contribution.status === 'processing') {
+      throw new ConflictException(
+        'Este aporte ya tiene un cobro en curso. Espera un momento e intenta de nuevo si no se confirma.',
       );
     }
     if (contribution.status !== 'pending') {
@@ -142,6 +148,31 @@ export class PayContributionUseCase {
       return { approved: true, contribution: confirmed };
     } catch (error) {
       return this.compensateFailedConfirmation(contribution, chargeResult.reference, error);
+    }
+  }
+
+  /**
+   * Reanuda la confirmacion local cuando ya existe referencia de cobro.
+   * No vuelve a llamar a charge: evita un segundo intento de cobro tras un crash.
+   */
+  private async resumeLocalConfirmation(
+    contribution: ContributionView,
+    method: PaymentMethod,
+  ): Promise<PayContributionResult> {
+    const reference = contribution.gatewayReference;
+    if (!reference) {
+      throw new ConflictException(
+        'Este aporte ya tiene un cobro en curso. Espera un momento e intenta de nuevo si no se confirma.',
+      );
+    }
+    try {
+      const confirmed = await this.contributionRepository.confirmPayment(contribution.id, {
+        paymentMethod: method,
+        gatewayReference: reference,
+      });
+      return { approved: true, contribution: confirmed };
+    } catch (error) {
+      return this.compensateFailedConfirmation(contribution, reference, error);
     }
   }
 

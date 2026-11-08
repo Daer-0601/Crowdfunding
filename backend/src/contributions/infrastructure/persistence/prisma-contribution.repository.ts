@@ -630,6 +630,19 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
           throw new BadRequestException('La campana todavia no cerro su periodo de recaudacion');
         }
 
+        const stuckProcessingWithoutRef = await tx.contributions.count({
+          where: {
+            campaign_id: campaignId,
+            status: 'processing',
+            gateway_reference: null,
+          },
+        });
+        if (stuckProcessingWithoutRef > 0) {
+          throw new ConflictException(
+            'Hay aportes en processing sin referencia de cobro. Conciliacion manual requerida antes de liquidar.',
+          );
+        }
+
         const confirmed = await tx.contributions.aggregate({
           where: { campaign_id: campaignId, status: 'confirmed' },
           _sum: { amount: true },
@@ -641,20 +654,29 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
             status: { in: ['refund_pending', 'refund_failed'] },
           },
         });
+        const chargedUnconfirmed = await tx.contributions.count({
+          where: {
+            campaign_id: campaignId,
+            status: 'processing',
+            gateway_reference: { not: null },
+          },
+        });
         if (
           confirmed._count._all > 0 &&
           toNumber(confirmed._sum.amount) >= toNumber(campaign.goal_amount)
         ) {
           throw new ConflictException('La campana alcanzo su meta: no corresponde devolver los aportes');
         }
-        if (confirmed._count._all === 0 && openRefunds === 0) {
+        if (confirmed._count._all === 0 && openRefunds === 0 && chargedUnconfirmed === 0) {
           throw new ConflictException('No hay aportes pendientes de devolucion en esta campana');
         }
 
+        // Solo pending (nunca cobrados). processing con referencia NO se expira:
+        // ya hubo cobro y debe entrar al circuito de reembolso.
         const expiredPending = await tx.$executeRaw`
           UPDATE contributions SET status = 'expired', updated_at = now()
           WHERE campaign_id = ${campaignId}::uuid
-            AND status IN ('pending', 'processing')`;
+            AND status = 'pending'`;
 
         // No marcar refunded aqui: solo refund_pending hasta evidencia de pasarela.
         await tx.$executeRaw`
@@ -663,8 +685,13 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
 
         await tx.$executeRaw`
           UPDATE contributions SET status = 'refund_pending', updated_at = now()
-          WHERE campaign_id = ${campaignId}::uuid AND status = 'refund_failed'`;
+          WHERE campaign_id = ${campaignId}::uuid
+            AND status = 'processing'
+            AND gateway_reference IS NOT NULL`;
 
+        await tx.$executeRaw`
+          UPDATE contributions SET status = 'refund_pending', updated_at = now()
+          WHERE campaign_id = ${campaignId}::uuid AND status = 'refund_failed'`;
         const rows = await tx.$queryRaw<
           Array<{
             id: string;
@@ -701,12 +728,13 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
             amount: Prisma.Decimal;
             reward_id: string | null;
             status: string;
+            paid_at: Date | null;
           }>
         >`
           UPDATE contributions
           SET status = 'refunded', updated_at = ${now}, failure_reason = null
           WHERE id = ${contributionId}::uuid AND status = 'refund_pending'
-          RETURNING id, campaign_id, amount, reward_id, status::text AS status`;
+          RETURNING id, campaign_id, amount, reward_id, status::text AS status, paid_at`;
 
         if (rows.length === 0) {
           const existing = await tx.contributions.findUnique({
@@ -723,19 +751,23 @@ export class PrismaContributionRepository implements ContributionRepositoryPort 
         }
 
         const row = rows[0];
-        if (row.reward_id) {
-          await tx.$executeRaw`
-            UPDATE campaign_rewards
-            SET quantity_claimed = GREATEST(quantity_claimed - 1, 0), updated_at = now()
-            WHERE id = ${row.reward_id}::uuid`;
-        }
+        // Solo deshacer ledger si el aporte llego a confirmed (paid_at).
+        // processing cobrado sin confirmacion local nunca incremento cupo/recaudacion.
+        if (row.paid_at) {
+          if (row.reward_id) {
+            await tx.$executeRaw`
+              UPDATE campaign_rewards
+              SET quantity_claimed = GREATEST(quantity_claimed - 1, 0), updated_at = now()
+              WHERE id = ${row.reward_id}::uuid`;
+          }
 
-        const amount = toNumber(row.amount);
-        await tx.$executeRaw`
-          UPDATE campaigns
-          SET current_amount = GREATEST(current_amount - ${amount.toFixed(2)}::numeric, 0),
-              updated_at = now()
-          WHERE id = ${row.campaign_id}::uuid`;
+          const amount = toNumber(row.amount);
+          await tx.$executeRaw`
+            UPDATE campaigns
+            SET current_amount = GREATEST(current_amount - ${amount.toFixed(2)}::numeric, 0),
+                updated_at = now()
+            WHERE id = ${row.campaign_id}::uuid`;
+        }
 
         const record = await tx.contributions.findUniqueOrThrow({
           where: { id: contributionId },

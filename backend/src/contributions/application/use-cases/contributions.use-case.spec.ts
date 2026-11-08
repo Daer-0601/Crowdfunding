@@ -370,5 +370,63 @@ describe('Contribution use cases with rewards', () => {
       await expect(pay({ status: 'confirmed' })).rejects.toThrow(BadRequestException);
       expect(chargeCalls).toBe(1);
     });
+
+    it('reanuda confirmacion local si processing ya tiene gatewayReference sin cobrar de nuevo', async () => {
+      repository.findById.mockResolvedValue(
+        view({
+          status: 'processing',
+          gatewayReference: 'SIM-RESUME-1',
+          paymentMethod: 'qr',
+        }),
+      );
+      repository.confirmPayment.mockResolvedValue(
+        view({ status: 'confirmed', gatewayReference: 'SIM-RESUME-1' }),
+      );
+
+      const result = await useCase.execute({
+        contributionId: view().id,
+        sponsorUserId: sponsorId,
+        method: 'qr',
+      });
+
+      expect(result.approved).toBe(true);
+      expect(gateway.charge).not.toHaveBeenCalled();
+      expect(repository.claimForPayment).not.toHaveBeenCalled();
+      expect(repository.confirmPayment).toHaveBeenCalledWith(view().id, {
+        paymentMethod: 'qr',
+        gatewayReference: 'SIM-RESUME-1',
+      });
+    });
+
+    it('en resume conserva el paymentMethod del claim, no el del request actual', async () => {
+      repository.findById.mockResolvedValue(
+        view({
+          status: 'processing',
+          gatewayReference: 'SIM-RESUME-2',
+          paymentMethod: 'qr',
+        }),
+      );
+      repository.confirmPayment.mockResolvedValue(
+        view({ status: 'confirmed', gatewayReference: 'SIM-RESUME-2', paymentMethod: 'qr' }),
+      );
+
+      await useCase.execute({
+        contributionId: view().id,
+        sponsorUserId: sponsorId,
+        method: 'card',
+      });
+
+      expect(repository.confirmPayment).toHaveBeenCalledWith(view().id, {
+        paymentMethod: 'qr',
+        gatewayReference: 'SIM-RESUME-2',
+      });
+    });
+
+    it('rechaza processing sin referencia para no generar un segundo cobro concurrente', async () => {
+      await expect(pay({ status: 'processing', gatewayReference: null })).rejects.toThrow(
+        ConflictException,
+      );
+      expect(gateway.charge).not.toHaveBeenCalled();
+    });
   });
 });

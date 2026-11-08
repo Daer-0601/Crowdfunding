@@ -18,8 +18,10 @@ export interface RefundSettlementResult {
 /**
  * Liquidacion todo-o-nada:
  * 1. Prepara aportes en refund_pending (sin liberar cupos ni descontar recaudacion).
+ *    Incluye confirmed y processing con gateway_reference; no expira cobros en curso.
  * 2. Pide el reembolso a la pasarela.
- * 3. Solo con confirmacion de pasarela pasa a refunded (libera cupo/recaudacion).
+ * 3. Solo con confirmacion de pasarela pasa a refunded; el ledger (cupo/recaudacion)
+ *    solo se deshace si el aporte habia sido confirmed (paid_at).
  * 4. Si la pasarela falla, queda refund_failed — nunca se informa como reembolsado.
  *
  * Limitacion: el puerto actual no consulta el estado remoto de una operacion;

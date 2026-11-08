@@ -211,6 +211,18 @@ describe('RefundAllOrNothingCampaignUseCase', () => {
     expect(gateway.refund).not.toHaveBeenCalled();
   });
 
+  it('no liquida si hay processing sin referencia de cobro (conciliacion previa)', async () => {
+    repository.prepareAllOrNothingRefunds.mockRejectedValue(
+      new ConflictException(
+        'Hay aportes en processing sin referencia de cobro. Conciliacion manual requerida antes de liquidar.',
+      ),
+    );
+
+    await expect(useCase.execute(campaignId)).rejects.toThrow(/processing sin referencia/);
+    expect(gateway.refund).not.toHaveBeenCalled();
+    expect(repository.finalizeContributionRefund).not.toHaveBeenCalled();
+  });
+
   it('reintento tras reembolso confirmado no vuelve a finalizar el mismo aporte', async () => {
     gateway.refund.mockResolvedValue({ refunded: true, reference: 'SIMR-1' });
     repository.prepareAllOrNothingRefunds.mockResolvedValue({

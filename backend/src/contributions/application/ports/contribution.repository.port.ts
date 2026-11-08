@@ -252,13 +252,16 @@ export interface ContributionRepositoryPort {
   // --------------------------------------- Liquidacion de campanas todo-o-nada
   listAllOrNothingSettlementCandidates(): Promise<SettlementCandidate[]>;
   /**
-   * Prepara la liquidacion: vence pendientes, pasa confirmed/refund_failed a
-   * refund_pending. No marca refunded ni libera cupos hasta confirmacion de pasarela.
+   * Prepara la liquidacion: vence solo pending (nunca cobrados); pasa
+   * confirmed/processing-con-referencia/refund_failed a refund_pending.
+   * Bloquea si hay processing sin gateway_reference. No marca refunded ni
+   * libera cupos hasta confirmacion de pasarela.
    */
   prepareAllOrNothingRefunds(campaignId: string): Promise<SettlementPreparation>;
   /**
-   * Confirma un reembolso individual tras evidencia de la pasarela:
-   * libera cupo y descuenta recaudacion. Idempotente si ya esta refunded.
+   * Confirma un reembolso individual tras evidencia de la pasarela.
+   * Solo libera cupo y descuenta recaudacion si el aporte tenia paid_at
+   * (llego a confirmed). Idempotente si ya esta refunded.
    */
   finalizeContributionRefund(contributionId: string): Promise<ContributionView>;
   /** Marca refund_pending → refund_failed sin liberar cupos ni descontar recaudacion. */
