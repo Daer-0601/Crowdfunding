@@ -8,6 +8,12 @@ export class GetOrganizationByIdUseCase {
   constructor(private readonly prisma: PrismaService) {}
 
   public async execute(orgId: string, currentUserId?: string): Promise<OrganizationResponseDto> {
+    // Private org details (members, emails, invite code) require an authenticated member.
+    // Missing membership returns the same 404 as an unknown id to avoid existence leaks.
+    if (!currentUserId) {
+      throw new NotFoundException('Organización no encontrada');
+    }
+
     const org = await this.prisma.organizations.findUnique({
       where: { id: orgId },
       include: {
@@ -46,9 +52,10 @@ export class GetOrganizationByIdUseCase {
       }
     }
 
-    const myMembership = currentUserId
-      ? org.organization_members.find((m) => m.user_id === currentUserId)
-      : undefined;
+    const myMembership = org.organization_members.find((m) => m.user_id === currentUserId);
+    if (!myMembership) {
+      throw new NotFoundException('Organización no encontrada');
+    }
 
     const inviteCode = `BROTAR-${org.id.substring(0, 6).toUpperCase()}`;
 
@@ -72,7 +79,7 @@ export class GetOrganizationByIdUseCase {
       inviteCode,
       inviteLink: `/organizaciones/unirse?codigo=${inviteCode}`,
       createdAt: org.created_at.toISOString(),
-      myRole: myMembership?.role_in_org,
+      myRole: myMembership.role_in_org,
       membersCount: members.length,
       members,
       campaignsCount: org.campaigns.length,

@@ -1,20 +1,48 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import type { JoinOrganizationDto, OrganizationResponseDto } from '../dto/organization.dto';
+
+/**
+ * Invite codes are derived as `BROTAR-` + first 6 hex chars of the organization id
+ * (see create/get organization use cases). There is no stored invite token, expiry,
+ * or revocation model yet — matching must be exact against that derived code,
+ * the full organization id, or the exact tax id.
+ */
+export function normalizeInviteInput(code: string): {
+  rawUpper: string;
+  compact: string;
+  token: string;
+} {
+  const rawUpper = code.trim().toUpperCase();
+  const compact = rawUpper.replace(/[\s_-]+/g, '');
+  const token = compact.replace(/^(BROTAR|TEAM)/, '');
+  return { rawUpper, compact, token };
+}
+
+export function organizationMatchesInviteCode(
+  org: { id: string; tax_id: string },
+  input: { compact: string; token: string },
+): boolean {
+  const inviteToken = org.id.substring(0, 6).toUpperCase();
+  const orgIdCompact = org.id.replace(/[\s-]+/g, '').toUpperCase();
+  const taxCompact = org.tax_id.replace(/[\s-]+/g, '').toUpperCase();
+
+  return (
+    input.token === inviteToken ||
+    input.compact === orgIdCompact ||
+    input.compact === taxCompact ||
+    input.token === taxCompact
+  );
+}
 
 @Injectable()
 export class JoinOrganizationByCodeUseCase {
   constructor(private readonly prisma: PrismaService) {}
 
   public async execute(userId: string, dto: JoinOrganizationDto): Promise<OrganizationResponseDto> {
-    const rawCode = dto.code.trim().toUpperCase();
-    const cleanPrefix = rawCode
-      .replace(/^BROTAR[-_\s]*/i, '')
-      .replace(/^TEAM[-_\s]*/i, '')
-      .replace(/[\s-]+/g, '')
-      .trim();
+    const normalized = normalizeInviteInput(dto.code);
 
-    // 1. Search for organization by prefix of ID, exact ID, or taxId
+    // Exact match only — no prefix / startsWith acceptance.
     const allOrgs = await this.prisma.organizations.findMany({
       include: {
         organization_members: {
@@ -37,22 +65,7 @@ export class JoinOrganizationByCodeUseCase {
       },
     });
 
-    const targetOrg = allOrgs.find((org) => {
-      const orgPrefix = org.id.substring(0, 6).toUpperCase();
-      const orgCleanId = org.id.replace(/[\s-]+/g, '').toUpperCase();
-      const orgTax = org.tax_id.replace(/[\s-]+/g, '').toUpperCase();
-      const rawClean = rawCode.replace(/[\s-]+/g, '');
-
-      return (
-        orgPrefix === cleanPrefix ||
-        orgPrefix.startsWith(cleanPrefix) ||
-        cleanPrefix.startsWith(orgPrefix) ||
-        orgCleanId === rawClean ||
-        orgCleanId.startsWith(rawClean) ||
-        orgTax === rawClean ||
-        orgTax === cleanPrefix
-      );
-    });
+    const targetOrg = allOrgs.find((org) => organizationMatchesInviteCode(org, normalized));
 
     if (!targetOrg) {
       throw new NotFoundException('Código de invitación no válido o la organización no existe');
@@ -63,7 +76,6 @@ export class JoinOrganizationByCodeUseCase {
     let myRole = existingMembership?.role_in_org;
 
     if (!existingMembership) {
-      // Add member
       await this.prisma.organization_members.create({
         data: {
           organization_id: targetOrg.id,
@@ -74,7 +86,6 @@ export class JoinOrganizationByCodeUseCase {
       myRole = 'member';
     }
 
-    // Re-fetch updated members
     const updatedMembers = await this.prisma.organization_members.findMany({
       where: { organization_id: targetOrg.id },
       include: {
