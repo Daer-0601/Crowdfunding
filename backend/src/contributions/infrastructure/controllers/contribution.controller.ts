@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -54,7 +55,7 @@ export class ContributionController {
 
   /** Resumen publico de apoyo de una campana, incluidos los cupos tomados. */
   @Get('campaign/:campaignId/summary')
-  public async getCampaignSummary(@Param('campaignId') campaignId: string) {
+  public async getCampaignSummary(@Param('campaignId', new ParseUUIDPipe()) campaignId: string) {
     return this.getCampaignSupportSummaryUseCase.execute(campaignId);
   }
 
@@ -96,7 +97,7 @@ export class ContributionController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   public async pay(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: PayContributionHttpDto,
     @CurrentUser('id') sponsorUserId: string,
   ) {
@@ -111,7 +112,7 @@ export class ContributionController {
   @Patch(':id/cancel')
   @UseGuards(JwtAuthGuard)
   public async cancel(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser('id') sponsorUserId: string,
   ) {
     return this.cancelContributionUseCase.execute(id, sponsorUserId);
@@ -146,7 +147,7 @@ export class ContributionController {
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   public async getOne(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser('id') sponsorUserId: string,
   ) {
     return this.getMyContributionUseCase.execute(id, sponsorUserId);

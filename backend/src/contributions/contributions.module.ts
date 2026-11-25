@@ -3,7 +3,7 @@ import { UsersModule } from '../users/users.module';
 import { CONTRIBUTION_REPOSITORY_PORT } from './application/ports/contribution.repository.port';
 import { PAYMENT_GATEWAY_PORT } from './application/ports/payment-gateway.port';
 import { PrismaContributionRepository } from './infrastructure/persistence/prisma-contribution.repository';
-import { SimulatedPaymentGateway } from './infrastructure/adapters/simulated-payment.gateway';
+import { createConfiguredPaymentGateway } from './infrastructure/adapters/simulated-payment.gateway';
 import { CreateContributionUseCase } from './application/use-cases/create-contribution.use-case';
 import { PayContributionUseCase } from './application/use-cases/pay-contribution.use-case';
 import { ListMyContributionsUseCase } from './application/use-cases/list-my-contributions.use-case';
@@ -29,7 +29,7 @@ import { SettlementController } from './infrastructure/controllers/settlement.co
     {
       // Cuando exista una pasarela real, se cambia solo este adaptador.
       provide: PAYMENT_GATEWAY_PORT,
-      useClass: SimulatedPaymentGateway,
+      useFactory: createConfiguredPaymentGateway,
     },
     CreateContributionUseCase,
     PayContributionUseCase,

@@ -1,0 +1,247 @@
+[
+  {
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "expected": 200,
+    "ms": 59,
+    "headers": {
+      "X-Powered-By": "Express"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/docs-json",
+    "status": 200,
+    "expected": 200,
+    "ms": 11,
+    "headers": {
+      "X-Powered-By": "Express"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/home",
+    "status": 200,
+    "expected": 200,
+    "ms": 1193,
+    "headers": {
+      "X-Powered-By": "Express"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/catalog?limit=2",
+    "status": 200,
+    "expected": 200,
+    "ms": 426,
+    "headers": {
+      "X-Powered-By": "Express"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/catalog?limit=0",
+    "status": 400,
+    "expected": 400,
+    "ms": 26,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": [
+        "limit must not be less than 1"
+      ],
+      "error": "Bad Request",
+      "statusCode": 400
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/catalog?cursor=invalid",
+    "status": 400,
+    "expected": 400,
+    "ms": 22,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": [
+        "cursor must be a UUID"
+      ],
+      "error": "Bad Request",
+      "statusCode": 400
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/feed",
+    "status": 200,
+    "expected": 200,
+    "ms": 619,
+    "headers": {
+      "X-Powered-By": "Express"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/stories",
+    "status": 200,
+    "expected": 200,
+    "ms": 591,
+    "headers": {
+      "X-Powered-By": "Express"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/suggested",
+    "status": 200,
+    "expected": 200,
+    "ms": 589,
+    "headers": {
+      "X-Powered-By": "Express"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/not-a-uuid",
+    "status": 400,
+    "expected": 400,
+    "ms": 26,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Validation failed (uuid is expected)",
+      "error": "Bad Request",
+      "statusCode": 400
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/users",
+    "status": 401,
+    "expected": 401,
+    "ms": 27,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/users/me",
+    "status": 401,
+    "expected": 401,
+    "ms": 21,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/organizations/my",
+    "status": 401,
+    "expected": 401,
+    "ms": 25,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/contributions/me",
+    "status": 401,
+    "expected": 401,
+    "ms": 2,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/summary",
+    "status": 401,
+    "expected": 401,
+    "ms": 28,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/payments",
+    "status": 401,
+    "expected": 401,
+    "ms": 22,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/disputes",
+    "status": 401,
+    "expected": 401,
+    "ms": 27,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/disbursements",
+    "status": 401,
+    "expected": 401,
+    "ms": 3,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/reconciliation",
+    "status": 401,
+    "expected": 401,
+    "ms": 21,
+    "headers": {
+      "X-Powered-By": "Express"
+    },
+    "error": {
+      "message": "Unauthorized",
+      "statusCode": 401
+    }
+  }
+]

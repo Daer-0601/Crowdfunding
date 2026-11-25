@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsByteLength,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -19,6 +20,7 @@ export class CreateUserHttpDto {
   @IsString({ message: 'La contraseña debe ser una cadena de texto.' })
   @IsNotEmpty({ message: 'La contraseña es obligatoria.' })
   @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres.' })
+  @IsByteLength(0, 72, { message: 'La contraseña no puede superar 72 bytes.' })
   password: string;
 
   @Transform(({ value }) =>

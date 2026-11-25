@@ -103,3 +103,12 @@ export class SimulatedPaymentGateway implements PaymentGatewayPort {
     return `${prefix}-${randomUUID().slice(0, 8).toUpperCase()}`;
   }
 }
+
+/** Fail closed: production must explicitly identify itself as a demo. */
+export function createConfiguredPaymentGateway(): PaymentGatewayPort {
+  const mode = process.env.PAYMENTS_MODE;
+  if ((mode && mode !== 'demo') || (process.env.NODE_ENV === 'production' && mode !== 'demo')) {
+    throw new Error('No hay pasarela real configurada. PAYMENTS_MODE=demo habilita únicamente pagos simulados.');
+  }
+  return new SimulatedPaymentGateway();
+}

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
+import { IsIn, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 
 export class CreateOrganizationDto {
   @IsNotEmpty({ message: 'El nombre de la organización es obligatorio' })
@@ -22,13 +22,14 @@ export class CreateOrganizationDto {
 export class JoinOrganizationDto {
   @IsNotEmpty({ message: 'El código de invitación es obligatorio' })
   @IsString()
-  @Length(4, 30, { message: 'El código de invitación no es válido' })
+  @Length(80, 160, { message: 'El código de invitación no es válido' })
   code: string;
 }
 
 export class UpdateMemberRoleDto {
   @IsNotEmpty({ message: 'El rol es obligatorio' })
   @IsString()
+  @IsIn(['admin', 'creator', 'member', 'collaborator'])
   role: 'admin' | 'creator' | 'member' | 'collaborator';
 }
 

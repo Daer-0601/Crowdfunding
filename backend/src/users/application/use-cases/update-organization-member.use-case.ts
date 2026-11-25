@@ -16,6 +16,9 @@ export class UpdateOrganizationMemberUseCase {
     targetUserId: string,
     dto: UpdateMemberRoleDto,
   ): Promise<OrganizationResponseDto> {
+    if (!['admin', 'creator', 'member', 'collaborator'].includes(dto.role)) {
+      throw new BadRequestException('El rol solicitado no está permitido.');
+    }
     // 1. Verify caller has owner or admin role
     const callerMembership = await this.prisma.organization_members.findUnique({
       where: {
@@ -47,6 +50,9 @@ export class UpdateOrganizationMemberUseCase {
       throw new BadRequestException('No se puede modificar el rol del fundador');
     }
 
+    if (callerMembership.role_in_org !== 'owner' && (dto.role === 'admin' || targetMembership.role_in_org === 'admin')) {
+      throw new ForbiddenException('Solo el propietario puede administrar roles de administrador.');
+    }
     // 2. Update role
     await this.prisma.organization_members.updateMany({
       where: {
@@ -104,6 +110,10 @@ export class UpdateOrganizationMemberUseCase {
       throw new ForbiddenException('Los administradores no pueden remover al fundador del equipo');
     }
 
+    if (!isSelf && callerMembership.role_in_org === 'admin' && targetMembership.role_in_org === 'admin') {
+      throw new ForbiddenException('Solo el propietario puede remover a otro administrador.');
+    }
+
     // If owner leaves, make sure they aren't the sole owner
     if (isSelf && callerMembership.role_in_org === 'owner') {
       const allOwners = await this.prisma.organization_members.count({
@@ -118,6 +128,7 @@ export class UpdateOrganizationMemberUseCase {
       }
     }
 
+    const leavingSnapshot = isSelf ? await this.getOrganizationByIdUseCase.execute(orgId, currentUserId) : null;
     await this.prisma.organization_members.deleteMany({
       where: {
         organization_id: orgId,
@@ -125,6 +136,7 @@ export class UpdateOrganizationMemberUseCase {
       },
     });
 
-    return this.getOrganizationByIdUseCase.execute(orgId, isSelf ? undefined : currentUserId);
+    if (leavingSnapshot) return { ...leavingSnapshot, myRole: undefined, inviteCode: '', inviteLink: '', members: [], membersCount: Math.max(0, leavingSnapshot.membersCount - 1) };
+    return this.getOrganizationByIdUseCase.execute(orgId, currentUserId);
   }
 }

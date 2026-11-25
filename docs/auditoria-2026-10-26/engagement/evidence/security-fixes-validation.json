@@ -1,0 +1,22 @@
+{
+  "backend": {
+    "suites": 36,
+    "tests": 283,
+    "passed": true,
+    "build": true
+  },
+  "frontend": {
+    "build": true,
+    "targetedAuthLint": true
+  },
+  "resetTableMetadata": {
+    "exists": true,
+    "select": true,
+    "insert": true,
+    "update": true
+  },
+  "livePasswordChanges": 0,
+  "liveEmailsSent": 0,
+  "databaseBusinessWritesFromTools": 0,
+  "runtimePrivateRoleTesting": false
+}

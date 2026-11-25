@@ -1,0 +1,21 @@
+{
+  "backendTests": {
+    "suitesPassed": 29,
+    "testsPassed": 253
+  },
+  "frontendBuild": {
+    "passed": true,
+    "mainJsKB": 773.03,
+    "mainCssKB": 316.29
+  },
+  "frontendLint": {
+    "passed": false,
+    "errors": 21,
+    "warnings": 2
+  },
+  "servicesFinalStatus": {
+    "frontend": 200,
+    "backend": 200
+  },
+  "databaseMutations": false
+}

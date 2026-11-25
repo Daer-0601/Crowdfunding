@@ -1,0 +1,457 @@
+[
+  {
+    "method": "GET",
+    "path": "/",
+    "probePath": "/",
+    "status": 200,
+    "ms": 62
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/home",
+    "probePath": "/campaigns/home",
+    "status": 200,
+    "ms": 1616
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/catalog",
+    "probePath": "/campaigns/catalog",
+    "status": 200,
+    "ms": 228
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/feed",
+    "probePath": "/campaigns/feed",
+    "status": 200,
+    "ms": 635
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/stories",
+    "probePath": "/campaigns/stories",
+    "status": 200,
+    "ms": 444
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/suggested",
+    "probePath": "/campaigns/suggested",
+    "status": 200,
+    "ms": 214
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns",
+    "probePath": "/campaigns",
+    "status": 401,
+    "ms": 198
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns",
+    "probePath": "/campaigns",
+    "status": 200,
+    "ms": 432
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns/cover-image",
+    "probePath": "/campaigns/cover-image",
+    "status": 401,
+    "ms": 12
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/me",
+    "probePath": "/campaigns/me",
+    "status": 401,
+    "ms": 20
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/pending-review",
+    "probePath": "/campaigns/pending-review",
+    "status": 401,
+    "ms": 15
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/owner/{ownerUserId}",
+    "probePath": "/campaigns/owner/not-a-uuid",
+    "status": 401,
+    "ms": 2
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/{id}",
+    "probePath": "/campaigns/not-a-uuid",
+    "status": 400,
+    "ms": 26
+  },
+  {
+    "method": "PATCH",
+    "path": "/campaigns/{id}",
+    "probePath": "/campaigns/not-a-uuid",
+    "status": 401,
+    "ms": 17
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/{id}/plan",
+    "probePath": "/campaigns/not-a-uuid/plan",
+    "status": 400,
+    "ms": 24
+  },
+  {
+    "method": "PUT",
+    "path": "/campaigns/{id}/plan",
+    "probePath": "/campaigns/not-a-uuid/plan",
+    "status": 401,
+    "ms": 18
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns/{id}/submit-review",
+    "probePath": "/campaigns/not-a-uuid/submit-review",
+    "status": 401,
+    "ms": 19
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns/{id}/approve",
+    "probePath": "/campaigns/not-a-uuid/approve",
+    "status": 401,
+    "ms": 16
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns/{id}/reject",
+    "probePath": "/campaigns/not-a-uuid/reject",
+    "status": 401,
+    "ms": 16
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns/{id}/request-changes",
+    "probePath": "/campaigns/not-a-uuid/request-changes",
+    "status": 401,
+    "ms": 25
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/{id}/reviews",
+    "probePath": "/campaigns/not-a-uuid/reviews",
+    "status": 401,
+    "ms": 18
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns/{id}/publish",
+    "probePath": "/campaigns/not-a-uuid/publish",
+    "status": 401,
+    "ms": 21
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns/{id}/updates",
+    "probePath": "/campaigns/not-a-uuid/updates",
+    "status": 401,
+    "ms": 13
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/{id}/updates",
+    "probePath": "/campaigns/not-a-uuid/updates",
+    "status": 400,
+    "ms": 24
+  },
+  {
+    "method": "DELETE",
+    "path": "/campaigns/{id}/updates/{updateId}",
+    "probePath": "/campaigns/not-a-uuid/updates/not-a-uuid",
+    "status": 401,
+    "ms": 24
+  },
+  {
+    "method": "GET",
+    "path": "/campaigns/{campaignId}/rewards",
+    "probePath": "/campaigns/not-a-uuid/rewards",
+    "status": 500,
+    "ms": 459
+  },
+  {
+    "method": "POST",
+    "path": "/campaigns/{campaignId}/rewards",
+    "probePath": "/campaigns/not-a-uuid/rewards",
+    "status": 401,
+    "ms": 17
+  },
+  {
+    "method": "PATCH",
+    "path": "/campaigns/{campaignId}/rewards/{rewardId}",
+    "probePath": "/campaigns/not-a-uuid/rewards/not-a-uuid",
+    "status": 401,
+    "ms": 19
+  },
+  {
+    "method": "DELETE",
+    "path": "/campaigns/{campaignId}/rewards/{rewardId}",
+    "probePath": "/campaigns/not-a-uuid/rewards/not-a-uuid",
+    "status": 401,
+    "ms": 3
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "probePath": "/auth/register",
+    "status": 400,
+    "ms": 19
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "probePath": "/auth/login",
+    "status": 400,
+    "ms": 23
+  },
+  {
+    "method": "POST",
+    "path": "/auth/forgot-password",
+    "probePath": "/auth/forgot-password",
+    "status": 400,
+    "ms": 14
+  },
+  {
+    "method": "GET",
+    "path": "/users/me",
+    "probePath": "/users/me",
+    "status": 401,
+    "ms": 26
+  },
+  {
+    "method": "PATCH",
+    "path": "/users/me",
+    "probePath": "/users/me",
+    "status": 401,
+    "ms": 15
+  },
+  {
+    "method": "POST",
+    "path": "/users/me/kyc",
+    "probePath": "/users/me/kyc",
+    "status": 401,
+    "ms": 26
+  },
+  {
+    "method": "GET",
+    "path": "/users",
+    "probePath": "/users",
+    "status": 401,
+    "ms": 27
+  },
+  {
+    "method": "POST",
+    "path": "/users",
+    "probePath": "/users",
+    "status": 401,
+    "ms": 24
+  },
+  {
+    "method": "GET",
+    "path": "/users/{id}",
+    "probePath": "/users/not-a-uuid",
+    "status": 401,
+    "ms": 2
+  },
+  {
+    "method": "DELETE",
+    "path": "/users/{id}",
+    "probePath": "/users/not-a-uuid",
+    "status": 401,
+    "ms": 2
+  },
+  {
+    "method": "PATCH",
+    "path": "/users/{id}/kyc-status",
+    "probePath": "/users/not-a-uuid/kyc-status",
+    "status": 401,
+    "ms": 3
+  },
+  {
+    "method": "PATCH",
+    "path": "/users/{id}/status",
+    "probePath": "/users/not-a-uuid/status",
+    "status": 401,
+    "ms": 17
+  },
+  {
+    "method": "GET",
+    "path": "/organizations/my",
+    "probePath": "/organizations/my",
+    "status": 401,
+    "ms": 13
+  },
+  {
+    "method": "POST",
+    "path": "/organizations",
+    "probePath": "/organizations",
+    "status": 401,
+    "ms": 13
+  },
+  {
+    "method": "POST",
+    "path": "/organizations/join",
+    "probePath": "/organizations/join",
+    "status": 401,
+    "ms": 18
+  },
+  {
+    "method": "GET",
+    "path": "/organizations/{id}",
+    "probePath": "/organizations/not-a-uuid",
+    "status": 401,
+    "ms": 25
+  },
+  {
+    "method": "PATCH",
+    "path": "/organizations/{id}",
+    "probePath": "/organizations/not-a-uuid",
+    "status": 401,
+    "ms": 18
+  },
+  {
+    "method": "DELETE",
+    "path": "/organizations/{id}",
+    "probePath": "/organizations/not-a-uuid",
+    "status": 401,
+    "ms": 15
+  },
+  {
+    "method": "PATCH",
+    "path": "/organizations/{id}/members/{targetUserId}",
+    "probePath": "/organizations/not-a-uuid/members/not-a-uuid",
+    "status": 401,
+    "ms": 2
+  },
+  {
+    "method": "DELETE",
+    "path": "/organizations/{id}/members/{targetUserId}",
+    "probePath": "/organizations/not-a-uuid/members/not-a-uuid",
+    "status": 401,
+    "ms": 12
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/summary",
+    "probePath": "/admin/finance/summary",
+    "status": 401,
+    "ms": 22
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/payments",
+    "probePath": "/admin/finance/payments",
+    "status": 401,
+    "ms": 4
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/reconciliation",
+    "probePath": "/admin/finance/reconciliation",
+    "status": 401,
+    "ms": 17
+  },
+  {
+    "method": "PATCH",
+    "path": "/admin/finance/reconciliation/{id}/resolve",
+    "probePath": "/admin/finance/reconciliation/not-a-uuid/resolve",
+    "status": 401,
+    "ms": 2
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/disbursements",
+    "probePath": "/admin/finance/disbursements",
+    "status": 401,
+    "ms": 2
+  },
+  {
+    "method": "PATCH",
+    "path": "/admin/finance/disbursements/{id}/review",
+    "probePath": "/admin/finance/disbursements/not-a-uuid/review",
+    "status": 401,
+    "ms": 18
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/disputes",
+    "probePath": "/admin/finance/disputes",
+    "status": 401,
+    "ms": 14
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/disputes/{id}",
+    "probePath": "/admin/finance/disputes/not-a-uuid",
+    "status": 401,
+    "ms": 19
+  },
+  {
+    "method": "POST",
+    "path": "/admin/finance/disputes/{id}/messages",
+    "probePath": "/admin/finance/disputes/not-a-uuid/messages",
+    "status": 401,
+    "ms": 2
+  },
+  {
+    "method": "PATCH",
+    "path": "/admin/finance/disputes/{id}/resolve",
+    "probePath": "/admin/finance/disputes/not-a-uuid/resolve",
+    "status": 401,
+    "ms": 13
+  },
+  {
+    "method": "GET",
+    "path": "/contributions/campaign/{campaignId}/summary",
+    "probePath": "/contributions/campaign/not-a-uuid/summary",
+    "status": 500,
+    "ms": 424
+  },
+  {
+    "method": "GET",
+    "path": "/contributions/me",
+    "probePath": "/contributions/me",
+    "status": 401,
+    "ms": 19
+  },
+  {
+    "method": "POST",
+    "path": "/contributions",
+    "probePath": "/contributions",
+    "status": 401,
+    "ms": 21
+  },
+  {
+    "method": "POST",
+    "path": "/contributions/{id}/pay",
+    "probePath": "/contributions/not-a-uuid/pay",
+    "status": 401,
+    "ms": 5
+  },
+  {
+    "method": "PATCH",
+    "path": "/contributions/{id}/cancel",
+    "probePath": "/contributions/not-a-uuid/cancel",
+    "status": 401,
+    "ms": 4
+  },
+  {
+    "method": "GET",
+    "path": "/contributions/{id}",
+    "probePath": "/contributions/not-a-uuid",
+    "status": 401,
+    "ms": 4
+  }
+]

@@ -813,7 +813,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                       </div>
 
                       {/* Invite Code Quick Box */}
-                      <div className="brotar-team-code-row" style={{ marginTop: '14px' }}>
+                      {org.inviteCode ? <div className="brotar-team-code-row" style={{ marginTop: '14px' }}>
                         <span className="brotar-team-code-label">
                           Código de Equipo
                         </span>
@@ -825,14 +825,14 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                           }
                           title="Copiar código de invitación"
                         >
-                          <span>{org.inviteCode}</span>
+                          <span>Copiar invitación</span>
                           {copiedOrgId === org.id ? (
                             <Check size={14} color="#17913f" />
                           ) : (
                             <Copy size={14} />
                           )}
                         </button>
-                      </div>
+                      </div> : null}
 
                       {/* Mini Social Badges if configured */}
                       <OrganizationMiniSocialRow socialLinks={org.socialLinks} />

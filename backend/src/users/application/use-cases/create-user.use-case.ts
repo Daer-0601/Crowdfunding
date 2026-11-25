@@ -21,7 +21,9 @@ export class CreateUserUseCase {
   ) {}
 
   public async execute(dto: CreateUserDto): Promise<UserResponseDto> {
-    UserValidationRules.validateRawPassword(dto.password);
+    try { UserValidationRules.validateRawPassword(dto.password); } catch (error) {
+      throw new BadRequestException((error as Error).message);
+    }
     try {
       UserValidationRules.validateFullName(dto.fullName);
     } catch (error) {

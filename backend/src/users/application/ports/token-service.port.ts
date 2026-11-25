@@ -7,6 +7,7 @@ export interface AuthTokens {
 }
 
 export interface TokenPayload {
+  credentialVersion?: string;
   sub: string;
   email: string;
   role: string;
