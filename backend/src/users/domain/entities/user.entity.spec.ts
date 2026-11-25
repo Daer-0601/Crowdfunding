@@ -37,7 +37,9 @@ describe('User Domain Entity', () => {
     expect(user.getFullName()).toBe('Ana María Pérez');
   });
 
-  it.each(['Cooperativa 21 de Marzo', "Agro & Cía. (S.R.L.) O'Neil-Ñ"])(
+  // El nombre completo es de una persona: sin numeros (observacion de QA).
+  // Los nombres de organizacion con numeros van en organizationName.
+  it.each(['María José Pérez-Ñuflo', "Agro & Cía. (S.R.L.) O'Neil-Ñ"])(
     'should accept the full name "%s"',
     (fullName) => {
       expect(() =>
@@ -49,7 +51,9 @@ describe('User Domain Entity', () => {
   it.each([
     ['12345', 'empezar con una letra'],
     ['Juan@#!', 'empezar con una letra'],
-    ['A1-', 'al menos 2 letras'],
+    ['A1-', 'sin números'],
+    ['Cooperativa 21 de Marzo', 'sin números'],
+    ['Juan Perez 2', 'sin números'],
     ['Al', 'al menos 3 caracteres'],
   ])('should reject the full name "%s"', (fullName, message) => {
     expect(() =>

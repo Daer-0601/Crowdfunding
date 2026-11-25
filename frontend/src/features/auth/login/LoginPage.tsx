@@ -1,5 +1,6 @@
 import type { FC, FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { peekSessionNotice, takeSessionNotice } from '../../../shared/api/sessionNotice.ts';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import '../AuthPages.css';
 import { AuthArtSide } from '../components/AuthArtSide.tsx';
@@ -26,7 +27,12 @@ export const LoginPage: FC<LoginPageProps> = ({ onNavigate, onBack, onSuccess })
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(() => peekSessionNotice());
+
+  // El aviso de "sesion cerrada" se muestra una sola vez.
+  useEffect(() => {
+    takeSessionNotice();
+  }, []);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validateField = (field: keyof LoginFieldErrors, value: string) => {

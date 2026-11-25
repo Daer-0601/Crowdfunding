@@ -8,6 +8,8 @@ export interface AuthTokens {
 
 export interface TokenPayload {
   credentialVersion?: string;
+  /** Id de la sesion activa: un login nuevo en otro navegador lo reemplaza. */
+  sid?: string;
   sub: string;
   email: string;
   role: string;

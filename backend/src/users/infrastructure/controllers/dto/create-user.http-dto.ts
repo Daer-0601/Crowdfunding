@@ -11,6 +11,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { UserValidationRules } from '../../../domain/rules/user-validation.rules';
+import { IsValidDocumentId, IsValidPhone } from './identity-validators';
 
 export class CreateUserHttpDto {
   @IsEmail({}, { message: 'El correo electrónico no es válido.' })
@@ -45,7 +46,8 @@ export class CreateUserHttpDto {
   role?: 'admin' | 'creator' | 'sponsor';
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'El teléfono debe ser texto.' })
+  @IsValidPhone()
   phone?: string;
 
   @IsOptional()
@@ -53,15 +55,19 @@ export class CreateUserHttpDto {
   avatarUrl?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'El número de documento debe ser texto.' })
+  @MaxLength(40, { message: 'El número de documento es demasiado largo.' })
+  @IsValidDocumentId()
   documentId?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'El tipo de documento debe ser texto.' })
+  @IsIn(['CI', 'NIT', 'PASSPORT', 'FOREIGN'], { message: 'El tipo de documento no es válido.' })
   documentType?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'El nombre de la organización debe ser texto.' })
+  @MaxLength(120, { message: 'El nombre de la organización no puede exceder los 120 caracteres.' })
   organizationName?: string;
 
   @IsOptional()

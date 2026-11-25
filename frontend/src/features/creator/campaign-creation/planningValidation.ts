@@ -1,3 +1,5 @@
+import { safeTextError } from '../../../shared/utils/safeText.ts';
+
 export interface ActivityFormValues {
   name: string;
   description: string;
@@ -150,16 +152,19 @@ function validatePlanDate(value: string, label: string): string | undefined {
 
 export function validateActivity(values: ActivityFormValues): FormErrors<ActivityFormValues> {
   const errors: FormErrors<ActivityFormValues> = {
-    name: validateText(values.name, {
-      label: 'el nombre de la actividad o fase',
-      min: MIN_ACTIVITY_NAME_LENGTH,
-      max: MAX_ACTIVITY_NAME_LENGTH,
-    }),
+    name:
+      validateText(values.name, {
+        label: 'el nombre de la actividad o fase',
+        min: MIN_ACTIVITY_NAME_LENGTH,
+        max: MAX_ACTIVITY_NAME_LENGTH,
+      }) ?? safeTextError(values.name, 'El nombre de la actividad') ?? undefined,
     startDate: validatePlanDate(values.startDate, 'inicio'),
     endDate: validatePlanDate(values.endDate, 'fin'),
   };
   if (values.description.trim().length > MAX_ACTIVITY_DESCRIPTION_LENGTH) {
     errors.description = `La descripción no puede exceder ${MAX_ACTIVITY_DESCRIPTION_LENGTH} caracteres.`;
+  } else {
+    errors.description = safeTextError(values.description, 'La descripción') ?? undefined;
   }
   if (!errors.startDate && !errors.endDate && values.endDate < values.startDate) {
     errors.endDate = 'La fecha de fin no puede ser anterior al inicio.';
@@ -169,11 +174,12 @@ export function validateActivity(values: ActivityFormValues): FormErrors<Activit
 
 export function validateBudgetItem(values: BudgetFormValues): FormErrors<BudgetFormValues> {
   const errors: FormErrors<BudgetFormValues> = {
-    concept: validateText(values.concept, {
-      label: 'el concepto del gasto',
-      min: MIN_BUDGET_CONCEPT_LENGTH,
-      max: MAX_BUDGET_CONCEPT_LENGTH,
-    }),
+    concept:
+      validateText(values.concept, {
+        label: 'el concepto del gasto',
+        min: MIN_BUDGET_CONCEPT_LENGTH,
+        max: MAX_BUDGET_CONCEPT_LENGTH,
+      }) ?? safeTextError(values.concept, 'El concepto del gasto') ?? undefined,
   };
   if (!(BUDGET_CATEGORY_OPTIONS as readonly string[]).includes(values.category)) {
     errors.category = 'Elige la categoría del gasto.';

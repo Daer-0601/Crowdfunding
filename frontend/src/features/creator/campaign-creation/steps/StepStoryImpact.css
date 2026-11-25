@@ -108,3 +108,10 @@
     width: 100%;
   }
 }
+
+.step-story-impact__counter {
+  align-self: flex-end;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--brotar-text-secondary, #5a6b62);
+}

@@ -38,6 +38,7 @@ import { CreateOrganizationModal } from './components/CreateOrganizationModal.ts
 import { JoinOrganizationModal } from './components/JoinOrganizationModal.tsx';
 import { ManageOrganizationModal } from './components/ManageOrganizationModal.tsx';
 import { OrganizationMiniSocialRow } from './components/OrganizationSocialLinksSection.tsx';
+import { phoneError as validatePhone } from '../../shared/utils/safeText.ts';
 import './ProfilePage.css';
 
 export interface ProfilePageProps {
@@ -242,9 +243,10 @@ export const ProfilePage: FC<ProfilePageProps> = ({
     if (isSavingPhone) return;
 
     const cleanPhone = phoneDraft.trim();
-    const PHONE_REGEX = /^(\+?[1-9]\d{0,3}[- ]?)?([67]\d{7}|\d{7,14})$/;
-    if (cleanPhone && !PHONE_REGEX.test(cleanPhone)) {
-      setPhoneError('Número inválido. Usa 8 dígitos (ej. 70123456) o formato internacional (+591 70123456).');
+    // Antes aceptaba hasta 14 digitos y el codigo de area pegado (observacion de QA).
+    const phoneProblem = validatePhone(cleanPhone);
+    if (phoneProblem) {
+      setPhoneError(phoneProblem);
       return;
     }
 
@@ -621,9 +623,11 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                       <input
                         type="tel"
                         placeholder="Ej: +591 70000000"
+                        inputMode="tel"
+                        maxLength={16}
                         value={phoneDraft}
                         onChange={(e) => {
-                          setPhoneDraft(e.target.value);
+                          setPhoneDraft(e.target.value.replace(/[^\d+\s-]/g, ''));
                           if (phoneError) setPhoneError(null);
                         }}
                         className={`brotar-phone-input ${phoneError ? 'is-invalid' : ''}`}

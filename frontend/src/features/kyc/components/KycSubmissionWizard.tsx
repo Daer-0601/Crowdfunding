@@ -179,11 +179,15 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
         setErrorMsg('Ingresa la razón social o nombre de la organización.');
         return false;
       }
-    } else {
-      if (cleanDoc.length < 3 || cleanDoc.length > 25) {
-        setErrorMsg('El número de documento debe tener entre 3 y 25 caracteres.');
+    } else if (docType === 'CI') {
+      // El CI boliviano solo lleva numeros (observacion de QA: aceptaba letras).
+      if (!/^\d{5,10}$/.test(cleanDoc)) {
+        setErrorMsg('El CI solo puede tener números (entre 5 y 10 dígitos), sin letras.');
         return false;
       }
+    } else if (!/^[A-Za-z0-9]{5,15}$/.test(cleanDoc)) {
+      setErrorMsg('El documento debe tener entre 5 y 15 letras o números, sin signos.');
+      return false;
     }
 
     // Bolivian mobile number validation: 8 digits starting with 6 or 7
@@ -362,8 +366,10 @@ export const KycSubmissionWizard: FC<KycSubmissionWizardProps> = ({
                       id="ci-number"
                       type="text"
                       placeholder="Ej. 12780122"
+                      inputMode="numeric"
+                      maxLength={10}
                       value={docNumber}
-                      onChange={(e) => setDocNumber(e.target.value.replace(/[^0-9A-Za-z-]/g, '').trim())}
+                      onChange={(e) => setDocNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                       onBlur={() => setDocNumber((prev) => prev.trim())}
                       className="wizard-text-input"
                       autoComplete="off"

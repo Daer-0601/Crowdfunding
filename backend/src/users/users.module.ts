@@ -10,6 +10,7 @@ import { PrismaUserRepository } from './infrastructure/persistence/prisma-user.r
 import { BcryptPasswordHasher } from './infrastructure/adapters/bcrypt-password-hasher';
 import { JwtTokenService } from './infrastructure/adapters/jwt-token.service';
 import { JwtStrategy } from './infrastructure/adapters/jwt.strategy';
+import { ActiveSessionRegistry } from './infrastructure/session/active-session.registry';
 import { JwtAuthGuard } from './infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from './infrastructure/guards/optional-jwt-auth.guard';
 import { RolesGuard } from './infrastructure/guards/roles.guard';
@@ -45,7 +46,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
       secret: getJwtSecret(),
-      signOptions: { expiresIn: '7d' },
+      signOptions: { expiresIn: '8h' },
     }),
   ],
   controllers: [AuthController, UserController, OrganizationController],
@@ -63,6 +64,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
       useClass: JwtTokenService,
     },
     JwtStrategy,
+    ActiveSessionRegistry,
     JwtAuthGuard,
     OptionalJwtAuthGuard,
     RolesGuard,

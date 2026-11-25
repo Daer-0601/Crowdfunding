@@ -1,16 +1,5 @@
 import { Type } from 'class-transformer';
-import {
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-  Min,
-  ValidateNested,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { MAX_SUPPORTER_MESSAGE_LENGTH } from '../../../domain/contribution-validation.rules';
 
 /**
@@ -100,11 +89,13 @@ export class ListMyContributionsHttpDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(10000, { message: 'La página solicitada no es válida.' })
   page?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(50, { message: 'Se pueden pedir como máximo 50 registros por página.' })
   limit?: number;
 }

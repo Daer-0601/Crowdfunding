@@ -87,7 +87,12 @@ export const DocumentInput: FC<DocumentInputProps> = ({
   };
 
   const handleNumberChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
+    // CI y NIT solo numeros; pasaporte letras y numeros (observacion de QA: letras en el CI).
+    const raw = e.target.value;
+    const val =
+      documentType === 'PASSPORT'
+        ? raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15)
+        : raw.replace(/\D/g, '').slice(0, documentType === 'NIT' ? 15 : 10);
     setDocNumber(val);
     updateOutput(documentType, val, ciExtension, foreignPrefix);
   };
@@ -145,6 +150,7 @@ export const DocumentInput: FC<DocumentInputProps> = ({
 
             <input
               type="text"
+              inputMode={documentType === 'PASSPORT' ? 'text' : 'numeric'}
               className="doc-text-input"
               placeholder={
                 documentType === 'NIT'

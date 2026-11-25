@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { json, urlencoded } from 'body-parser';
+import { spanishValidationExceptionFactory } from './validation-messages';
 
 /** Shared by the real bootstrap and the isolated QA server. */
 export function configureHttp(app: NestExpressApplication): void {
@@ -28,5 +29,6 @@ export function configureHttp(app: NestExpressApplication): void {
   if (process.env.NODE_ENV === 'production' && origins.length === 0) throw new Error('FRONTEND_URL must be configured in production.');
   app.enableCors({ origin: [...new Set(origins)] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true,
-    transformOptions: { enableImplicitConversion: true } }));
+    transformOptions: { enableImplicitConversion: true },
+    exceptionFactory: spanishValidationExceptionFactory }));
 }

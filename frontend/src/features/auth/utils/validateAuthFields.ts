@@ -3,7 +3,8 @@ const MIN_PASSWORD_LENGTH = 8;
 /** Must match `UserValidationRules` in the backend. */
 const MIN_NAME_LENGTH = 3;
 const MAX_NAME_LENGTH = 100;
-const FULL_NAME_PATTERN = /^\p{L}[\p{L}\p{M}0-9 .,'&()-]*$/u;
+/** Sin numeros: es el nombre de una persona (observacion de QA). Igual que el backend. */
+const FULL_NAME_PATTERN = /^\p{L}[\p{L}\p{M} .,'&()-]*$/u;
 
 export function normalizeFullName(fullName: string): string {
   return fullName.trim().replace(/\s+/g, ' ');
@@ -52,7 +53,9 @@ export function validateFullName(fullName: string): string | null {
     return `El nombre completo no puede exceder ${MAX_NAME_LENGTH} caracteres`;
   }
   if (!FULL_NAME_PATTERN.test(value)) {
-    return "Debe empezar con una letra y solo usar letras, números, espacios y . , ' & ( ) -";
+    return /\d/.test(value)
+      ? 'El nombre completo no puede tener números'
+      : "Debe empezar con una letra y solo usar letras, espacios y . , ' & ( ) -";
   }
   if ((value.match(/\p{L}/gu) ?? []).length < 2) {
     return 'El nombre completo debe contener al menos 2 letras';
