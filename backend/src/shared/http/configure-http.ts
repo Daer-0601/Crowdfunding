@@ -1,9 +1,16 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { json, urlencoded } from 'body-parser';
+import { spanishValidationExceptionFactory } from './validation-messages';
 
 /** Shared by the real bootstrap and the isolated QA server. */
 export function configureHttp(app: NestExpressApplication): void {
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
+  app.use((_req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
   const normalJson = json({ limit: '1mb' });
   const authJson = json({ limit: '16kb' });
   const evidenceJson = json({ limit: '16mb' });
@@ -22,5 +29,6 @@ export function configureHttp(app: NestExpressApplication): void {
   if (process.env.NODE_ENV === 'production' && origins.length === 0) throw new Error('FRONTEND_URL must be configured in production.');
   app.enableCors({ origin: [...new Set(origins)] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true,
-    transformOptions: { enableImplicitConversion: true } }));
+    transformOptions: { enableImplicitConversion: true },
+    exceptionFactory: spanishValidationExceptionFactory }));
 }

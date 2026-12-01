@@ -101,6 +101,7 @@ export function StepGeneralInfo({
               name="location"
               required
               value={draft.location}
+              maxLength={120}
               placeholder="Ciudad, país"
               onChange={(event: ChangeEvent<HTMLInputElement>) => onChange({ location: event.target.value })}
             />

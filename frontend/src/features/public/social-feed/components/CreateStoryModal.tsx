@@ -23,6 +23,7 @@ import { getApiErrorMessage } from '../../../auth/utils/getApiErrorMessage.ts';
 import { useToast } from '../../../../shared/context/ToastContext.tsx';
 import { useAuth } from '../../../auth/context/useAuth.ts';
 import { compressImageToFile } from '../../../../shared/utils/compressImage.ts';
+import { safeTextError } from '../../../../shared/utils/safeText.ts';
 import './CreateStoryModal.css';
 
 export interface CreateStoryModalProps {
@@ -175,6 +176,11 @@ export const CreateStoryModal: FC<CreateStoryModalProps> = ({
     }
     if (!body.trim() && !imageUrl) {
       setError('Agrega una descripción o una fotografía de tu avance.');
+      return;
+    }
+    const textError = safeTextError(title, 'El título') ?? safeTextError(body, 'La descripción');
+    if (textError) {
+      setError(textError);
       return;
     }
 

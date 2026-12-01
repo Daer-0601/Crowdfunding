@@ -271,3 +271,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+.update-char-counter {
+  display: block;
+  margin-top: 4px;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--brotar-text-secondary, #5a6b62);
+}

@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CircleCheck, Eye, Hourglass, Scale, Timer } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, CircleCheck, Eye, Hourglass, Scale, Timer } from 'lucide-react';
 import {
   financeApi,
   type DisputeDetail,
@@ -18,6 +18,11 @@ import {
 } from './financeLabels.ts';
 import './FinanceModule.css';
 
+/** Mismos limites que el backend (ReplyDisputeHttpDto y ResolveDisputeHttpDto). */
+const MAX_REPLY_LENGTH = 2000;
+const PAGE_SIZE = 10;
+const MAX_RESOLUTION_LENGTH = 1000;
+
 const TABS: { id: DisputeStatus | ''; label: string }[] = [
   { id: '', label: 'Todas' },
   { id: 'open', label: 'Abiertas' },
@@ -32,6 +37,7 @@ const TABS: { id: DisputeStatus | ''; label: string }[] = [
 export const AdminDisputesView: FC = () => {
   const [board, setBoard] = useState<DisputesBoard | null>(null);
   const [status, setStatus] = useState<DisputeStatus | ''>('');
+  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<DisputeDetail | null>(null);
   const [reply, setReply] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -41,14 +47,14 @@ export const AdminDisputesView: FC = () => {
   const load = useCallback(async () => {
     setIsLoading(true);
     try {
-      setBoard(await financeApi.getDisputes({ status: status || undefined, limit: 10 }));
+      setBoard(await financeApi.getDisputes({ status: status || undefined, page, limit: PAGE_SIZE }));
       setError(null);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudieron cargar las disputas.'));
     } finally {
       setIsLoading(false);
     }
-  }, [status]);
+  }, [status, page]);
 
   useEffect(() => {
     void load();
@@ -186,9 +192,18 @@ export const AdminDisputesView: FC = () => {
                 <h4>Acciones críticas</h4>
                 <textarea
                   value={reply}
+                  maxLength={MAX_REPLY_LENGTH}
                   placeholder="Escribe una respuesta o la nota de resolución…"
                   onChange={(event) => setReply(event.target.value)}
                 />
+                <p
+                  className={`brotar-finance__counter ${reply.length > MAX_RESOLUTION_LENGTH ? 'is-warning' : ''}`}
+                >
+                  {reply.length}/{MAX_REPLY_LENGTH} caracteres
+                  {reply.length > MAX_RESOLUTION_LENGTH
+                    ? ` · Para resolver el caso la nota admite hasta ${MAX_RESOLUTION_LENGTH} caracteres.`
+                    : ''}
+                </p>
                 <div className="brotar-finance__reply-actions">
                   <button
                     type="button"
@@ -201,7 +216,7 @@ export const AdminDisputesView: FC = () => {
                   <button
                     type="button"
                     className="brotar-finance__btn brotar-finance__btn--dark"
-                    disabled={isBusy}
+                    disabled={isBusy || reply.trim().length > MAX_RESOLUTION_LENGTH}
                     onClick={() => void decide('resolved')}
                   >
                     <CircleCheck size={15} />
@@ -296,7 +311,10 @@ export const AdminDisputesView: FC = () => {
               key={tab.id || 'all'}
               type="button"
               className={`brotar-finance__tab ${status === tab.id ? 'is-active' : ''}`}
-              onClick={() => setStatus(tab.id)}
+              onClick={() => {
+                setStatus(tab.id);
+                setPage(1);
+              }}
             >
               {tab.label}
             </button>
@@ -375,8 +393,27 @@ export const AdminDisputesView: FC = () => {
         {board && board.disputes.total > 0 ? (
           <div className="brotar-finance__pagination">
             <span>
-              Mostrando {board.disputes.items.length} de {board.disputes.total} disputas
+              Mostrando {(page - 1) * PAGE_SIZE + 1}-
+              {(page - 1) * PAGE_SIZE + board.disputes.items.length} de {board.disputes.total} disputas
             </span>
+            <button
+              type="button"
+              className="brotar-finance__page-btn"
+              disabled={page <= 1 || isLoading}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              aria-label="Página anterior"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              className="brotar-finance__page-btn"
+              disabled={page * PAGE_SIZE >= board.disputes.total || isLoading}
+              onClick={() => setPage((current) => current + 1)}
+              aria-label="Página siguiente"
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
         ) : null}
       </section>

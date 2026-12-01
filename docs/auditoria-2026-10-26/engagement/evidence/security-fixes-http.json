@@ -1,0 +1,62 @@
+[
+  {
+    "method": "GET",
+    "path": "/campaigns/not-a-uuid/rewards",
+    "expected": 400,
+    "status": 400,
+    "nosniff": "nosniff",
+    "referrerPolicy": "no-referrer",
+    "poweredBy": null
+  },
+  {
+    "method": "GET",
+    "path": "/contributions/campaign/not-a-uuid/summary",
+    "expected": 400,
+    "status": 400,
+    "nosniff": "nosniff",
+    "referrerPolicy": "no-referrer",
+    "poweredBy": null
+  },
+  {
+    "method": "GET",
+    "path": "/organizations/my",
+    "expected": 401,
+    "status": 401,
+    "nosniff": "nosniff",
+    "referrerPolicy": "no-referrer",
+    "poweredBy": null
+  },
+  {
+    "method": "GET",
+    "path": "/admin/finance/summary",
+    "expected": 401,
+    "status": 401,
+    "nosniff": "nosniff",
+    "referrerPolicy": "no-referrer",
+    "poweredBy": null
+  },
+  {
+    "method": "POST",
+    "path": "/auth/reset-password",
+    "expected": 400,
+    "status": 400,
+    "nosniff": "nosniff",
+    "referrerPolicy": "no-referrer",
+    "poweredBy": null
+  },
+  {
+    "method": "POST",
+    "path": "/auth/forgot-password",
+    "expected": 400,
+    "status": 400,
+    "nosniff": "nosniff",
+    "referrerPolicy": "no-referrer",
+    "poweredBy": null
+  },
+  {
+    "path": "/campaigns/feed",
+    "case": "invalid bearer",
+    "expected": 401,
+    "status": 401
+  }
+]

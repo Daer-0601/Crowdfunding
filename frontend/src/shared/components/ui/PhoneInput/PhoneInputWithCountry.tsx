@@ -2,6 +2,10 @@ import type { FC, ChangeEvent } from 'react';
 import { useState } from 'react';
 import { Phone } from 'lucide-react';
 import { COUNTRIES, parsePhoneValue } from './phoneConstants.ts';
+import { phoneError } from '../../../utils/safeText.ts';
+
+/** Bolivia: 8 digitos; otros paises: hasta 12 (el prefijo va en el selector, no en el numero). */
+const maxDigitsFor = (dialCode: string) => (dialCode === '+591' ? 8 : 12);
 import './PhoneInputWithCountry.css';
 
 export interface PhoneInputWithCountryProps {
@@ -42,12 +46,15 @@ export const PhoneInputWithCountry: FC<PhoneInputWithCountryProps> = ({
   const handleCountryChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const dial = e.target.value;
     setSelectedDialCode(dial);
-    const combined = localNumber.trim() ? `${dial} ${localNumber.trim()}` : '';
+    const trimmed = localNumber.slice(0, maxDigitsFor(dial));
+    setLocalNumber(trimmed);
+    const combined = trimmed ? `${dial} ${trimmed}` : '';
     onChange(combined);
   };
 
   const handleNumberChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const clean = e.target.value.replace(/[^0-9\s-]/g, '');
+    // Solo digitos y sin repetir el codigo de pais (observacion de QA).
+    const clean = e.target.value.replace(/\D/g, '').slice(0, maxDigitsFor(selectedDialCode));
     setLocalNumber(clean);
     const combined = clean.trim() ? `${selectedDialCode} ${clean.trim()}` : '';
     onChange(combined);
@@ -81,11 +88,18 @@ export const PhoneInputWithCountry: FC<PhoneInputWithCountryProps> = ({
           type="tel"
           className="phone-local-input"
           placeholder={placeholder}
+          inputMode="numeric"
+          maxLength={maxDigitsFor(selectedDialCode)}
           value={localNumber}
           onChange={handleNumberChange}
           required={required}
         />
       </div>
+      {localNumber && phoneError(`${selectedDialCode} ${localNumber}`) ? (
+        <p className="phone-input-hint" role="alert">
+          {phoneError(`${selectedDialCode} ${localNumber}`)}
+        </p>
+      ) : null}
     </div>
   );
 };

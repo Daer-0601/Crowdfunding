@@ -1,3 +1,4 @@
+import { UpdateMyProfileHttpDto } from './dto/update-my-profile.http-dto';
 import type { AuthenticatedUser } from '../adapters/jwt.strategy';
 import {
   Body,
@@ -58,7 +59,7 @@ export class UserController {
   @UseGuards(JwtAuthGuard)
   public async updateProfile(
     @CurrentUser('id') userId: string,
-    @Body() dto: any,
+    @Body() dto: UpdateMyProfileHttpDto,
   ): Promise<OwnerUserResponseDto> {
     return this.updateMyProfileUseCase.execute(userId, dto);
   }

@@ -56,7 +56,14 @@ export const authApi = {
     return data;
   },
 
+  /** Cierra la sesion tambien en el servidor: el token deja de servir aunque se haya copiado. */
   logout(): void {
+    const token = localStorage.getItem('brotar_access_token');
     localStorage.removeItem('brotar_access_token');
+    if (token) {
+      void apiClient
+        .post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } })
+        .catch(() => undefined);
+    }
   },
 };

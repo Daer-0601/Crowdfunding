@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { createOrganizationInvite, canInviteMembers } from '../utils/organization-invite.util';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import type { OrganizationResponseDto } from '../dto/organization.dto';
 import { parseOrgAddressAndSocial } from '../utils/organization-social.util';
@@ -50,7 +51,8 @@ export class GetOrganizationByIdUseCase {
       ? org.organization_members.find((m) => m.user_id === currentUserId)
       : undefined;
 
-    const inviteCode = `BROTAR-${org.id.substring(0, 6).toUpperCase()}`;
+    if (!myMembership) throw new ForbiddenException('No tienes acceso a esta organización.');
+    const inviteCode = canInviteMembers(myMembership.role_in_org) ? createOrganizationInvite(org.id) : '';
 
     const members = org.organization_members.map((m) => ({
       userId: m.users.id,
@@ -70,7 +72,7 @@ export class GetOrganizationByIdUseCase {
       address: cleanAddress,
       socialLinks,
       inviteCode,
-      inviteLink: `/organizaciones/unirse?codigo=${inviteCode}`,
+      inviteLink: inviteCode ? `/organizaciones/unirse#invite=${inviteCode}` : '',
       createdAt: org.created_at.toISOString(),
       myRole: myMembership?.role_in_org,
       membersCount: members.length,

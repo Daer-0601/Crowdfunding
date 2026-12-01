@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -65,7 +66,7 @@ export class OrganizationController {
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   public async getById(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser('id') userId: string,
   ): Promise<OrganizationResponseDto> {
     return this.getOrganizationByIdUseCase.execute(id, userId);
@@ -74,7 +75,7 @@ export class OrganizationController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
   public async updateOrganization(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser('id') userId: string,
     @Body() dto: UpdateOrganizationDto,
   ): Promise<OrganizationResponseDto> {
@@ -84,8 +85,8 @@ export class OrganizationController {
   @Patch(':id/members/:targetUserId')
   @UseGuards(JwtAuthGuard)
   public async updateMemberRole(
-    @Param('id') id: string,
-    @Param('targetUserId') targetUserId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('targetUserId', new ParseUUIDPipe()) targetUserId: string,
     @CurrentUser('id') currentUserId: string,
     @Body() dto: UpdateMemberRoleDto,
   ): Promise<OrganizationResponseDto> {
@@ -95,8 +96,8 @@ export class OrganizationController {
   @Delete(':id/members/:targetUserId')
   @UseGuards(JwtAuthGuard)
   public async removeMember(
-    @Param('id') id: string,
-    @Param('targetUserId') targetUserId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('targetUserId', new ParseUUIDPipe()) targetUserId: string,
     @CurrentUser('id') currentUserId: string,
   ): Promise<OrganizationResponseDto> {
     return this.updateOrganizationMemberUseCase.removeMember(currentUserId, id, targetUserId);
@@ -106,7 +107,7 @@ export class OrganizationController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
   public async deleteOrganization(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser('id') currentUserId: string,
   ): Promise<void> {
     return this.deleteOrganizationUseCase.execute(currentUserId, id);

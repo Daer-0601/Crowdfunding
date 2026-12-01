@@ -3,10 +3,10 @@ export class UserValidationRules {
   public static readonly MIN_PASSWORD_LENGTH = 8;
   public static readonly MIN_NAME_LENGTH = 3;
   public static readonly MAX_NAME_LENGTH = 100;
-  /** Persons or companies: starts with a letter; allows digits and . , ' & ( ) - */
-  public static readonly FULL_NAME_PATTERN = /^\p{L}[\p{L}\p{M}0-9 .,'&()-]*$/u;
+  /** Empieza con letra; letras, espacios y . , ' & ( ) - (sin numeros: observacion de QA). */
+  public static readonly FULL_NAME_PATTERN = /^\p{L}[\p{L}\p{M} .,'&()-]*$/u;
   public static readonly FULL_NAME_FORMAT_MESSAGE =
-    'El nombre completo debe empezar con una letra y solo puede contener letras, números, espacios y los signos . , \' & ( ) -';
+    'El nombre completo debe empezar con una letra y solo puede contener letras, espacios y los signos . , \' & ( ) -, sin números';
 
   public static normalizeFullName(fullName: string): string {
     return typeof fullName === 'string' ? fullName.trim().replace(/\s+/g, ' ') : '';
@@ -35,8 +35,8 @@ export class UserValidationRules {
   }
 
   public static validateRawPassword(password: string): void {
-    if (!password || password.length < this.MIN_PASSWORD_LENGTH) {
-      throw new Error(`La contraseña debe tener al menos ${this.MIN_PASSWORD_LENGTH} caracteres.`);
+    if (typeof password !== 'string' || password.length < this.MIN_PASSWORD_LENGTH || Buffer.byteLength(password, 'utf8') > 72) {
+      throw new Error(`La contraseña debe tener al menos ${this.MIN_PASSWORD_LENGTH} caracteres y no superar 72 bytes.`);
     }
   }
 }

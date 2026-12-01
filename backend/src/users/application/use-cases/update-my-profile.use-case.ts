@@ -4,6 +4,7 @@ import type { OwnerUserResponseDto } from '../dto/user-response.dto';
 import { PASSWORD_HASHER_PORT, type PasswordHasherPort } from '../ports/password-hasher.port';
 import { GetUserByIdUseCase } from './get-user-by-id.use-case';
 import { UserValidationRules } from '../../domain/rules/user-validation.rules';
+import { FileSignatureValidator } from '../../../shared/utils/file-signature-validator.util';
 
 export interface UpdateMyProfileDto {
   fullName?: string;
@@ -47,6 +48,8 @@ export class UpdateMyProfileUseCase {
     }
 
     if (dto.avatarUrl !== undefined) {
+      // Misma validacion de firma de imagen que KYC (aporte de la rama de Joel).
+      if (dto.avatarUrl) FileSignatureValidator.validateImageDataUrl(dto.avatarUrl, 'Imagen de perfil');
       updateData.avatar_url = dto.avatarUrl ? dto.avatarUrl.trim() : null;
     }
 
@@ -70,8 +73,10 @@ export class UpdateMyProfileUseCase {
         }
       }
 
-      if (dto.newPassword.length < 8) {
-        throw new BadRequestException('La nueva contraseña debe tener al menos 8 caracteres');
+      try {
+        UserValidationRules.validateRawPassword(dto.newPassword);
+      } catch (error) {
+        throw new BadRequestException((error as Error).message);
       }
 
       if (dto.currentPassword && dto.newPassword === dto.currentPassword) {
@@ -82,6 +87,8 @@ export class UpdateMyProfileUseCase {
     }
 
     if (Object.keys(updateData).length > 0) {
+      // Los enlaces de recuperacion estan firmados con la clave actual:
+      // al cambiarla dejan de servir solos (PasswordResetTokenService).
       await this.prisma.users.update({
         where: { id: userId },
         data: updateData,

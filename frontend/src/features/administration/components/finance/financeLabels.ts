@@ -127,13 +127,20 @@ export function formatDateTime(iso: string): string {
 }
 
 /** Descarga un CSV generado en el navegador (boton "Exportar CSV" del Figma). */
-export function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]): void {
-  const escape = (value: string | number) => {
-    const text = String(value ?? '');
-    return /[",\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
+/**
+ * Celda segura para CSV. Un texto que empieza con = + - @ (o tab/retorno) se
+ * ejecuta como formula al abrirlo en Excel (inyeccion CSV): se le antepone un
+ * apostrofo para que se muestre como texto. Los numeros se dejan tal cual.
+ */
+export function toCsvCell(value: string | number | null | undefined): string {
+  if (typeof value === 'number') return String(value);
+  let text = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\r\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
 
-  const csv = [headers, ...rows].map((row) => row.map(escape).join(';')).join('\n');
+export function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]): void {
+  const csv = [headers, ...rows].map((row) => row.map(toCsvCell).join(';')).join('\r\n');
   const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

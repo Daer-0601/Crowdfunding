@@ -1,5 +1,8 @@
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post, Req, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import type { AuthenticatedUser } from '../adapters/jwt.strategy';
+import { ActiveSessionRegistry } from '../session/active-session.registry';
 import { RegisterUserUseCase } from '../../application/use-cases/register-user.use-case';
 import { LoginUserUseCase } from '../../application/use-cases/login-user.use-case';
 import { ForgotPasswordUseCase } from '../../application/use-cases/forgot-password.use-case';
@@ -20,7 +23,17 @@ export class AuthController {
     private readonly loginUserUseCase: LoginUserUseCase,
     private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
+    private readonly sessions: ActiveSessionRegistry,
   ) {}
+
+  /** Cierra la sesion en el servidor: el token deja de servir aunque alguien lo haya copiado. */
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  public logout(@Req() req: { user: AuthenticatedUser }): { success: boolean } {
+    this.sessions.end(req.user.id, req.user.sessionId);
+    return { success: true };
+  }
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('register')
