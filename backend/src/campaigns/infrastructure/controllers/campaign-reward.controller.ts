@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -23,6 +24,7 @@ import { UpdateCampaignRewardHttpDto } from './dto/update-campaign-reward.http-d
 import { SetCampaignRewardActiveHttpDto } from './dto/set-campaign-reward-active.http-dto';
 import { JwtAuthGuard } from '../../../users/infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../../users/infrastructure/guards/optional-jwt-auth.guard';
+import { RejectIfMustChangePasswordGuard } from '../../../users/infrastructure/guards/reject-if-must-change-password.guard';
 import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
 import { Roles } from '../../../users/infrastructure/decorators/roles.decorator';
 import { CurrentUser } from '../../../users/infrastructure/decorators/current-user.decorator';
@@ -39,9 +41,9 @@ export class CampaignRewardController {
   ) {}
 
   @Get()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard, RejectIfMustChangePasswordGuard)
   public async list(
-    @Param('campaignId') campaignId: string,
+    @Param('campaignId', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser() user?: { id: string; role: string } | null,
   ): Promise<CampaignRewardResponseDto[]> {
     return this.listCampaignRewardsUseCase.execute({
@@ -55,7 +57,7 @@ export class CampaignRewardController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('creator')
   public async create(
-    @Param('campaignId') campaignId: string,
+    @Param('campaignId', new ParseUUIDPipe()) campaignId: string,
     @Body() dto: CreateCampaignRewardHttpDto,
     @CurrentUser('id') userId: string,
   ): Promise<CampaignRewardResponseDto> {
@@ -89,8 +91,8 @@ export class CampaignRewardController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('creator')
   public async update(
-    @Param('campaignId') campaignId: string,
-    @Param('rewardId') rewardId: string,
+    @Param('campaignId', new ParseUUIDPipe()) campaignId: string,
+    @Param('rewardId', new ParseUUIDPipe()) rewardId: string,
     @Body() dto: UpdateCampaignRewardHttpDto,
     @CurrentUser('id') userId: string,
   ): Promise<CampaignRewardResponseDto> {
@@ -107,8 +109,8 @@ export class CampaignRewardController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('creator')
   public async remove(
-    @Param('campaignId') campaignId: string,
-    @Param('rewardId') rewardId: string,
+    @Param('campaignId', new ParseUUIDPipe()) campaignId: string,
+    @Param('rewardId', new ParseUUIDPipe()) rewardId: string,
     @CurrentUser('id') userId: string,
   ): Promise<void> {
     await this.deleteCampaignRewardUseCase.execute({

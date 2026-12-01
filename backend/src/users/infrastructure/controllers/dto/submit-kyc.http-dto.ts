@@ -1,5 +1,6 @@
 import { IsNotEmpty, IsOptional, IsString, Matches, IsIn, MaxLength, ValidateIf } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { IsValidDocumentId, IsValidPhone } from './identity-validators';
 
 export class SubmitKycHttpDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
@@ -8,6 +9,7 @@ export class SubmitKycHttpDto {
   @Matches(/^[A-Za-z0-9.\-\s]{3,30}$/, {
     message: 'El número de documento debe contener entre 3 y 30 caracteres válidos (letras, números, guiones).',
   })
+  @IsValidDocumentId()
   documentId: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
@@ -27,9 +29,7 @@ export class SubmitKycHttpDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsOptional()
   @IsString({ message: 'El teléfono debe ser texto.' })
-  @Matches(/^\+?[0-9\s\-]{6,20}$/, {
-    message: 'El formato del teléfono es inválido (debe contener entre 6 y 20 caracteres numéricos).',
-  })
+  @IsValidPhone()
   phone?: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))

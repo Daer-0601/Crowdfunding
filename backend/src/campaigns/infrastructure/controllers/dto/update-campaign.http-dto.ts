@@ -9,6 +9,11 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import {
+  CAMPAIGN_LOCATION_MAX_LENGTH,
+  CAMPAIGN_STORY_MAX_LENGTH,
+  CAMPAIGN_SUMMARY_MAX_LENGTH,
+} from './create-campaign.http-dto';
 
 export class UpdateCampaignHttpDto {
   @IsOptional()
@@ -50,6 +55,7 @@ export class UpdateCampaignHttpDto {
   @IsOptional()
   @IsString({ message: 'El resumen debe ser una cadena de texto.' })
   @MinLength(20, { message: 'El resumen debe tener al menos 20 caracteres.' })
+  @MaxLength(CAMPAIGN_SUMMARY_MAX_LENGTH, { message: `El resumen no puede exceder ${CAMPAIGN_SUMMARY_MAX_LENGTH} caracteres.` })
   shortSummary?: string;
 
   @IsOptional()
@@ -58,6 +64,7 @@ export class UpdateCampaignHttpDto {
 
   @IsOptional()
   @IsString({ message: 'La ubicación debe ser una cadena de texto.' })
+  @MaxLength(CAMPAIGN_LOCATION_MAX_LENGTH, { message: `La ubicación no puede exceder ${CAMPAIGN_LOCATION_MAX_LENGTH} caracteres.` })
   location?: string;
 
   @IsOptional()
@@ -73,22 +80,27 @@ export class UpdateCampaignHttpDto {
   endDate?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'El problema debe ser texto.' })
+  @MaxLength(CAMPAIGN_STORY_MAX_LENGTH, { message: `El problema no puede exceder ${CAMPAIGN_STORY_MAX_LENGTH} caracteres.` })
   problem?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'La solución debe ser texto.' })
+  @MaxLength(CAMPAIGN_STORY_MAX_LENGTH, { message: `La solución no puede exceder ${CAMPAIGN_STORY_MAX_LENGTH} caracteres.` })
   solution?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Los beneficiarios debe ser texto.' })
+  @MaxLength(CAMPAIGN_STORY_MAX_LENGTH, { message: `Los beneficiarios no puede exceder ${CAMPAIGN_STORY_MAX_LENGTH} caracteres.` })
   beneficiaries?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'El impacto esperado debe ser texto.' })
+  @MaxLength(CAMPAIGN_STORY_MAX_LENGTH, { message: `El impacto esperado no puede exceder ${CAMPAIGN_STORY_MAX_LENGTH} caracteres.` })
   expectedImpact?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Los indicadores de impacto debe ser texto.' })
+  @MaxLength(CAMPAIGN_STORY_MAX_LENGTH, { message: `Los indicadores de impacto no puede exceder ${CAMPAIGN_STORY_MAX_LENGTH} caracteres.` })
   impactIndicators?: string;
 }

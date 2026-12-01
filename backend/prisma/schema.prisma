@@ -243,6 +243,16 @@ model user_must_change_password {
   @@map("user_must_change_password")
 }
 
+/// Versión de sesión JWT (tabla auxiliar: el rol app no puede ALTER users).
+/// Se incrementa al cambiar o recuperar la contraseña para invalidar tokens previos.
+model user_token_version {
+  user_id    String   @id @db.Uuid
+  version    Int      @default(0)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("user_token_version")
+}
+
 model campaign_bookmarks {
   id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id     String        @db.Uuid
@@ -352,6 +362,10 @@ model contributions {
   status            contribution_status @default(pending)
   payment_method    String?
   gateway_reference String?             @unique
+  /// Clave estable del intento de cobro (persistida en claim). No implica cobro OK.
+  charge_intent_key String?             @unique
+  /// Momento en que se invoco la pasarela. Sin gateway_reference = resultado desconocido.
+  charge_dispatched_at DateTime?        @db.Timestamptz(6)
   paid_at           DateTime?           @db.Timestamptz(6)
   created_at        DateTime            @default(now()) @db.Timestamptz(6)
   updated_at        DateTime            @default(now()) @db.Timestamptz(6)
@@ -457,6 +471,8 @@ model disputes {
 
   @@index([status], map: "idx_disputes_status")
   @@index([campaign_id], map: "idx_disputes_campaign_id")
+  /// Unique parcial (open/in_review por contribution_id): ver
+  /// backend/prisma/sql/disputes/01_one_open_dispute_per_contribution.sql
 }
 
 /// Hilo de mensajes de un caso ("Informacion del Caso" en el Figma).
@@ -477,10 +493,16 @@ model dispute_messages {
 
 enum contribution_status {
   pending
+  /// Cobro reclamado / en curso: evita cargos concurrentes al mismo aporte.
+  processing
   confirmed
   expired
   failed
+  /// Reembolso pedido a la pasarela; aun no hay confirmacion definitiva.
+  refund_pending
   refunded
+  /// La pasarela no confirmo el reembolso; permite reintento/conciliacion.
+  refund_failed
   cancelled
 }
 

@@ -62,6 +62,7 @@ import { CreateCampaignUpdateHttpDto } from './dto/create-campaign-update.http-d
 import { SaveCampaignPlanHttpDto } from './dto/save-campaign-plan.http-dto';
 import { JwtAuthGuard } from '../../../users/infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../../users/infrastructure/guards/optional-jwt-auth.guard';
+import { RejectIfMustChangePasswordGuard } from '../../../users/infrastructure/guards/reject-if-must-change-password.guard';
 import { RolesGuard } from '../../../users/infrastructure/guards/roles.guard';
 import { Roles } from '../../../users/infrastructure/decorators/roles.decorator';
 import { CurrentUser } from '../../../users/infrastructure/decorators/current-user.decorator';
@@ -182,10 +183,17 @@ export class CampaignController {
   @Get()
   public async findAll(
     @Query() query: FilterCampaignsHttpDto,
-  ): Promise<CampaignResponseDto[]> {
+  ): Promise<{
+    items: CampaignResponseDto[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
     return this.getCampaignsUseCase.execute({
       category: query.category,
       status: 'published',
+      page: query.page,
+      limit: query.limit,
     });
   }
 
@@ -256,7 +264,7 @@ export class CampaignController {
   }
 
   @Get(':id')
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard, RejectIfMustChangePasswordGuard)
   public async findById(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser() user?: { id: string; role: string } | null,
@@ -285,7 +293,7 @@ export class CampaignController {
   }
 
   @Get(':id/plan')
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard, RejectIfMustChangePasswordGuard)
   public async getPlan(
     @Param('id', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser() user?: { id: string; role: string } | null,
@@ -415,7 +423,7 @@ export class CampaignController {
   }
 
   @Get(':id/updates')
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard, RejectIfMustChangePasswordGuard)
   public async getUpdates(
     @Param('id', new ParseUUIDPipe()) campaignId: string,
     @CurrentUser() user?: { id: string; role: string } | null,

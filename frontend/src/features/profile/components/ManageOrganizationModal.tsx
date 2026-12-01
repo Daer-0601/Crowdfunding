@@ -63,14 +63,14 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
   const isOwnerOrAdmin =
     organization.myRole === 'owner' || organization.myRole === 'admin';
 
-  const inviteLink = `${window.location.origin}/organizaciones/unirse?codigo=${organization.inviteCode}`;
+  const inviteLink = `${window.location.origin}${organization.inviteLink}`;
 
   const handleCopyCode = async () => {
     try {
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(organization.inviteCode);
         setCopiedCode(true);
-        toast.info(`Código ${organization.inviteCode} copiado al portapapeles.`, 'Código Copiado');
+        toast.info('Invitación copiada al portapapeles.', 'Invitación copiada');
         setTimeout(() => setCopiedCode(false), 2000);
       }
     } catch {
@@ -217,15 +217,15 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
 
         <div className="brotar-manage-org-body">
           {/* Invite Code & Link Box */}
-          <div className="brotar-invite-box">
+          {isOwnerOrAdmin && organization.inviteCode ? <div className="brotar-invite-box">
             <div className="brotar-invite-header">
               <h4 className="brotar-invite-title">Invitar miembros al equipo</h4>
-              <span className="brotar-invite-badge">Código único</span>
+              <span className="brotar-invite-badge">Vence en un máximo de 7 días</span>
             </div>
 
             <div className="brotar-invite-row">
               <div className="brotar-invite-code-pill">
-                <span className="brotar-code-val">{organization.inviteCode}</span>
+                <span className="brotar-code-val">Invitación del equipo</span>
                 <button
                   type="button"
                   className="brotar-copy-icon-btn"
@@ -257,7 +257,7 @@ export const ManageOrganizationModal: FC<ManageOrganizationModalProps> = ({
                 )}
               </button>
             </div>
-          </div>
+          </div> : null}
 
           {/* Social Channels & WhatsApp Community */}
           <OrganizationSocialLinksSection

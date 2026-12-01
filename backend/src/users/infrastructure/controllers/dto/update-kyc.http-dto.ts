@@ -1,4 +1,4 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString, IsInt, Min, MaxLength } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 
 export class UpdateKycHttpDto {
@@ -43,17 +43,20 @@ export class FilterUsersHttpDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsOptional()
   @IsString()
+  @MaxLength(120, { message: 'La búsqueda no puede superar 120 caracteres.' })
   search?: string;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(10000, { message: 'La página solicitada no es válida.' })
   page?: number = 1;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(100, { message: 'Se pueden pedir como máximo 100 registros por página.' })
   limit?: number = 10;
 }

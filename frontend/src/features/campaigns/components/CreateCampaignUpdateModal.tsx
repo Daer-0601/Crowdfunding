@@ -13,7 +13,11 @@ import { Button } from '../../../shared/index.ts';
 import { campaignsApi } from '../../../shared/api/campaignsApi.ts';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { useToast } from '../../../shared/context/ToastContext.tsx';
+import { safeTextError } from '../../../shared/utils/safeText.ts';
 import './CreateCampaignUpdateModal.css';
+
+/** Mismo limite que el backend (CreateCampaignUpdateHttpDto). */
+const MAX_UPDATE_BODY_LENGTH = 5000;
 
 export interface CreateCampaignUpdateModalProps {
   campaignId: string;
@@ -68,6 +72,11 @@ export const CreateCampaignUpdateModal: FC<CreateCampaignUpdateModalProps> = ({
     }
     if (!body.trim() || body.trim().length < 10) {
       setError('El contenido debe tener al menos 10 caracteres.');
+      return;
+    }
+    const textError = safeTextError(title, 'El título') ?? safeTextError(body, 'El mensaje');
+    if (textError) {
+      setError(textError);
       return;
     }
 
@@ -152,9 +161,13 @@ export const CreateCampaignUpdateModal: FC<CreateCampaignUpdateModalProps> = ({
               rows={5}
               placeholder="Cuéntale a tu comunidad qué logros se alcanzaron, fotografías, materiales adquiridos o próximos pasos..."
               value={body}
+              maxLength={MAX_UPDATE_BODY_LENGTH}
               onChange={(e) => setBody(e.target.value)}
               required
             />
+            <span className="update-char-counter">
+              {body.length}/{MAX_UPDATE_BODY_LENGTH}
+            </span>
           </div>
 
           <div className="update-form-group">

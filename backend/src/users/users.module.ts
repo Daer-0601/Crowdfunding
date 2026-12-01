@@ -10,8 +10,10 @@ import { PrismaUserRepository } from './infrastructure/persistence/prisma-user.r
 import { BcryptPasswordHasher } from './infrastructure/adapters/bcrypt-password-hasher';
 import { JwtTokenService } from './infrastructure/adapters/jwt-token.service';
 import { JwtStrategy } from './infrastructure/adapters/jwt.strategy';
+import { ActiveSessionRegistry } from './infrastructure/session/active-session.registry';
 import { JwtAuthGuard } from './infrastructure/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from './infrastructure/guards/optional-jwt-auth.guard';
+import { RejectIfMustChangePasswordGuard } from './infrastructure/guards/reject-if-must-change-password.guard';
 import { RolesGuard } from './infrastructure/guards/roles.guard';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
 import { CreateUserUseCase } from './application/use-cases/create-user.use-case';
@@ -41,11 +43,15 @@ import { NotificationsModule } from '../notifications/notifications.module';
 @Module({
   imports: [
     NotificationsModule,
+    // In-memory throttling: correcto en una sola instancia. Con varias
+    // réplicas los contadores no se comparten; haría falta un store Redis
+    // (o equivalente) coordinado. No se introduce Redis mientras el despliegue
+    // sea single-instance.
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
       secret: getJwtSecret(),
-      signOptions: { expiresIn: '7d' },
+      signOptions: { expiresIn: '8h' },
     }),
   ],
   controllers: [AuthController, UserController, OrganizationController],
@@ -63,8 +69,10 @@ import { NotificationsModule } from '../notifications/notifications.module';
       useClass: JwtTokenService,
     },
     JwtStrategy,
+    ActiveSessionRegistry,
     JwtAuthGuard,
     OptionalJwtAuthGuard,
+    RejectIfMustChangePasswordGuard,
     RolesGuard,
     RegisterUserUseCase,
     CreateUserUseCase,
@@ -94,6 +102,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     PassportModule,
     JwtAuthGuard,
     OptionalJwtAuthGuard,
+    RejectIfMustChangePasswordGuard,
     RolesGuard,
   ],
 })

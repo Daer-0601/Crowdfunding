@@ -55,7 +55,11 @@ export class CreateSponsorDisputeUseCase {
           priority: SponsorDisputeRules.priorityFor(command.disputeType),
         });
       } catch (error) {
-        if (!(error instanceof ConflictException) || attempt >= MAX_CODE_ATTEMPTS) {
+        // Solo reintentar colisiones del codigo aleatorio; un caso abierto real no se reintenta.
+        const codeCollision =
+          error instanceof ConflictException &&
+          /codigo de disputa ya existe/i.test(error.message);
+        if (!codeCollision || attempt >= MAX_CODE_ATTEMPTS) {
           throw error;
         }
       }

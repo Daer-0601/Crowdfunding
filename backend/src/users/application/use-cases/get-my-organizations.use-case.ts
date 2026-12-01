@@ -1,3 +1,4 @@
+import { createOrganizationInvite, canInviteMembers } from '../utils/organization-invite.util';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
 import type { OrganizationResponseDto } from '../dto/organization.dto';
@@ -52,7 +53,7 @@ export class GetMyOrganizationsUseCase {
       })
       .map((membership) => {
         const org = membership.organizations;
-        const inviteCode = `BROTAR-${org.id.substring(0, 6).toUpperCase()}`;
+        const inviteCode = canInviteMembers(membership.role_in_org) ? createOrganizationInvite(org.id) : '';
 
       const members = org.organization_members.map((m) => ({
         userId: m.users.id,
@@ -72,7 +73,7 @@ export class GetMyOrganizationsUseCase {
         address: cleanAddress,
         socialLinks,
         inviteCode,
-        inviteLink: `/organizaciones/unirse?codigo=${inviteCode}`,
+        inviteLink: inviteCode ? `/organizaciones/unirse#invite=${inviteCode}` : '',
         createdAt: org.created_at.toISOString(),
         myRole: membership.role_in_org,
         membersCount: members.length,

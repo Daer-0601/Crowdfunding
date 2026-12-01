@@ -1,4 +1,4 @@
-import { ExecutionContext, Injectable } from '@nestjs/common';
+import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 
 /**
@@ -11,7 +11,8 @@ export class OptionalJwtAuthGuard extends AuthGuard('jwt') {
     if (err) {
       throw err;
     }
-    return user ?? null;
+    if (!user) throw new UnauthorizedException('Token inválido o expirado.');
+    return user;
   }
 
   canActivate(context: ExecutionContext) {

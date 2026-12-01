@@ -9,9 +9,11 @@ import {
   IsString,
   Matches,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { IsSafeText } from '../../../../shared/validation/safe-text';
 import {
   BUDGET_CATEGORIES,
   CampaignPlanValidationRules,
@@ -36,6 +38,7 @@ export class PlanActivityHttpDto {
   @MaxLength(CampaignPlanValidationRules.MAX_ACTIVITY_NAME_LENGTH, {
     message: `El nombre de la actividad no puede exceder ${CampaignPlanValidationRules.MAX_ACTIVITY_NAME_LENGTH} caracteres.`,
   })
+  @IsSafeText('El nombre de la actividad')
   name: string;
 
   @Transform(trimString)
@@ -44,6 +47,8 @@ export class PlanActivityHttpDto {
   @MaxLength(CampaignPlanValidationRules.MAX_ACTIVITY_DESCRIPTION_LENGTH, {
     message: `La descripción de la actividad no puede exceder ${CampaignPlanValidationRules.MAX_ACTIVITY_DESCRIPTION_LENGTH} caracteres.`,
   })
+  @ValidateIf((value: PlanActivityHttpDto) => Boolean(value.description))
+  @IsSafeText('La descripción de la actividad')
   description?: string;
 
   @Matches(ISO_DATE_PATTERN, { message: 'La fecha de inicio debe tener el formato YYYY-MM-DD.' })
@@ -71,6 +76,7 @@ export class PlanBudgetItemHttpDto {
   @MaxLength(CampaignPlanValidationRules.MAX_BUDGET_DESCRIPTION_LENGTH, {
     message: `El concepto del gasto no puede exceder ${CampaignPlanValidationRules.MAX_BUDGET_DESCRIPTION_LENGTH} caracteres.`,
   })
+  @IsSafeText('El concepto del gasto')
   description: string;
 
   /** Decimal places are checked in the domain. */

@@ -36,6 +36,7 @@ describe('Campaign workflow use cases', () => {
       findById: jest.fn<() => Promise<Campaign | null>>().mockResolvedValue(campaign),
       findAccessById: jest.fn(),
       findAll: jest.fn(),
+      findPage: jest.fn(),
       findByOwnerUserId: jest
         .fn<() => Promise<Campaign[]>>()
         .mockResolvedValue([campaign]),

@@ -88,15 +88,10 @@ export class EmailChannelProvider implements NotificationChannelProvider {
     } else {
       // Recovery links grant account access and must never be printed to logs.
       if (notification.getTemplateKey() === 'PASSWORD_RECOVERY') this.assertAvailable();
-      // Development mock logger
-      this.logger.log(`==================== [SIMULADOR DE EMAIL BROTAR] ====================`);
-      this.logger.log(`De: ${fromAddress}`);
-      this.logger.log(`Para: "${name}" <${email}>`);
-      this.logger.log(`Asunto: ${subject}`);
-      this.logger.log(`Canal: EMAIL | Plantilla: ${notification.getTemplateKey()}`);
-      this.logger.log(`-------------------- CONTENIDO DE TEXTO --------------------`);
-      this.logger.log(text);
-      this.logger.log(`====================================================================`);
+      // Sin SMTP: no se imprime el contenido del correo (puede tener datos sensibles).
+      this.logger.log(
+        `[SIMULADOR DE EMAIL] Correo preparado sin envio SMTP [${notification.getTemplateKey()}] "${subject}". Contenido omitido.`,
+      );
     }
   }
 }

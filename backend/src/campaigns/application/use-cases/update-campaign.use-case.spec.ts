@@ -30,6 +30,7 @@ describe('UpdateCampaignUseCase', () => {
       findById: jest.fn<() => Promise<Campaign | null>>().mockResolvedValue(campaign),
       findAccessById: jest.fn(),
       findAll: jest.fn(),
+      findPage: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn<(c: Campaign) => Promise<Campaign>>().mockImplementation(async (c) => c),
       delete: jest.fn(),

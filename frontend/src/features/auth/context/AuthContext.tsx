@@ -12,6 +12,7 @@ import {
   type RegisterPayload,
 } from '../../../shared/api/authApi.ts';
 import { AUTH_UNAUTHORIZED_EVENT } from '../../../shared/api/apiClient.ts';
+import { setSessionNotice } from '../../../shared/api/sessionNotice.ts';
 import type { UserProfile } from '../../../shared/types/index.ts';
 import { homeRouteForRole } from '../utils/roleHome.ts';
 import { AuthContext } from './auth-context.ts';
@@ -22,6 +23,10 @@ export type { AuthContextValue } from './auth-context.types.ts';
 export interface AuthProviderProps {
   children: ReactNode;
 }
+
+/** Igual que SESSION_IDLE_MINUTES del backend: 30 minutos sin actividad cierran la sesion. */
+const IDLE_LIMIT_MS = 30 * 60 * 1000;
+const ACTIVITY_EVENTS = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart'] as const;
 
 function hasStoredAccessToken(): boolean {
   return Boolean(localStorage.getItem('brotar_access_token'));
@@ -86,6 +91,39 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       cancelled = true;
     };
   }, []);
+
+  const userId = user?.id ?? null;
+
+  // Cierre por inactividad y sincronizacion entre pestanas (observacion de QA: timeout).
+  useEffect(() => {
+    if (!userId) return;
+    let lastActivity = Date.now();
+    const markActivity = () => {
+      lastActivity = Date.now();
+    };
+    const closeSession = (notice: string | null) => {
+      if (notice) setSessionNotice(notice);
+      authApi.logout();
+      setUser(null);
+      window.dispatchEvent(new CustomEvent(AUTH_UNAUTHORIZED_EVENT));
+    };
+    ACTIVITY_EVENTS.forEach((name) => window.addEventListener(name, markActivity, { passive: true }));
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActivity > IDLE_LIMIT_MS) {
+        closeSession('Tu sesión se cerró por inactividad (30 minutos). Inicia sesión nuevamente.');
+      }
+    }, 30_000);
+    const onStorage = (event: StorageEvent) => {
+      // Se cerro la sesion en otra pestana del mismo navegador.
+      if (event.key === 'brotar_access_token' && !event.newValue) closeSession(null);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      ACTIVITY_EVENTS.forEach((name) => window.removeEventListener(name, markActivity));
+      window.clearInterval(timer);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [userId]);
 
   useEffect(() => {
     const onUnauthorized = () => {

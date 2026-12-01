@@ -5,6 +5,9 @@ import { CampaignStepProgress } from '../components/CampaignStepProgress.tsx';
 import type { CampaignCreationDraft } from '../types.ts';
 import './StepStoryImpact.css';
 
+/** Mismo limite que el backend (CAMPAIGN_STORY_MAX_LENGTH). */
+const STORY_FIELD_MAX_LENGTH = 2000;
+
 export interface StepStoryImpactProps {
   draft: CampaignCreationDraft;
   onChange: (patch: Partial<CampaignCreationDraft>) => void;
@@ -78,11 +81,15 @@ export function StepStoryImpact({
                   rows={4}
                   className="step-story-impact__textarea"
                   value={draft[field.name]}
+                  maxLength={STORY_FIELD_MAX_LENGTH}
                   placeholder={field.placeholder}
                   onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
                     onChange({ [field.name]: event.target.value })
                   }
                 />
+                <span className="step-story-impact__counter">
+                  {draft[field.name].length}/{STORY_FIELD_MAX_LENGTH}
+                </span>
               </div>
             ))}
           </div>

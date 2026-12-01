@@ -1,6 +1,8 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
   CircleAlert,
   CircleCheck,
   Landmark,
@@ -22,6 +24,8 @@ import {
 } from './financeLabels.ts';
 import './FinanceModule.css';
 
+const PAGE_SIZE = 10;
+
 const TABS: { id: DisbursementStatus | ''; label: string }[] = [
   { id: 'pending', label: 'Pendientes' },
   { id: 'approved', label: 'Aprobados' },
@@ -34,6 +38,7 @@ export const AdminDisbursementsView: FC = () => {
   const [board, setBoard] = useState<DisbursementsBoard | null>(null);
   const [status, setStatus] = useState<DisbursementStatus | ''>('pending');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -45,7 +50,8 @@ export const AdminDisbursementsView: FC = () => {
         await financeApi.getDisbursements({
           status: status || undefined,
           search: search || undefined,
-          limit: 10,
+          page,
+          limit: PAGE_SIZE,
         }),
       );
       setError(null);
@@ -54,7 +60,7 @@ export const AdminDisbursementsView: FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [status, search]);
+  }, [status, search, page]);
 
   useEffect(() => {
     const timer = setTimeout(() => void load(), search ? 350 : 0);
@@ -95,7 +101,10 @@ export const AdminDisbursementsView: FC = () => {
             type="search"
             value={search}
             placeholder="Buscar campaña..."
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
           />
         </div>
       </header>
@@ -163,7 +172,10 @@ export const AdminDisbursementsView: FC = () => {
               key={tab.id || 'all'}
               type="button"
               className={`brotar-finance__tab ${status === tab.id ? 'is-active' : ''}`}
-              onClick={() => setStatus(tab.id)}
+              onClick={() => {
+                setStatus(tab.id);
+                setPage(1);
+              }}
             >
               {tab.label}
               {tab.id === 'pending' && summary ? ` (${summary.pendingCount})` : ''}
@@ -284,9 +296,28 @@ export const AdminDisbursementsView: FC = () => {
         {board && board.disbursements.total > 0 ? (
           <div className="brotar-finance__pagination">
             <span>
-              Mostrando {board.disbursements.items.length} de {board.disbursements.total}{' '}
+              Mostrando {(page - 1) * PAGE_SIZE + 1}-
+              {(page - 1) * PAGE_SIZE + board.disbursements.items.length} de {board.disbursements.total}{' '}
               desembolsos
             </span>
+            <button
+              type="button"
+              className="brotar-finance__page-btn"
+              disabled={page <= 1 || isLoading}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              aria-label="Página anterior"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              className="brotar-finance__page-btn"
+              disabled={page * PAGE_SIZE >= board.disbursements.total || isLoading}
+              onClick={() => setPage((current) => current + 1)}
+              aria-label="Página siguiente"
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
         ) : null}
       </section>

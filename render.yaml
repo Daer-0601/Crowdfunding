@@ -16,7 +16,9 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRATION
-        value: 7d
+        value: 8h
+      - key: SESSION_IDLE_MINUTES
+        value: 30
       - key: FRONTEND_URL
         sync: false
       - key: SMTP_HOST

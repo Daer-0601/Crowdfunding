@@ -7,19 +7,25 @@ import { PAYMENT_GATEWAY_PORT, type PaymentGatewayPort } from '../ports/payment-
 
 export interface RefundSettlementResult {
   campaignId: string;
+  /** Solo aportes con evidencia de reembolso en pasarela. */
   refundedCount: number;
   refundedAmount: number;
   expiredPending: number;
-  /** Aportes que la pasarela no pudo devolver y requieren revision manual. */
+  /** Aportes en refund_failed que requieren reintento o revision manual. */
   gatewayFailures: string[];
 }
 
 /**
- * Simula la devolucion de una campana todo-o-nada que cerro sin alcanzar su
- * meta. Primero se registra la devolucion en la base, en una transaccion, y
- * despues se pide a la pasarela que devuelva cada cobro. Con la pasarela
- * simulada la devolucion nunca falla; con una real, los fallos quedan
- * listados para revision manual sin deshacer lo ya registrado.
+ * Liquidacion todo-o-nada:
+ * 1. Prepara aportes en refund_pending (sin liberar cupos ni descontar recaudacion).
+ *    Incluye confirmed y processing con gateway_reference; no expira cobros en curso.
+ * 2. Pide el reembolso a la pasarela.
+ * 3. Solo con confirmacion de pasarela pasa a refunded; el ledger (cupo/recaudacion)
+ *    solo se deshace si el aporte habia sido confirmed (paid_at).
+ * 4. Si la pasarela falla, queda refund_failed — nunca se informa como reembolsado.
+ *
+ * Limitacion: el puerto actual no consulta el estado remoto de una operacion;
+ * la conciliacion se basa en el resultado de refund() y en payment_reconciliations.
  */
 @Injectable()
 export class RefundAllOrNothingCampaignUseCase {
@@ -33,10 +39,15 @@ export class RefundAllOrNothingCampaignUseCase {
   ) {}
 
   public async execute(campaignId: string): Promise<RefundSettlementResult> {
-    const settlement = await this.contributionRepository.refundAllOrNothingCampaign(campaignId);
+    const preparation =
+      await this.contributionRepository.prepareAllOrNothingRefunds(campaignId);
 
     const gatewayFailures: string[] = [];
-    for (const contribution of settlement.refunded) {
+    let refundedCount = 0;
+    let refundedAmount = 0;
+
+    for (const contribution of preparation.pendingRefunds) {
+      let refunded = false;
       try {
         const result = await this.paymentGateway.refund({
           contributionId: contribution.id,
@@ -45,20 +56,38 @@ export class RefundAllOrNothingCampaignUseCase {
           currency: contribution.currency,
           reason: 'La campana todo o nada no alcanzo su meta',
         });
-        if (!result.refunded) {
-          gatewayFailures.push(contribution.id);
-        }
+        refunded = Boolean(result.refunded);
       } catch (error) {
         this.logger.warn(`No se pudo devolver el aporte ${contribution.id}: ${String(error)}`);
-        gatewayFailures.push(contribution.id);
+        refunded = false;
       }
+
+      if (refunded) {
+        await this.contributionRepository.finalizeContributionRefund(contribution.id);
+        refundedCount += 1;
+        refundedAmount = Math.round((refundedAmount + contribution.amount) * 100) / 100;
+        continue;
+      }
+
+      const reason = contribution.gatewayReference
+        ? 'La pasarela no confirmo el reembolso'
+        : 'Sin referencia de cobro: no se pudo solicitar reembolso a la pasarela';
+      await this.contributionRepository.failContributionRefund(contribution.id, reason);
+      await this.contributionRepository.recordPaymentDiscrepancy({
+        contributionId: contribution.id,
+        gatewayReference: contribution.gatewayReference ?? `missing:${contribution.id}`,
+        internalAmount: contribution.amount,
+        currency: contribution.currency,
+        note: reason,
+      });
+      gatewayFailures.push(contribution.id);
     }
 
     return {
       campaignId,
-      refundedCount: settlement.refunded.length,
-      refundedAmount: settlement.refundedAmount,
-      expiredPending: settlement.expiredPending,
+      refundedCount,
+      refundedAmount,
+      expiredPending: preparation.expiredPending,
       gatewayFailures,
     };
   }

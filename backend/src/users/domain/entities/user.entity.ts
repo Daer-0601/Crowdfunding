@@ -22,6 +22,8 @@ export interface UserProps {
   documentFrontUrl?: string | null;
   documentBackUrl?: string | null;
   mustChangePassword: boolean;
+  /** Session generation; bump invalidates previously issued JWTs. */
+  tokenVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +44,7 @@ export interface CreateUserCommand {
   documentFrontUrl?: string | null;
   documentBackUrl?: string | null;
   mustChangePassword?: boolean;
+  tokenVersion?: number;
 }
 
 export class User {
@@ -74,6 +77,7 @@ export class User {
       documentFrontUrl: command.documentFrontUrl || null,
       documentBackUrl: command.documentBackUrl || null,
       mustChangePassword: command.mustChangePassword ?? false,
+      tokenVersion: command.tokenVersion ?? 0,
       createdAt: now,
       updatedAt: now,
     });
@@ -165,6 +169,14 @@ export class User {
 
   public getMustChangePassword(): boolean {
     return this.props.mustChangePassword;
+  }
+
+  public getTokenVersion(): number {
+    return this.props.tokenVersion;
+  }
+
+  public withTokenVersion(version: number): User {
+    return User.reconstitute({ ...this.props, tokenVersion: version });
   }
 
   public requirePasswordChange(): void {

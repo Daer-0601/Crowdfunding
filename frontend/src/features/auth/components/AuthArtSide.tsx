@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FC } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FC } from 'react';
+import { Leaf } from 'lucide-react';
 
 interface AuthQuote {
   text: string;
@@ -32,7 +33,7 @@ interface AuthArtSideProps {
   badgeText?: string;
 }
 
-export const AuthArtSide: FC<AuthArtSideProps> = ({
+const DesktopAuthArtSide: FC<AuthArtSideProps> = ({
   quotes = DEFAULT_QUOTES,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -470,5 +471,32 @@ export const AuthArtSide: FC<AuthArtSideProps> = ({
         </div>
       </div>
     </div>
+  );
+};
+
+// Match the auth layout breakpoint and unmount the canvas on small screens:
+// hiding it with CSS would keep its animation and quote timers running.
+const desktopQuery = '(min-width: 861px)';
+const subscribeToViewport = (onChange: () => void) => {
+  const query = window.matchMedia(desktopQuery);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const isDesktopViewport = () => window.matchMedia(desktopQuery).matches;
+
+export const AuthArtSide: FC<AuthArtSideProps> = (props) => {
+  const isDesktop = useSyncExternalStore(subscribeToViewport, isDesktopViewport, () => false);
+
+  if (isDesktop) return <DesktopAuthArtSide {...props} />;
+
+  return (
+    <header className="brotar-auth-mobile-header">
+      <a className="brotar-auth-mobile-brand" href="/" aria-label="Brotar, ir al inicio">
+        <span className="brotar-auth-mobile-brand__icon" aria-hidden="true">
+          <Leaf size={20} strokeWidth={2.4} />
+        </span>
+        <span> brotar<span className="brotar-auth-mobile-brand__dot">.</span></span>
+      </a>
+    </header>
   );
 };

@@ -21,6 +21,7 @@ import { PhoneInputWithCountry } from '../../../shared/components/ui/PhoneInput/
 import { DocumentInput } from '../../../shared/components/ui/DocumentInput/DocumentInput.tsx';
 import { getApiErrorMessage } from '../../auth/utils/getApiErrorMessage.ts';
 import { normalizeFullName, validateFullName } from '../../auth/utils/validateAuthFields.ts';
+import { phoneError } from '../../../shared/utils/safeText.ts';
 
 export interface CreateUserModalProps {
   isOpen: boolean;
@@ -83,12 +84,40 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
     return true;
   };
 
+  /** Documento y celular con las mismas reglas que el backend (observaciones de QA). */
+  const validateStep2 = (): boolean => {
+    const doc = documentId.trim().toUpperCase();
+    const patterns: Record<string, { pattern: RegExp; message: string }> = {
+      CI: {
+        pattern: /^(?:CI\s+)?\d{5,10}(?:\s+[A-Z]{2})?$/,
+        message: 'El CI solo puede tener números (entre 5 y 10 dígitos), sin letras.',
+      },
+      NIT: { pattern: /^(?:NIT\s+)?\d{7,15}$/, message: 'El NIT solo puede tener números (entre 7 y 15 dígitos).' },
+      PASSPORT: {
+        pattern: /^(?:[A-Z]{3,8}(?:-[A-Z]{3,4})?\s+)?[A-Z0-9]{5,15}$/,
+        message: 'El pasaporte debe tener entre 5 y 15 letras o números, sin signos.',
+      },
+    };
+    const rule = patterns[documentType] ?? patterns.CI;
+    if (doc && !rule.pattern.test(doc)) {
+      setErrorMessage(rule.message);
+      return false;
+    }
+    const phoneProblem = phoneError(phone);
+    if (phoneProblem) {
+      setErrorMessage(phoneProblem);
+      return false;
+    }
+    setErrorMessage(null);
+    return true;
+  };
+
   const handleNext = () => {
     if (currentStep === 1) {
       if (!validateStep1()) return;
       setCurrentStep(2);
     } else if (currentStep === 2) {
-      setErrorMessage(null);
+      if (!validateStep2()) return;
       setCurrentStep(3);
     }
   };
@@ -111,6 +140,10 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
     if (currentStep !== 3) return;
     if (!validateStep1()) {
       setCurrentStep(1);
+      return;
+    }
+    if (!validateStep2()) {
+      setCurrentStep(2);
       return;
     }
     if (isSubmitting) return;
@@ -188,7 +221,7 @@ export const CreateUserModal: FC<CreateUserModalProps> = ({ isOpen, onClose, onS
               type="button"
               className={`step-indicator-item ${currentStep === 3 ? 'active' : ''}`}
               onClick={() => {
-                if (validateStep1()) setCurrentStep(3);
+                if (validateStep1() && validateStep2()) setCurrentStep(3);
               }}
             >
               <span className="step-num-bubble">3</span>

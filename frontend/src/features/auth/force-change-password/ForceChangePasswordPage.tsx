@@ -71,6 +71,7 @@ export const ForceChangePasswordPage: FC<ForceChangePasswordPageProps> = ({
 
     try {
       setIsSubmitting(true);
+      // updateProfile stores the rotated accessToken before refreshUser.
       await usersApi.updateProfile({ newPassword });
       const refreshed = await refreshUser();
       const role = (refreshed?.role ?? user?.role ?? 'sponsor') as UserRole;

@@ -85,9 +85,9 @@ export const JoinOrganizationModal: FC<JoinOrganizationModalProps> = ({
         const text = await navigator.clipboard.readText();
         if (text) {
           // If it's a URL like /unirse?codigo=XXX, extract code
-          const match = text.match(/codigo=([^&]+)/i);
+          const match = text.match(/(?:codigo|invite)=([^&#]+)/i);
           if (match) {
-            setCode(match[1]);
+            setCode(decodeURIComponent(match[1]));
           } else {
             setCode(text.trim().toUpperCase());
           }
@@ -142,7 +142,7 @@ export const JoinOrganizationModal: FC<JoinOrganizationModalProps> = ({
             <input
               id="joinCode"
               type="text"
-              placeholder="Ej: BROTAR-8X2K9"
+              placeholder="Pega el código de invitación completo"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               className="brotar-form-input brotar-code-input"
@@ -150,7 +150,7 @@ export const JoinOrganizationModal: FC<JoinOrganizationModalProps> = ({
               autoFocus
             />
             <span className="brotar-form-help">
-              El código tiene formato BROTAR-XXXXXX o el enlace directo que te compartieron.
+              Usa una invitación reciente del propietario o administrador. Los códigos antiguos ya no son válidos.
             </span>
           </div>
 
