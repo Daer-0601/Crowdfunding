@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { json, urlencoded } from 'body-parser';
+import { HttpSafetyExceptionFilter } from './prisma-exception.filter';
 import { spanishValidationExceptionFactory } from './validation-messages';
 
 /** Shared by the real bootstrap and the isolated QA server. */
@@ -11,6 +12,7 @@ export function configureHttp(app: NestExpressApplication): void {
     res.setHeader('Referrer-Policy', 'no-referrer');
     next();
   });
+  app.useGlobalFilters(new HttpSafetyExceptionFilter());
   const normalJson = json({ limit: '1mb' });
   const authJson = json({ limit: '16kb' });
   const evidenceJson = json({ limit: '16mb' });

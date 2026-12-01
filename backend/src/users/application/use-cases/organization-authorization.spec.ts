@@ -1,6 +1,6 @@
 import { createOrganizationInvite } from '../utils/organization-invite.util';
 import { jest } from '@jest/globals';
-import { ForbiddenException, BadRequestException } from '@nestjs/common';
+import { ForbiddenException, BadRequestException, NotFoundException } from '@nestjs/common';
 import { validate } from 'class-validator';
 import { GetOrganizationByIdUseCase } from './get-organization-by-id.use-case';
 import { UpdateOrganizationMemberUseCase } from './update-organization-member.use-case';
@@ -11,8 +11,8 @@ const org = { id: '12345678-1234-4234-8234-123456789abc', address: null, organiz
 describe('Organization access boundaries', () => {
   it('denies a non-member and an absent viewer', async () => {
     const uc = new GetOrganizationByIdUseCase(fake({ organizations: { findUnique: async () => org } }));
-    await expect(uc.execute(org.id, 'outsider')).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(uc.execute(org.id)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(uc.execute(org.id, 'outsider')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(uc.execute(org.id)).rejects.toBeInstanceOf(NotFoundException);
   });
   it('rejects a generic invitation before consulting persistence', async () => {
     const findUnique = jest.fn(); const uc = new JoinOrganizationByCodeUseCase(fake({ organizations: { findUnique } }), fake({}));

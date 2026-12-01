@@ -3,6 +3,12 @@ export const PAYMENT_GATEWAY_PORT = Symbol('PAYMENT_GATEWAY_PORT');
 export type PaymentMethod = 'card' | 'qr' | 'transfer';
 
 export interface PaymentChargeRequest {
+  /**
+   * Identificador estable del aporte. Actua como clave de idempotencia del
+   * cobro: reintentos del mismo aporte no deben generar un segundo cargo.
+   * El adaptador simulado lo respeta; una pasarela real deberia mapearlo a
+   * su mecanismo nativo si lo ofrece (no inventamos APIs del proveedor).
+   */
   contributionId: string;
   amount: number;
   currency: string;

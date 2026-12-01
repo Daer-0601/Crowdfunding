@@ -34,7 +34,9 @@ import { PaginatedUsersResponseDto } from '../../application/dto/update-kyc.dto'
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorator';
+import { AllowWhenMustChangePassword } from '../decorators/allow-when-must-change-password.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import type { UpdateMyProfileResult } from '../../application/use-cases/update-my-profile.use-case';
 
 @Controller('users')
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
@@ -51,16 +53,18 @@ export class UserController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
+  @AllowWhenMustChangePassword()
   public async getProfile(@CurrentUser() user: AuthenticatedUser): Promise<OwnerUserResponseDto> {
     return user.getOwnerProfile();
   }
 
   @Patch('me')
   @UseGuards(JwtAuthGuard)
+  @AllowWhenMustChangePassword()
   public async updateProfile(
     @CurrentUser('id') userId: string,
     @Body() dto: UpdateMyProfileHttpDto,
-  ): Promise<OwnerUserResponseDto> {
+  ): Promise<UpdateMyProfileResult> {
     return this.updateMyProfileUseCase.execute(userId, dto);
   }
 

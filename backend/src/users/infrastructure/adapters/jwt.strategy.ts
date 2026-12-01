@@ -18,6 +18,7 @@ export interface AuthenticatedUser {
   kycStatus: string;
   /** Id de la sesion del token (para cerrar sesion). */
   sessionId: string;
+  mustChangePassword: boolean;
   getOwnerProfile: () => OwnerUserResponseDto;
 }
 
@@ -48,6 +49,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!payload.sid) {
       throw new UnauthorizedException('La sesión ha vencido. Inicia sesión nuevamente.');
     }
+    const tokenVersion = payload.tv ?? 0;
+    if (tokenVersion !== user.getTokenVersion()) {
+      throw new UnauthorizedException('Token inválido o expirado.');
+    }
     const session = this.sessions.touch(user.getId(), payload.sid);
     if (session === 'replaced') {
       throw new UnauthorizedException(
@@ -68,6 +73,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       email: user.getEmail(),
       role: user.getRole().getValue(),
       kycStatus: user.getKycStatus().getValue(),
+      mustChangePassword: user.getMustChangePassword(),
     };
   }
 }

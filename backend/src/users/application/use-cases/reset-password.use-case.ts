@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
+import { incrementUserTokenVersion } from '../../infrastructure/persistence/increment-user-token-version';
 import {
   PASSWORD_HASHER_PORT,
   type PasswordHasherPort,
@@ -64,6 +65,7 @@ export class ResetPasswordUseCase {
       await tx.user_must_change_password.deleteMany({
         where: { user_id: user.id },
       });
+      await incrementUserTokenVersion(tx, user.id);
     });
     return {
       success: true,

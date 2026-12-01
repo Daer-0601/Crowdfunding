@@ -1,7 +1,14 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/persistence/prisma.service';
-import type { UpdateMemberRoleDto, OrganizationResponseDto } from '../dto/organization.dto';
+import {
+  ASSIGNABLE_ORGANIZATION_ROLES,
+  type UpdateMemberRoleDto,
+  type OrganizationResponseDto,
+  type AssignableOrganizationRole,
+} from '../dto/organization.dto';
 import { GetOrganizationByIdUseCase } from './get-organization-by-id.use-case';
+
+const ASSIGNABLE_ROLE_SET = new Set<string>(ASSIGNABLE_ORGANIZATION_ROLES);
 
 @Injectable()
 export class UpdateOrganizationMemberUseCase {
@@ -16,9 +23,16 @@ export class UpdateOrganizationMemberUseCase {
     targetUserId: string,
     dto: UpdateMemberRoleDto,
   ): Promise<OrganizationResponseDto> {
-    if (!['admin', 'creator', 'member', 'collaborator'].includes(dto.role)) {
-      throw new BadRequestException('El rol solicitado no está permitido.');
+    // Defense in depth: never promote to owner via this endpoint (DTO also rejects it).
+    // Ownership transfer is intentionally out of scope and will be a separate feature.
+    if (!ASSIGNABLE_ROLE_SET.has(dto.role)) {
+      throw new BadRequestException(
+        'No se puede asignar ese rol. Use admin, creator, member o collaborator. La transferencia de propietario no está disponible en este endpoint.',
+      );
     }
+
+    const nextRole: AssignableOrganizationRole = dto.role;
+
     // 1. Verify caller has owner or admin role
     const callerMembership = await this.prisma.organization_members.findUnique({
       where: {
@@ -60,7 +74,7 @@ export class UpdateOrganizationMemberUseCase {
         user_id: targetUserId,
       },
       data: {
-        role_in_org: dto.role,
+        role_in_org: nextRole,
       },
     });
 
@@ -124,11 +138,12 @@ export class UpdateOrganizationMemberUseCase {
       });
 
       if (allOwners <= 1) {
-        throw new BadRequestException('Como único fundador, debes transferir el rol de propietario antes de salir de la organización');
+        throw new BadRequestException(
+          'Como único fundador no puedes salir de la organización. La transferencia de propietario aún no está disponible.',
+        );
       }
     }
 
-    const leavingSnapshot = isSelf ? await this.getOrganizationByIdUseCase.execute(orgId, currentUserId) : null;
     await this.prisma.organization_members.deleteMany({
       where: {
         organization_id: orgId,
@@ -136,7 +151,36 @@ export class UpdateOrganizationMemberUseCase {
       },
     });
 
-    if (leavingSnapshot) return { ...leavingSnapshot, myRole: undefined, inviteCode: '', inviteLink: '', members: [], membersCount: Math.max(0, leavingSnapshot.membersCount - 1) };
+    // After a self-leave the caller is no longer a member; do not reload private
+    // member/invite details. The frontend only needs confirmation to close the UI.
+    if (isSelf) {
+      const org = await this.prisma.organizations.findUnique({
+        where: { id: orgId },
+        select: {
+          id: true,
+          legal_name: true,
+          tax_id: true,
+          address: true,
+          created_at: true,
+        },
+      });
+      if (!org) {
+        throw new NotFoundException('Organización no encontrada');
+      }
+      return {
+        id: org.id,
+        legalName: org.legal_name,
+        taxId: org.tax_id,
+        address: org.address,
+        inviteCode: '',
+        inviteLink: '',
+        createdAt: org.created_at.toISOString(),
+        membersCount: 0,
+        members: [],
+        alreadyMember: false,
+      };
+    }
+
     return this.getOrganizationByIdUseCase.execute(orgId, currentUserId);
   }
 }

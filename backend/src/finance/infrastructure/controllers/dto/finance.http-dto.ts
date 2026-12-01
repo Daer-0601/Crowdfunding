@@ -24,7 +24,17 @@ export class ListPaymentsHttpDto extends PaginationHttpDto {
   search?: string;
 
   @IsOptional()
-  @IsIn(['pending', 'confirmed', 'expired', 'failed', 'refunded', 'cancelled'])
+  @IsIn([
+    'pending',
+    'processing',
+    'confirmed',
+    'expired',
+    'failed',
+    'refund_pending',
+    'refunded',
+    'refund_failed',
+    'cancelled',
+  ])
   status?: string;
 }
 

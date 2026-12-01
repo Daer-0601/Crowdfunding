@@ -27,6 +27,7 @@ export interface PrismaUserModel {
   document_front_url?: string | null;
   document_back_url?: string | null;
   must_change_password?: boolean;
+  token_version?: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -56,6 +57,7 @@ export class PrismaUserMapper {
       documentFrontUrl: raw.document_front_url,
       documentBackUrl: raw.document_back_url,
       mustChangePassword: Boolean(raw.must_change_password),
+      tokenVersion: raw.token_version ?? 0,
       createdAt: raw.created_at,
       updatedAt: raw.updated_at,
     });

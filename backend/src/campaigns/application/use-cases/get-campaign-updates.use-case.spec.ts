@@ -36,6 +36,7 @@ describe('Campaign updates and review history use cases', () => {
         }),
       ),
       findAll: jest.fn(),
+      findPage: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),

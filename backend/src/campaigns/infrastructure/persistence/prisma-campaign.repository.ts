@@ -66,6 +66,53 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
   }
 
   public async findAll(criteria?: CampaignFilterCriteria): Promise<Campaign[]> {
+    const where = this.buildWhere(criteria);
+
+    const records = await this.prisma.campaign.findMany({
+      where,
+      include: OWNER_PUBLIC_NAMES,
+      orderBy: { created_at: 'desc' },
+    });
+
+    return records.map((record) => PrismaCampaignMapper.toDomain(record));
+  }
+
+  public async findPage(criteria: {
+    category?: string;
+    status?: string;
+    ownerUserId?: string;
+    page: number;
+    limit: number;
+  }): Promise<{ items: Campaign[]; total: number; page: number; limit: number }> {
+    const where = this.buildWhere(criteria);
+    const page = Math.max(1, criteria.page);
+    const limit = Math.min(48, Math.max(1, criteria.limit));
+    const skip = (page - 1) * limit;
+
+    const [total, records] = await Promise.all([
+      this.prisma.campaign.count({ where }),
+      this.prisma.campaign.findMany({
+        where,
+        include: OWNER_PUBLIC_NAMES,
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+    ]);
+
+    return {
+      items: records.map((record) => PrismaCampaignMapper.toDomain(record)),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  private buildWhere(criteria?: CampaignFilterCriteria): {
+    category?: campaign_category;
+    status?: campaign_status;
+    owner_user_id?: string;
+  } {
     const where: {
       category?: campaign_category;
       status?: campaign_status;
@@ -81,14 +128,7 @@ export class PrismaCampaignRepository implements CampaignRepositoryPort {
     if (criteria?.ownerUserId) {
       where.owner_user_id = criteria.ownerUserId;
     }
-
-    const records = await this.prisma.campaign.findMany({
-      where,
-      include: OWNER_PUBLIC_NAMES,
-      orderBy: { created_at: 'desc' },
-    });
-
-    return records.map((record) => PrismaCampaignMapper.toDomain(record));
+    return where;
   }
 
   public async findByOwnerUserId(ownerUserId: string): Promise<Campaign[]> {

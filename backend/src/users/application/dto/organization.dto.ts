@@ -1,5 +1,16 @@
 import { IsIn, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 
+/** Roles assignable via PATCH .../members/:id. `owner` is intentionally excluded;
+ * ownership transfer is a separate, not-yet-implemented flow. */
+export const ASSIGNABLE_ORGANIZATION_ROLES = [
+  'admin',
+  'creator',
+  'member',
+  'collaborator',
+] as const;
+
+export type AssignableOrganizationRole = (typeof ASSIGNABLE_ORGANIZATION_ROLES)[number];
+
 export class CreateOrganizationDto {
   @IsNotEmpty({ message: 'El nombre de la organización es obligatorio' })
   @IsString()
@@ -29,8 +40,11 @@ export class JoinOrganizationDto {
 export class UpdateMemberRoleDto {
   @IsNotEmpty({ message: 'El rol es obligatorio' })
   @IsString()
-  @IsIn(['admin', 'creator', 'member', 'collaborator'])
-  role: 'admin' | 'creator' | 'member' | 'collaborator';
+  @IsIn(ASSIGNABLE_ORGANIZATION_ROLES, {
+    message:
+      'El rol debe ser "admin", "creator", "member" o "collaborator". La transferencia de propietario no está disponible en este endpoint.',
+  })
+  role!: AssignableOrganizationRole;
 }
 
 export interface OrganizationMemberDto {

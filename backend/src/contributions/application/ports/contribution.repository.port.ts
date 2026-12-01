@@ -4,10 +4,13 @@ export type ContributionType = 'donation' | 'reward' | 'presale';
 
 export type ContributionStatus =
   | 'pending'
+  | 'processing'
   | 'confirmed'
   | 'expired'
   | 'failed'
+  | 'refund_pending'
   | 'refunded'
+  | 'refund_failed'
   | 'cancelled';
 
 /** Datos de la campana que el checkout necesita para validar el aporte. */
@@ -81,6 +84,10 @@ export interface ContributionView {
   status: ContributionStatus;
   paymentMethod: string | null;
   gatewayReference: string | null;
+  /** Clave estable del intento; null si nunca se reclamo cobro. */
+  chargeIntentKey: string | null;
+  /** ISO si ya se invoco la pasarela; sin gatewayReference = resultado desconocido. */
+  chargeDispatchedAt: string | null;
   paidAt: string | null;
   cancelledAt: string | null;
   failureReason: string | null;
@@ -178,10 +185,10 @@ export interface RefundedContribution {
   gatewayReference: string | null;
 }
 
-export interface SettlementResult {
+export interface SettlementPreparation {
   campaignId: string;
-  refunded: RefundedContribution[];
-  refundedAmount: number;
+  /** Aportes listos para pedir reembolso a la pasarela (estado refund_pending). */
+  pendingRefunds: RefundedContribution[];
   expiredPending: number;
 }
 
@@ -197,17 +204,53 @@ export interface ContributionRepositoryPort {
     filters: MyContributionFilters,
   ): Promise<PaginatedContributions>;
   /**
-   * En una sola transaccion: pasa el aporte de pending a confirmed, adjudica el
+   * Claim atomico pending → processing antes de llamar a la pasarela.
+   * Persiste charge_intent_key. Devuelve null si otra solicitud ya reclamo
+   * o el aporte ya no esta pending.
+   */
+  claimForPayment(id: string, paymentMethod: string): Promise<ContributionView | null>;
+  /**
+   * Marca que se va a invocar la pasarela (charge_dispatched_at).
+   * Solo aplica a processing sin referencia de cobro.
+   */
+  markChargeDispatched(id: string): Promise<ContributionView>;
+  /**
+   * Libera un claim que nunca contacto la pasarela:
+   * processing sin gateway_reference y sin charge_dispatched_at → pending.
+   * Devuelve null si no aplicaba (p.ej. ya se despacho o hay referencia).
+   */
+  releaseUndispatchedClaim(id: string): Promise<ContributionView | null>;
+  /** Persiste la referencia de cobro mientras el aporte sigue en processing. */
+  attachGatewayReference(id: string, gatewayReference: string): Promise<ContributionView>;
+  /**
+   * En una sola transaccion: pasa el aporte de processing a confirmed, adjudica el
    * cupo de la recompensa si tiene una y suma el monto bruto a la campana.
    * Solo una confirmacion puede ganar: repetirla no vuelve a sumar ni a
    * adjudicar. Si la recompensa ya no tiene cupo, no se aplica nada.
    */
   confirmPayment(id: string, data: ConfirmPaymentData): Promise<ContributionView>;
-  /** Solo afecta aportes todavia pendientes. */
+  /** Solo afecta aportes pending o processing. */
   markFailed(id: string, reason: string): Promise<ContributionView>;
+  /**
+   * Cobro externo OK pero reembolso compensatorio no confirmado:
+   * processing → refund_pending (no informa refunded).
+   */
+  markRefundPending(
+    id: string,
+    reason: string,
+    gatewayReference: string,
+  ): Promise<ContributionView>;
   /** Solo afecta aportes todavia pendientes. */
   cancel(id: string): Promise<ContributionView>;
   getCampaignSupportSummary(campaignId: string): Promise<CampaignSupportSummary>;
+  /** Registra evidencia de inconsistencia cobro/reembolso para conciliacion. */
+  recordPaymentDiscrepancy(data: {
+    contributionId: string;
+    gatewayReference: string;
+    internalAmount: number;
+    currency: string;
+    note: string;
+  }): Promise<void>;
 
   // ------------------------------------------------ Panel del patrocinador
   getSponsorSummary(sponsorUserId: string): Promise<SponsorSummary>;
@@ -225,9 +268,18 @@ export interface ContributionRepositoryPort {
   // --------------------------------------- Liquidacion de campanas todo-o-nada
   listAllOrNothingSettlementCandidates(): Promise<SettlementCandidate[]>;
   /**
-   * En una transaccion: vence los aportes pendientes, pasa los confirmados a
-   * reembolsados, libera sus cupos y descuenta el monto de la campana. Vuelve a
-   * comprobar que la campana siga siendo candidata con la fila bloqueada.
+   * Prepara la liquidacion: vence solo pending (nunca cobrados); pasa
+   * confirmed/processing-con-referencia/refund_failed a refund_pending.
+   * Bloquea si hay processing sin gateway_reference. No marca refunded ni
+   * libera cupos hasta confirmacion de pasarela.
    */
-  refundAllOrNothingCampaign(campaignId: string): Promise<SettlementResult>;
+  prepareAllOrNothingRefunds(campaignId: string): Promise<SettlementPreparation>;
+  /**
+   * Confirma un reembolso individual tras evidencia de la pasarela.
+   * Solo libera cupo y descuenta recaudacion si el aporte tenia paid_at
+   * (llego a confirmed). Idempotente si ya esta refunded.
+   */
+  finalizeContributionRefund(contributionId: string): Promise<ContributionView>;
+  /** Marca refund_pending → refund_failed sin liberar cupos ni descontar recaudacion. */
+  failContributionRefund(contributionId: string, reason: string): Promise<ContributionView>;
 }

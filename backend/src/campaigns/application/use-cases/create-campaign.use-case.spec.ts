@@ -13,6 +13,7 @@ describe('CreateCampaignUseCase', () => {
       findById: jest.fn(),
       findAccessById: jest.fn(),
       findAll: jest.fn(),
+      findPage: jest.fn(),
       findByOwnerUserId: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
